@@ -1,0 +1,149 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[left=1.6cm,text={18cm, 24.7cm},top=1.5cm]{geometry}
+\usepackage{graphicx} % Required for inserting images
+
+\usepackage[IL2]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[czech]{babel}
+\usepackage{times}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{empheq}
+\usepackage{tcolorbox}
+\usepackage{mathtools}
+\usepackage{xcolor}
+
+\parskip=0.2\baselineskip
+
+\title{Zdrojové a cílové jazyky}
+\author{Marek Halamka}
+\date{\today}
+
+
+
+\begin{document}
+
+\section*{Zdrojový jazyk (varianta 1)}
+Zdrojový jazyk \textit{Sub(PHP)} je podmnožinou jazyka PHP.
+Stručný popis jazyka \textit{Sub(PHP)}:
+\begin{itemize}
+    \item \textbf{Obecně:} Jazyk \textit{Sub(PHP)} je dynamicky typovaný jazyk. Statické určování typových nápověd je povoleno, ale při nedodržení typové kompatibility se nevyvolá chyba (\texttt{declare(strict\_types=1)} je nepodporováno).
+    \item \textbf{Proměnné:} Odstranit podporu pro tzv. variable variables (např. \texttt{\$\$a}) a superglobální proměnné. Reference nejsou podporovány. Použití proměnných před jejich deklarací vede k chybě (strict mode).
+    \item \textbf{Uživatelské funkce:} Odstranit podporu pro arrow a anonymní funkce -- definice pouze přes klíčové slovo \texttt{function}. Jinak stejné jako v PHP.
+    \item \textbf{Notace:} Sjednocení PHP syntaxe pro různé konstrukce aby využívaly složené závorky.
+    \item \textbf{Pole:} Pouze čistě indexované, nebo čistě asociativní. Nelze kombinovat. Asociativní pole musí být definována pomocí \texttt{array()}. Indexovaná pole musí být definována pomocí \texttt{[]}.
+    \item \textbf{Řídící konstrukce:} \texttt{if...elseif...else}, \texttt{for}, \texttt{foreach}, \texttt{while}, \texttt{switch}, \texttt{return}.
+    \item \textbf{Vestavěné funkce:}
+    \begin{itemize}
+        \item \textbf{Vstup-výstupní:} \texttt{echo}, \texttt{print}, \texttt{readline}
+        \item \textbf{Matematické:} \texttt{min}, \texttt{max}, \texttt{intdiv}, \texttt{abs}, \texttt{round}
+        \item \textbf{Práce s řetězci:} \texttt{strlen}, \texttt{substr}, \texttt{strpos}, \texttt{str\_replace}, \texttt{explode}, \texttt{implode}
+        \item \textbf{Práce s poli:} \texttt{count}, \texttt{array\_push}, \texttt{array\_pop}, \texttt{array\_merge}, \texttt{array\_reverse}, \texttt{array}
+        \item \textbf{Typové konverze:} \texttt{intval}, \texttt{floatval}, \texttt{strval}, \texttt{boolval}
+        \item \textbf{Utility:} \texttt{isset}, \texttt{empty}, \texttt{die}, \texttt{exit}
+    \end{itemize}
+    \item \textbf{Výjimky:} Základní podpora pro \texttt{try...catch...finally} bloky a manuální vyvolání výjimky pomocí \texttt{throw}.
+    \item \textbf{Komentáře:} Jednořádkové i víceřádkové komentáře. Komentáře pomocí \texttt{/* */}, \texttt{//} a \texttt{\#}.
+    \item \textbf{OOP:} Podpora pouze pro obyčejné třídy a dědičnost, modifikátory přístupu \texttt{public}, \texttt{protected}, \texttt{private} povinně uvedeny.
+    Magic methods zakázány kromě \texttt{\_\_construct} a \texttt{\_\_destruct}. Statické vlastnosti a metody nepodporovány. Rozhraní, traits, výčtové typy, anonymní, finální a abstraktní třídy včetně dalších pokročilých konstrukcí nejsou podporovány.
+    \item \textbf{Datové typy:} Nejsou kontrolovány. Pro typové nápovědy lze použít i operátor \texttt{|} pro sjednocení typů.
+    \item \textbf{Řetězce:} Pouze jednoduché a dvojité uvozovky (single-line). Pravidla pro escapování znaků stejná jako v PHP. Interpolace proměnných do řetězců pomocí \texttt{\$} podporována. Komplexnější interpolace pomocí složených závorek \texttt{\{\}} není podporována.
+    \item \textbf{Operátory:} Podpora pro základní aritmetické, relační, logické a přiřazovací operátory. Dále podpora pro inkrement a dekrement a operátor tečky pro konkatenaci řetězců. Operátor \texttt{->} pro přístup k vlastnostem objektů.
+    \item \textbf{Moduly:} Podpora pro vkládání souborů pomocí \texttt{include}. Všechny soubory musí mít příponu \texttt{.php}. Cesta k souborům \textbf{musí} být známá v době kompilace. Předpokládá se, že se uživatel vyhne cyklickým závislostem. Cílový jazyk bude vždy v jednom souboru.
+    \item \textbf{Podporovaná klíčová slova:} \texttt{if}, \texttt{else}, \texttt{elseif}, \texttt{for}, \texttt{foreach}, \texttt{while}, \texttt{switch}, \texttt{case}, \texttt{break}, \texttt{continue}, \texttt{return}, \texttt{function}, \texttt{class}, \texttt{extends}, \texttt{public}, \texttt{protected}, \texttt{private}, \texttt{try}, \texttt{catch}, \texttt{finally}, \texttt{throw}, \texttt{new}, \texttt{null}, \texttt{include}, \texttt{const}, \texttt{global}.
+\end{itemize}
+
+
+\newpage
+
+\section*{Cílový jazyk (varianta 1)}
+Cílový jazyk \textit{Sub(Python)} je podmnožinou jazyka Python.
+Stručný popis jazyka \textit{Sub(Python)}:
+\begin{itemize}
+    \item \textbf{Obecně:} Jazyk \textit{Sub(Python)} je dynamicky typovaný jazyk. Podporuje statické určování typových nápověd.
+    \item \textbf{Proměnné:} Stejné jako v Pythonu.
+    \item \textbf{Uživatelské funkce:} Odstraněna podpora pro lambda funkce a **kwargs. Jinak stejné jako v Pythonu.
+    \item \textbf{Notace:} Volba odsazení pomocí tabulátorů nebo mezer společně s počtem se volí při překladu.
+    \item \textbf{Řídící konstrukce:} \texttt{if...elif...else}, \texttt{for}, \texttt{while}, \texttt{break}, \texttt{continue}, \texttt{return}.
+    \item \textbf{Vestavěné funkce:}
+    \begin{itemize}
+        \item \textbf{Vstup-výstupní:} \texttt{print}, \texttt{input}
+        \item \textbf{Matematické:} \texttt{min}, \texttt{max}, \texttt{abs}, \texttt{round}
+        \item \textbf{Práce s řetězci:} \texttt{len}, \texttt{str}, \texttt{find}, \texttt{replace}, \texttt{split}, \texttt{join}
+        \item \textbf{Práce s poli:} \texttt{len}, \texttt{append}, \texttt{pop}, \texttt{extend}, \texttt{reverse}
+        \item \textbf{Typové konverze:} \texttt{int}, \texttt{float}, \texttt{str}, \texttt{bool}
+        \item \textbf{Utility:} \texttt{exit}, \texttt{range}
+    \end{itemize}
+    \item \textbf{Výjimky:} Podpora pro \texttt{try...except...finally} bloky a manuální vyvolání výjimky pomocí \texttt{raise}.
+    \item \textbf{Komentáře:} Pouze jednořádkové komentáře pomocí \texttt{\#}.
+    \item \textbf{OOP:} Podpora pouze pro obyčejné třídy a jednoduchou dědičnost, modifikátory přístupu přes speciální notace (\_ a \_\_). Statické a třídní vlastnosti a metody nepodporovány.
+    \item \textbf{Datové typy:} Nejsou kontrolovány.
+    \item \textbf{Řetězce:} Pouze pomocí jednoduchých a dvojitých uvozovek (single-line). Interpolace proměnných do řetězců podporována.
+    \item \textbf{Operátory:} Podpora pro základní aritmetické, relační, logické a přiřazovací operátory a konkatenaci řetězců. Operátor \texttt{.} pro přístup k vlastnostem objektů.
+    \item \textbf{Moduly:} Nepodporovány.
+    \item \textbf{Podporovaná klíčová slova:} \texttt{if}, \texttt{elif}, \texttt{else}, \texttt{for}, \texttt{while}, \texttt{break}, \texttt{continue}, \texttt{return}, \texttt{def}, \texttt{class}, \texttt{try}, \texttt{except}, \texttt{finally}, \texttt{raise}, \texttt{new}, \texttt{None}, \texttt{is}.
+\end{itemize}
+
+
+\newpage
+
+\section*{Zdrojový jazyk (varianta 2)}
+Zdrojový jazyk \textit{Sub(TypeScript)} je podmnožinou jazyka TypeScript.
+Stručný popis jazyka \textit{Sub(TypeScript)}:
+\begin{itemize}
+    \item \textbf{Obecně:} Jazyk nepodporuje jakékoliv manipulace s DOM, asynchronní operace a další operace specifické operace pro prohlížeč. Jazyk je striktně staticky typovaný. Nedá-li se datový typ jednoznačně odvodit, musí být explicitně určen. Klíčové slovo \texttt{this} mimo třídy vede k chybě.
+    \item \textbf{Proměnné:} Pouze pomocí \texttt{let}, případně pomocí \texttt{const} (jedná se o konstantu).
+    \item \textbf{Uživatelské funkce:} Odstraněna podpora pro arrow a anonymní funkce -- definice pouze přes klíčové slovo \texttt{function}. Nepovinné parametry nepodporovány. Jinak stejné jako v TypeScriptu.
+    \item \textbf{Pole:} Striktně homogenní, včetně rozlišení mezi celými čísly a desetinnými čísly. 
+    \item \textbf{Řídící konstrukce:} \texttt{if...else if...else}, \texttt{for}, \texttt{for...of}, \texttt{for...in}, \texttt{while}, \texttt{do...while}, \texttt{switch}.
+    \item \textbf{Vestavěné funkce a vlastnosti:} 
+    \begin{itemize}
+        \item \textbf{Vstup-výstupní:} \texttt{console.log}
+        \item \textbf{Matematické:} \texttt{Math.min}, \texttt{Math.max}, \texttt{Math.floor}, \texttt{Math.abs}, \texttt{Math.round}
+        \item \textbf{Práce s řetězci:} \texttt{str.length}, \texttt{str.substr}, \texttt{str.indexOf}, \texttt{str.replace}, \texttt{str.split}, \texttt{str.join}
+        \item \textbf{Práce s poli:} \texttt{arr.length}, \texttt{arr.push}, \texttt{arr.pop}, \texttt{arr.concat}, \texttt{arr.reverse}
+        \item \textbf{Typové konverze:} \texttt{parseInt}, \texttt{parseFloat}, \texttt{toString}
+        \item \textbf{Utility:} \texttt{empty}
+    \end{itemize}
+    \item \textbf{Výjimky:} Podpora pro \texttt{try...catch} bloky a manuální vyvolání výjimky pomocí \texttt{throw}.
+    \item \textbf{Komentáře:} Jednořádkové i víceřádkové komentáře. Komentáře pomocí \texttt{/* */} a \texttt{//}.
+    \item \textbf{OOP:} Podpora pouze pro obyčejné třídy a dědičnost, modifikátory přístupu \texttt{public}, \texttt{protected}, \texttt{private} povinně uvedeny. Statické vlastnosti a metody podporovány.
+    \item \textbf{Datové typy:} Podporovány jsou základní datové typy: \texttt{number}, \texttt{string}, \texttt{boolean}, \texttt{null}, \texttt{void}, \texttt{undefined}, pole a vlastní typy (třídy). Sjednocení typů pomocí operátoru \texttt{|} nepodporováno. Typy \texttt{any}, \texttt{unknown} a \texttt{never} nepodporovány.
+    \item \textbf{Řetězce:} Pouze pomocí dvojitých uvozovek. Interpolace proměnných do řetězců pomocí \texttt{\$} není podporována.
+    \item \textbf{Operátory:} Podpora pro základní aritmetické, relační, logické a přiřazovací operátory. Dále inkrement a dekrement a konkatenaci řetězců. Operátor \texttt{.} pro přístup k vlastnostem objektů.
+    \item \textbf{Vlastní moduly:} Nepodporovány.
+    \item \textbf{Podporovaná klíčová slova:} \texttt{if}, \texttt{else}, \texttt{else if}, \texttt{for}, \texttt{for...of}, \texttt{for...in}, \texttt{while}, \texttt{do}, \texttt{switch}, \texttt{case}, \texttt{break}, \texttt{continue}, \texttt{return}, \texttt{function}, \texttt{class}, \texttt{extends}, \texttt{public}, \texttt{protected}, \texttt{private}, \texttt{try}, \texttt{catch}, \texttt{throw}, \texttt{new}, \texttt{null}, \texttt{undefined}, \texttt{const}, \texttt{let}, \texttt{\$this}.
+\end{itemize}
+
+
+\newpage
+
+\section*{Cílový jazyk (varianta 2)}
+Zdrojový jazyk \textit{Sub(Java)} je podmnožinou jazyka Java.
+Stručný popis jazyka \textit{Sub(Java)}:
+\begin{itemize}
+    \item \textbf{Proměnné:} Stejné jako v Javě.
+    \item \textbf{Uživatelské funkce a metody:} Přetěžování metod nepodporováno. Jinak stejné jako v Javě.
+    \item \textbf{Pole:} Stejné jako v Javě.
+    \item \textbf{Řídící konstrukce:} \texttt{if...else if...else}, \texttt{for}, \texttt{for...each}, \texttt{while}, \texttt{do...while}, \texttt{switch}.
+    \item \textbf{Vestavěné funkce a vlastnosti:}
+    \begin{itemize}
+        \item \textbf{Vstup-výstupní:} \texttt{System.out.println}
+        \item \textbf{Matematické:} \texttt{Math.min}, \texttt{Math.max}, \texttt{Math.floor}, \texttt{Math.abs}, \texttt{Math.round}
+        \item \textbf{Práce s řetězci:} \texttt{str.length}, \texttt{str.substring}, \texttt{str.indexOf}, \texttt{str.replace}, \texttt{str.split}, \texttt{str.join}
+        \item \textbf{Práce s poli:} \texttt{arr.length}, \texttt{arr.push}, \texttt{arr.pop}, \texttt{arr.concat}, \texttt{arr.reverse}
+        \item \textbf{Typové konverze:} \texttt{Integer.parseInt}, \texttt{Double.parseDouble}, \texttt{String.valueOf}
+        \item \textbf{Utility:} \texttt{System.exit}
+    \end{itemize}
+    \item \textbf{Výjimky:} Podpora pro \texttt{try...catch...finally} bloky a manuální vyvolání výjimky pomocí \texttt{throw}. Signalizace vyvolání výjimky pomocí klíčového slova \texttt{throws}.
+    \item \textbf{Komentáře:} Jednořádkové i víceřádkové komentáře. Komentáře pomocí \texttt{/* */} a \texttt{//}.
+    \item \textbf{OOP:} Podpora pouze pro obyčejné třídy a dědičnost, modifikátory přístupu \texttt{public}, \texttt{protected}, \texttt{private} povinně uvedeny. Statické vlastnosti a metody podporovány.
+    \item \textbf{Datové typy:} Podporovány jsou základní datové typy: \texttt{long}, \texttt{double}, \texttt{String}, \texttt{boolean}, \texttt{null}, \texttt{void}, pole a vlastní typy (třídy).
+    \item \textbf{Řetězce:} Vytváření řetězců pomocí \texttt{\uv{ }}. Jinak stejné jako v Javě.
+    \item \textbf{Operátory:} Podpora pro základní aritmetické, relační, logické a přiřazovací operátory. Dále podpora pro inkrement a dekrement a konkatenaci řetězců. Operátor \texttt{.} pro přístup k vlastnostem objektů.
+    \item \textbf{Vlastní moduly:} Nepodporovány.
+    \item \textbf{Podporovaná klíčová slova:} \texttt{if}, \texttt{else}, \texttt{else if}, \texttt{for}, \texttt{for...each}, \texttt{while}, \texttt{do}, \texttt{switch}, \texttt{case}, \texttt{break}, \texttt{continue}, \texttt{return}, \texttt{class}, \texttt{extends}, \texttt{public}, \texttt{protected}, \texttt{private}, \texttt{try}, \texttt{catch}, \texttt{finally}, \texttt{throw}, \texttt{new}, \texttt{throws}.
+\end{itemize}
+
+
+\end{document}

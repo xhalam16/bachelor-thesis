@@ -1,4 +1,3 @@
-# bachelor-thesis
+# Bachelor Thesis
 
-FIT VUT 2024/2025
-PHP to Python Transpiler
+FIT VUT Brno, 2024/2025
