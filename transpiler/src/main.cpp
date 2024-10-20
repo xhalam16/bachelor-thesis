@@ -1,5 +1,6 @@
 #include <iostream>
 #include "preprocessor/Preprocessor.hpp"
+#include "scanner/Scanner.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -12,10 +13,14 @@ int main(int argc, char *argv[])
 
         p.process();
 
-        std::ofstream osOut;
-        osOut.open("out.php", std::ios::out);
+        Scanner scanner(p.get_processed_content(), TokenRegexMap::mapping);
 
-        osOut << p.get_processed_content() << std::endl;
+        Token t;
+        do
+        {
+            t = scanner.nextToken();
+            std::cout << t << std::endl;
+        } while (t != T_EOF);
     }
     catch (const std::exception &e)
     {
