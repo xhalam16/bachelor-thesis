@@ -8,9 +8,12 @@
 #define KEYWORD_REGEX_I(keyword) regex(R"(\b)" keyword R"(\b)", regex_constants::icase)
 #define REGEX(r) regex(r)
 
+using RegexType = std::regex;
+using RegexTokenTypePair = std::pair<TokenType, RegexType>;
+
+using TokenRegexMappingType = std::vector<RegexTokenTypePair>;
+
 namespace TokenRegexMap
 {
-    using RegexType = std::regex;
-    using RegexTokenTypePair = std::pair<TokenType, RegexType>;
-    extern const std::vector<RegexTokenTypePair> mapping;
+    extern const TokenRegexMappingType mapping;
 }
