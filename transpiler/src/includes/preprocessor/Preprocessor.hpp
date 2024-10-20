@@ -3,6 +3,7 @@
 #include <fstream>
 #include <sstream>
 #include <regex>
+#include "PreprocessingState.hpp"
 
 class Preprocessor
 {
@@ -11,6 +12,8 @@ class Preprocessor
     std::string processed_content;
 
     std::string file_name;
+
+    PreprocessingState state;
 
     bool expand_includes(std::string &content, const std::regex &include_regex);
 
@@ -26,6 +29,10 @@ class Preprocessor
 
     void merge_php_tags(std::string &content);
 
+    void reset_state();
+
+    void set_loading_code_state();
+
     inline bool is_opening_php_tag(const std::string &tag)
     {
         return tag == "<?php" || tag == "<?";
@@ -40,6 +47,10 @@ public:
     void set_content(const std::string &content);
 
     std::string get_processed_content() const;
+
+    PreprocessingState get_state() const;
+
+    void set_state(PreprocessingState state);
 
     static std::string file_get_contents(const std::ifstream &file);
 

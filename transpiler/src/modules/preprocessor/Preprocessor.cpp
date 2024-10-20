@@ -1,7 +1,7 @@
 #include "preprocessor/Preprocessor.hpp"
 #include <iostream>
 
-Preprocessor::Preprocessor(const std::string &fpath) : file_name(fpath)
+Preprocessor::Preprocessor(const std::string &fpath) : file_name(fpath), state(PreprocessingState::INITIAL)
 {
 
     std::ifstream file(fpath);
@@ -13,7 +13,7 @@ Preprocessor::Preprocessor(const std::string &fpath) : file_name(fpath)
     this->set_content(file);
 }
 
-Preprocessor::Preprocessor(const std::ifstream &file, const std::string &fname) : file_name(fname)
+Preprocessor::Preprocessor(const std::ifstream &file, const std::string &fname) : file_name(fname), state(PreprocessingState::INITIAL)
 {
     this->set_content(file);
 }
@@ -21,6 +21,11 @@ Preprocessor::Preprocessor(const std::ifstream &file, const std::string &fname) 
 std::string Preprocessor::get_processed_content() const
 {
     return this->processed_content;
+}
+
+PreprocessingState Preprocessor::get_state() const
+{
+    return this->state;
 }
 
 void Preprocessor::set_content(const std::ifstream &file)
@@ -31,6 +36,21 @@ void Preprocessor::set_content(const std::ifstream &file)
 void Preprocessor::set_content(const std::string &content)
 {
     this->content = content;
+}
+
+void Preprocessor::set_state(PreprocessingState state)
+{
+    this->state = state;
+}
+
+void Preprocessor::reset_state()
+{
+    this->state = PreprocessingState::INITIAL;
+}
+
+void Preprocessor::set_loading_code_state()
+{
+    this->state = PreprocessingState::LOADING_CODE;
 }
 
 std::string Preprocessor::file_get_contents(const std::ifstream &file)
@@ -147,36 +167,41 @@ bool Preprocessor::expand_includes(std::string &content, const std::regex &inclu
     const std::string INCLUDE_WORD = "include";
     const std::regex INCLUDE_WORD_REGEX(INCLUDE_WORD, std::regex_constants::icase);
 
-    bool in_string = false, in_sl_comment = false, in_ml_comment = false;
     size_t length = content.length();
     for (size_t i = 0; i < length; i++)
     {
         char c = content[i];
 
         if (c == '"')
-            in_string = !in_string;
+        {
+            this->get_state() == PreprocessingState::IN_STRING ? this->set_loading_code_state() : this->set_state(PreprocessingState::IN_STRING);
+        }
 
         if ((c == '/' && content[i + 1] == '/') || (c == '#'))
-            in_sl_comment = true;
+        {
+            this->set_state(PreprocessingState::IN_SINGLE_LINE_COMMENT);
+        }
 
-        if (c == '\n' && in_sl_comment)
-            in_sl_comment = false;
+        if (c == '\n' && this->get_state() == PreprocessingState::IN_SINGLE_LINE_COMMENT)
+        {
+            this->set_loading_code_state();
+        }
 
         if (c == '/' && content[i + 1] == '*')
         {
-            in_ml_comment = true;
+            this->set_state(PreprocessingState::IN_MULTI_LINE_COMMENT);
             i += 1;
             continue;
         }
 
         if (c == '*' && content[i + 1] == '/')
         {
-            in_ml_comment = false;
+            this->set_loading_code_state();
             i += 1;
             continue;
         }
 
-        if (in_string || in_sl_comment || in_ml_comment)
+        if (this->get_state() != PreprocessingState::LOADING_CODE)
         {
             continue;
         }
