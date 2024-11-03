@@ -1,4 +1,4 @@
-#include "scanner/Token.hpp"
+#include "scanner/token/Token.hpp"
 
 Token::Token(TokenType type, std::string value) : type(type), value(value) {}
 

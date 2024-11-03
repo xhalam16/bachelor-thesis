@@ -12,8 +12,3 @@ using RegexType = std::regex;
 using RegexTokenTypePair = std::pair<TokenType, RegexType>;
 
 using TokenRegexMappingType = std::vector<RegexTokenTypePair>;
-
-namespace TokenRegexMap
-{
-    extern const TokenRegexMappingType mapping;
-}
