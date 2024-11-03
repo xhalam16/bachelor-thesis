@@ -7,17 +7,14 @@ DIRMODULES=$(SRCDIR)/modules
 DIRINCLUDES=$(SRCDIR)/includes
 INC=-I$(SRCDIR)/includes
 
-MODULES=$(wildcard $(DIRMODULES)/*/*.cpp)
-INCLUDES=$(wildcard $(DIRINCLUDES)/*/*.hpp)
+MODULES=$(shell find $(DIRMODULES) -name '*.cpp')
+INCLUDES=$(shell find $(DIRINCLUDES) -name '*.hpp')
 MAIN=$(SRCDIR)/main.cpp
 
+OBJECTS=$(patsubst %.cpp,$(OBJDIR)/%.o,$(notdir $(MAIN))) $(patsubst src/modules/%.cpp, obj/%.o, $(MODULES))
 
-OBJECTS=$(patsubst %.cpp,$(OBJDIR)/%.o,$(notdir $(MAIN))) $(patsubst %.cpp,$(OBJDIR)/%.o,$(notdir $(MODULES)))
 
 PROJECT=php2python
-
-
-
 
 .PHONY: all clean
 
@@ -34,11 +31,10 @@ $(PROJECT): $(OBJECTS)
 $(OBJDIR)/main.o: $(MAIN)
 	$(CXX) $(CXXFLAGS) $(INC) -c $< -o $@
 
-# implicit rule for modules
-$(OBJDIR)/%.o: $(DIRMODULES)/*/%.cpp $(DIRINCLUDES)/*/%.hpp
-	$(CXX) $(CXXFLAGS) $(INC) -c $< -o $@ 
-
-
+# implicit rule for modules
+$(OBJDIR)/%.o: $(DIRMODULES)/%.cpp $(DIRINCLUDES)/%.hpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(INC) -c $< -o $@
 
 clean:
-	rm -f *.o $(PROJECT) $(OBJDIR)/*.o
+	rm -rf *.o $(PROJECT) $(OBJDIR)/*
