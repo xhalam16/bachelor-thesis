@@ -1,12 +1,16 @@
 #include "scanner/Scanner.hpp"
 
-Scanner::Scanner(const std::string &content, const TokenRegexMappingType &regex_mapping) : content(content), regex_mapping(regex_mapping)
+Scanner::Scanner(const std::string &content) : line(1), current_pos(0), content(content), strategy(nullptr)
 {
-    this->line = 1;
-    this->current_pos = 0;
 }
 
-void Scanner::skipWhitespace()
+void Scanner::set_strategy(LexAnalysisStrategy *strategy)
+{
+    this->strategy = strategy;
+    this->regex_mapping = strategy->get_regex_mapping();
+}
+
+void Scanner::skip_whitespace()
 {
     unsigned &p = this->current_pos;
     while (p < this->content.length() && std::isspace(this->content[p]))
@@ -19,10 +23,15 @@ void Scanner::skipWhitespace()
     }
 }
 
-Token Scanner::nextToken()
+Token Scanner::next_token()
 {
 
-    this->skipWhitespace();
+    if (this->strategy == nullptr)
+    {
+        throw std::runtime_error("Scanner strategy not set");
+    }
+
+    this->skip_whitespace();
 
     if (this->current_pos >= this->content.length())
     {
