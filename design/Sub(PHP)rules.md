@@ -1,7 +1,6 @@
 <Program> ::= <Statement> <Program>
 <Program> ::= EOF
-<Statement> ::= E | <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <AssignStatement>; | <FunctionDef> |
-                <TryCatchStatement> | <ThrowStatement> | <ClassDef>
+<Statement> ::= E | <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <AssignStatement> ; | <FunctionDef> | <TryCatchStatement> | <ThrowStatement> ; | <ClassDef>
 
 <WhileStatement> ::= while (<Condition>)<Block>
 
@@ -19,17 +18,23 @@
 <Expression> ::= <Operand> <ExpressionRest>
 <ExpressionRest> ::= <BinOperator> <Operand> <ExpressionRest> | E
 
-<Operand> ::= <Variable> | <ImmediateValue> | (<Expression>) | <FunctionCall> | <ObjectAccess> | <ObjectCreation>
+<Operand> ::=
+            <Negation> <Operand> |
+            <IncrementDecrement> <Variable> |
+            <Variable> <IncrementDecrement> |
+            <Variable> |
+            <ImmediateValue> |
+            (<Expression>) |
+            <FunctionCall> | <ObjectAccess> | <ObjectCreation>
 
-<BinOperator> ::= + | - | * | / | % | == | === | != | < | > | <= | >= | && | || | . | ??
+<BinOperator> ::= + | - | \* | / | % | == | === | != | < | > | <= | >= | && | || | . | ??
 <Negation> ::= !
 <IncrementDecrement> ::= ++ | --
 
-<Variable> ::= <LValue>
-<LValue> ::= <Identifier> | <Negation> <Variable> | <ObjectAccess>
+<Variable> ::= $<Identifier>
+<LValue> ::= <Variable> | <ObjectAccess>
 
-<Variable> ::= <Variable> <IncrementDecrement> | <IncrementDecrement> <Variable>
-
+<!-- <Variable> ::= <Variable> <IncrementDecrement> | <IncrementDecrement> <Variable> -->
 
 <FunctionCall> ::= <Identifier>(<Arguments>)
 <Arguments> ::= <Expression>, <Arguments>
@@ -40,7 +45,8 @@
 
 <ParametersRest> ::= ,<Identifier> <ParametersRest> | E
 
-<AssignStatement> ::= <LValue> = <RValue>
+<AssignStatement> ::= <LValue> <Assign> <RValue>
+<Assign> ::= = | += | -= | *= | /= | %=
 <RValue> ::= <Expression> | <Array>
 
 <Array> ::= <IndexedArray> | <AssociativeArray>
@@ -56,7 +62,7 @@
 <KeyValuePair> ::= <Key> => <Expression>
 <Key> ::= String
 
-<ObjectAccess> ::= <Variable> ::= <Identifier>
+<ObjectAccess> ::= <Variable>-><Identifier>
 <ObjectCreation> ::= new <FunctionCall>
 
 <Identifier> ::= identifier
@@ -83,11 +89,16 @@
 <Cases> ::= <Case> <Cases> | E
 <Case> ::= case <ConstantExpression>: <Block> | default: <Block>
 
-<TryCatchStatement> ::= try <Block> <CatchStatement> <FinallyStatement>
-<CatchStatement> ::= catch (<Variable>) <Block> | E
-<FinallyStatement> ::= finally <Block> | E
+<TryCatchStatement> ::= try <Block> <CatchOrFinallyStatement>
+<CatchOrFinallyStatement> ::= <CatchStatementList> <FinallyStatementOptional> | <FinallyStatement>
+<CatchStatementList> ::= <CatchStatement> <CatchStatementList> | E
+<FinallyStatementOptional> ::= <FinallyStatement> | E
 
-<ThrowStatement> ::= throw <Expression>;
+<CatchStatement> ::= catch (<Variable>) <Block>
+<FinallyStatement> ::= finally <Block>
+
+
+<ThrowStatement> ::= throw <Expression>
 
 <ClassDef> ::= class <ClassName> <Inheritance> {<ClassBody>}
 
@@ -104,4 +115,4 @@
 
 <AccessModifier> ::= public | private | protected | E
 
-<ClassName> ::= identifier
+<ClassName> ::= <Identifier>
