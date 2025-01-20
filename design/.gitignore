@@ -1,0 +1,7 @@
+# ignore all tex generated files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
