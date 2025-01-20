@@ -148,7 +148,7 @@ void PHPStrategy::expand_includes(std::string &content, const std::regex &includ
             continue;
         }
 
-        if (tolower(c) == 'i' && std::regex_match(content.substr(i, INCLUDE_WORD.length()), INCLUDE_WORD_REGEX))
+        if (tolower(c) == INCLUDE_WORD[0] && std::regex_match(content.substr(i, INCLUDE_WORD.length()), INCLUDE_WORD_REGEX))
         {
             size_t include_position = i;
             std::smatch match;
@@ -181,6 +181,9 @@ void PHPStrategy::expand_includes(std::string &content, const std::regex &includ
         }
     }
 }
+
+
+//*********************************PREPROCESSING STRATEGY*********************************//
 
 void PHPStrategy::process(std::string &code)
 {
@@ -284,7 +287,7 @@ const TokenRegexMappingType PHPStrategy::get_regex_mapping() const
         {T_COLON, REGEX(R"(:)")},
         {T_SEMICOLON, REGEX(R"(;)")},
 
-        {T_EOL, REGEX(R"(\n)")},
+        {T_EOL, REGEX(R"(\n|\r\n)")},
         {T_UNKNOWN, REGEX(R"(.+)")}, // if it doesn't match any of the above, it's unknown
 
     };

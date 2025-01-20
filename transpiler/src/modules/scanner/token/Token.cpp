@@ -23,7 +23,7 @@ std::ostream &operator<<(std::ostream &os, const Token &token)
 // overloads for Token
 bool Token::operator==(const Token &other) const
 {
-    return type == other.type && value == other.value;
+    return this->type == other.type && this->value == other.value;
 }
 
 bool Token::operator!=(const Token &other) const
