@@ -1,8 +1,8 @@
 #pragma once
 #include <string>
-enum TokenType
+enum class PHPTokenType
 {
-    T_VARIABLE,   // variable
+    T_DOLLAR,     // variable
     T_IDENTIFIER, // identifier (function name, class name, etc)
 
     // Keywords
@@ -32,6 +32,7 @@ enum TokenType
     T_GLOBAL,
     T_STATIC,
     T_AS,
+    T_ARRAY_KW,
 
     // literals
     T_TRUE,
@@ -104,165 +105,172 @@ enum TokenType
 
 };
 
-inline std::string token_type_to_string(TokenType type)
+enum class PythonTokenType
+{
+
+};
+
+inline std::string token_type_to_string(PHPTokenType type)
 {
     switch (type)
     {
-    case T_VARIABLE:
-        return "T_VARIABLE";
-    case T_IDENTIFIER:
+    case PHPTokenType::T_DOLLAR:
+        return "T_DOLLAR";
+    case PHPTokenType::T_IDENTIFIER:
         return "T_IDENTIFIER";
-    case T_IF:
+    case PHPTokenType::T_IF:
         return "T_IF";
-    case T_ELSE:
+    case PHPTokenType::T_ELSE:
         return "T_ELSE";
-    case T_ELSEIF:
+    case PHPTokenType::T_ELSEIF:
         return "T_ELSEIF";
-    case T_WHILE:
+    case PHPTokenType::T_WHILE:
         return "T_WHILE";
-    case T_FOR:
+    case PHPTokenType::T_FOR:
         return "T_FOR";
-    case T_FOREACH:
+    case PHPTokenType::T_FOREACH:
         return "T_FOREACH";
-    case T_SWITCH:
+    case PHPTokenType::T_SWITCH:
         return "T_SWITCH";
-    case T_CASE:
+    case PHPTokenType::T_CASE:
         return "T_CASE";
-    case T_DEFAULT:
+    case PHPTokenType::T_DEFAULT:
         return "T_DEFAULT";
-    case T_BREAK:
+    case PHPTokenType::T_BREAK:
         return "T_BREAK";
-    case T_CONTINUE:
+    case PHPTokenType::T_CONTINUE:
         return "T_CONTINUE";
-    case T_RETURN:
+    case PHPTokenType::T_RETURN:
         return "T_RETURN";
-    case T_FUNCTION:
+    case PHPTokenType::T_FUNCTION:
         return "T_FUNCTION";
-    case T_CLASS:
+    case PHPTokenType::T_CLASS:
         return "T_CLASS";
-    case T_EXTENDS:
+    case PHPTokenType::T_EXTENDS:
         return "T_EXTENDS";
-    case T_PUBLIC:
+    case PHPTokenType::T_PUBLIC:
         return "T_PUBLIC";
-    case T_PRIVATE:
+    case PHPTokenType::T_PRIVATE:
         return "T_PRIVATE";
-    case T_PROTECTED:
+    case PHPTokenType::T_PROTECTED:
         return "T_PROTECTED";
-    case T_TRY:
+    case PHPTokenType::T_TRY:
         return "T_TRY";
-    case T_CATCH:
+    case PHPTokenType::T_CATCH:
         return "T_CATCH";
-    case T_FINALLY:
+    case PHPTokenType::T_FINALLY:
         return "T_FINALLY";
-    case T_THROW:
+    case PHPTokenType::T_THROW:
         return "T_THROW";
-    case T_NEW:
+    case PHPTokenType::T_NEW:
         return "T_NEW";
-    case T_GLOBAL:
+    case PHPTokenType::T_GLOBAL:
         return "T_GLOBAL";
-    case T_STATIC:
+    case PHPTokenType::T_STATIC:
         return "T_STATIC";
-    case T_TRUE:
+    case PHPTokenType::T_TRUE:
         return "T_TRUE";
-    case T_FALSE:
+    case PHPTokenType::T_FALSE:
         return "T_FALSE";
-    case T_NULL:
+    case PHPTokenType::T_NULL:
         return "T_NULL";
-    case T_INTEGER:
+    case PHPTokenType::T_INTEGER:
         return "T_INTEGER";
-    case T_FLOAT:
+    case PHPTokenType::T_FLOAT:
         return "T_FLOAT";
-    case T_STRING:
+    case PHPTokenType::T_STRING:
         return "T_STRING";
-    case T_PLUS:
+    case PHPTokenType::T_PLUS:
         return "T_PLUS";
-    case T_MINUS:
+    case PHPTokenType::T_MINUS:
         return "T_MINUS";
-    case T_STAR:
+    case PHPTokenType::T_STAR:
         return "T_STAR";
-    case T_SLASH:
+    case PHPTokenType::T_SLASH:
         return "T_SLASH";
-    case T_PERCENT:
+    case PHPTokenType::T_PERCENT:
         return "T_PERCENT";
-    case T_INCREMENT:
+    case PHPTokenType::T_INCREMENT:
         return "T_INCREMENT";
-    case T_DECREMENT:
+    case PHPTokenType::T_DECREMENT:
         return "T_DECREMENT";
-    case T_COALESC:
+    case PHPTokenType::T_COALESC:
         return "T_COALESC";
-    case T_DOT:
+    case PHPTokenType::T_DOT:
         return "T_DOT";
-    case T_ARROW:
+    case PHPTokenType::T_ARROW:
         return "T_ARROW";
-    case T_EQUAL:
+    case PHPTokenType::T_EQUAL:
         return "T_EQUAL";
-    case T_NOT_EQUAL:
+    case PHPTokenType::T_NOT_EQUAL:
         return "T_NOT_EQUAL";
-    case T_TRIPLE_EQUAL:
+    case PHPTokenType::T_TRIPLE_EQUAL:
         return "T_TRIPLE_EQUAL";
-    case T_NOT_TRIPLE_EQUAL:
+    case PHPTokenType::T_NOT_TRIPLE_EQUAL:
         return "T_NOT_TRIPLE_EQUAL";
-    case T_GREATER:
+    case PHPTokenType::T_GREATER:
         return "T_GREATER";
-    case T_LESS:
+    case PHPTokenType::T_LESS:
         return "T_LESS";
-    case T_GREATER_EQUAL:
+    case PHPTokenType::T_GREATER_EQUAL:
         return "T_GREATER_EQUAL";
-    case T_LESS_EQUAL:
+    case PHPTokenType::T_LESS_EQUAL:
         return "T_LESS_EQUAL";
-    case T_AND:
+    case PHPTokenType::T_AND:
         return "T_AND";
-    case T_OR:
+    case PHPTokenType::T_OR:
         return "T_OR";
-    case T_NOT:
+    case PHPTokenType::T_NOT:
         return "T_NOT";
-    case T_ASSIGN:
+    case PHPTokenType::T_ASSIGN:
         return "T_ASSIGN";
-    case T_PLUS_ASSIGN:
+    case PHPTokenType::T_PLUS_ASSIGN:
         return "T_PLUS_ASSIGN";
-    case T_MINUS_ASSIGN:
+    case PHPTokenType::T_MINUS_ASSIGN:
         return "T_MINUS_ASSIGN";
-    case T_STAR_ASSIGN:
+    case PHPTokenType::T_STAR_ASSIGN:
         return "T_STAR_ASSIGN";
-    case T_SLASH_ASSIGN:
+    case PHPTokenType::T_SLASH_ASSIGN:
         return "T_SLASH_ASSIGN";
-    case T_PERCENT_ASSIGN:
+    case PHPTokenType::T_PERCENT_ASSIGN:
         return "T_PERCENT_ASSIGN";
-    case T_SPREAD:
+    case PHPTokenType::T_SPREAD:
         return "T_SPREAD";
-    case T_COMMENT:
+    case PHPTokenType::T_COMMENT:
         return "T_COMMENT";
-    case T_MULTILINE_COMMENT:
+    case PHPTokenType::T_MULTILINE_COMMENT:
         return "T_MULTILINE_COMMENT";
-    case T_LPAREN:
+    case PHPTokenType::T_LPAREN:
         return "T_LPAREN";
-    case T_LBRACKET:
+    case PHPTokenType::T_LBRACKET:
 
         return "T_LBRACKET";
-    case T_LBRACE:
+    case PHPTokenType::T_LBRACE:
         return "T_LBRACE";
-    case T_RPAREN:
+    case PHPTokenType::T_RPAREN:
         return "T_RPAREN";
-    case T_RBRACE:
+    case PHPTokenType::T_RBRACE:
         return "T_RBRACE";
-    case T_RBRACKET:
+    case PHPTokenType::T_RBRACKET:
         return "T_RBRACKET";
-    case T_COMMA:
+    case PHPTokenType::T_COMMA:
         return "T_COMMA";
-    case T_EQ_ARROW:
+    case PHPTokenType::T_EQ_ARROW:
         return "T_EQ_ARROW";
-    case T_COLON:
+    case PHPTokenType::T_COLON:
         return "T_COLON";
-    case T_SEMICOLON:
+    case PHPTokenType::T_SEMICOLON:
         return "T_SEMICOLON";
-    case T_EOF:
+    case PHPTokenType::T_EOF:
         return "T_EOF";
-    case T_EOL:
+    case PHPTokenType::T_EOL:
         return "T_EOL";
-    case T_UNKNOWN:
+    case PHPTokenType::T_UNKNOWN:
         return "T_UNKNOWN";
-    case T_AS:
+    case PHPTokenType::T_AS:
         return "T_AS";
+    case PHPTokenType::T_ARRAY_KW:
+        return "T_ARRAY";
     default:
         return "Unknown token";
     }
