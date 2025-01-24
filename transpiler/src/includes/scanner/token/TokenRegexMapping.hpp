@@ -9,6 +9,8 @@
 #define REGEX(r) regex(r)
 
 using RegexType = std::regex;
+template <typename TokenType>
 using RegexTokenTypePair = std::pair<TokenType, RegexType>;
 
-using TokenRegexMappingType = std::vector<RegexTokenTypePair>;
+template <typename TokenType>
+using TokenRegexMappingType = std::vector<RegexTokenTypePair<TokenType>>;
