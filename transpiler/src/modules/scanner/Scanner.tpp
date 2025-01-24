@@ -1,16 +1,22 @@
+#pragma once
+
 #include "scanner/Scanner.hpp"
 
-Scanner::Scanner(const std::string &content) : line(1), current_pos(0), content(content), strategy(nullptr)
+template <typename TokenType>
+Scanner<TokenType>::Scanner(const std::string &content,
+                            LexAnalysisStrategy<TokenType> *strategy) : line(1), current_pos(0), content(content), strategy(strategy)
 {
 }
 
-void Scanner::set_strategy(LexAnalysisStrategy *strategy)
+template <typename TokenType>
+void Scanner<TokenType>::set_strategy(LexAnalysisStrategy<TokenType> *strategy)
 {
     this->strategy = strategy;
     this->regex_mapping = strategy->get_regex_mapping();
 }
 
-void Scanner::skip_whitespace()
+template <typename TokenType>
+void Scanner<TokenType>::skip_whitespace()
 {
     unsigned &p = this->current_pos;
     while (p < this->content.length() && std::isspace(this->content[p]))
@@ -23,7 +29,8 @@ void Scanner::skip_whitespace()
     }
 }
 
-Token Scanner::next_token()
+template <typename TokenType>
+Token<TokenType> Scanner<TokenType>::next_token()
 {
 
     if (this->strategy == nullptr)
@@ -35,7 +42,7 @@ Token Scanner::next_token()
 
     if (this->current_pos >= this->content.length())
     {
-        return Token(T_EOF);
+        return Token<TokenType>(TokenType::T_EOF);
     }
 
     for (const auto &pair : this->regex_mapping)
@@ -56,9 +63,9 @@ Token Scanner::next_token()
             std::string value = num_groups == 1 ? whole_match : match[num_groups - 1].str();
 
             this->current_pos += whole_match.length();
-            return Token(type, value);
+            return Token<TokenType>(type, value);
         }
     }
 
-    return Token();
+    return Token<TokenType>();
 }

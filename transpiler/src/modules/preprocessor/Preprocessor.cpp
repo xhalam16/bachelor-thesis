@@ -1,7 +1,7 @@
 #include "preprocessor/Preprocessor.hpp"
 #include <iostream>
 
-Preprocessor::Preprocessor(const std::string &fpath) : file_name(fpath), strategy(nullptr)
+Preprocessor::Preprocessor(const std::string &fpath, PreprocessingStrategy *strategy) : file_name(fpath), strategy(strategy)
 {
 
     std::ifstream file(fpath);

@@ -4,7 +4,7 @@
 #include <string>
 #include <regex>
 
-class PHPStrategy : public PreprocessingStrategy, public LexAnalysisStrategy
+class PHPStrategy : public PreprocessingStrategy, public LexAnalysisStrategy<PHPTokenType>
 {
 
     void remove_php_tags(std::string &content);
@@ -31,5 +31,5 @@ class PHPStrategy : public PreprocessingStrategy, public LexAnalysisStrategy
 public:
     virtual void process(std::string &code) override final;
 
-    virtual const TokenRegexMappingType get_regex_mapping() const override final;
+    virtual const TokenRegexMappingType<PHPTokenType> get_regex_mapping() const override final;
 };
