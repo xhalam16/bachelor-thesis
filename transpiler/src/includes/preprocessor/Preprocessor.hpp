@@ -18,7 +18,7 @@ class Preprocessor
     PreprocessingStrategy *strategy;
 
 public:
-    Preprocessor(const std::string &fpath);
+    Preprocessor(const std::string &fpath, PreprocessingStrategy *strategy = nullptr);
 
     std::string &process();
 
