@@ -1,0 +1,122 @@
+<Program> ::= <Statement> <Program>
+<Program> ::= "EOF"
+
+<Command> ::= <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <AssignStatement> ";" | <TryCatchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";"
+<Statement> ::= <FunctionDef> | <ClassDef> | <Command>
+
+<WhileStatement> ::= "while" "(" <Condition> ")" <Block>
+
+<IfStatement> ::= "if" "(" <Condition> ")" <Block> <ElseIfStatement> <ElseStatement>
+
+<ElseIfStatement> ::= "else if" "(" <Condition> ")" <Block> <ElseIfStatement> | E
+<ElseStatement> ::= "else" <Block> | E
+
+<Condition> ::= <Expression>
+
+<Block> ::= <SingleLineStatement> | "{"<Body>"}"
+
+<Body> ::= <Statement><Body> | E
+
+<Expression> ::= <Operand> <ExpressionRest>
+<ExpressionRest> ::= <BinOperator> <Operand> <ExpressionRest> | E
+
+<Operand> ::= <Negation> <Operand> | <IncrementDecrement> <Variable> | <ImmediateValue> | "(" <Expression> ")" | <FunctionCall> | <ObjectCreation> | <Variable> <VariableOperandTransform>
+
+<VariableOperandTransform> ::= <IncrementDecrement> | <VariableLValueTransform>
+
+<BinOperator> ::= "+" | "-" | "\*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "." | "??"
+<Negation> ::= "!"
+<IncrementDecrement> ::= "++" | "--"
+
+<Variable> ::= "$"<Identifier>
+<LValue> ::= <Variable> <VariableLValueTransform>
+
+# TODO: Indexing
+
+<VariableLValueTransform> ::= <ObjectPropertySelect> | E
+
+<FunctionCall> ::= <Identifier>"("<Arguments>")"
+<Arguments> ::= <Expression> <ArgumentsRest> | E
+<ArgumentsRest> ::= "," <Expression> <ArgumentsRest> | E
+
+<FunctionDef> ::= "function" <Identifier>"("<Parameters>")" "{"<Body>"}"
+<ReturnStatement> ::= "return" <Expression>
+
+<Parameters> ::= <Identifier> <ParametersRest> | E
+
+<ParametersRest> ::= ","<Identifier> <ParametersRest> | E
+
+<AssignStatement> ::= <LValue> <Assign> <RValue>
+<Assign> ::= "=" | "+=" | "-=" | "\*=" | "/=" | "%="
+<RValue> ::= <Expression> | <Array>
+
+<Array> ::= <IndexedArray> | <AssociativeArray>
+<IndexedArray> ::= "[" <ArrayElements> "]"
+<AssociativeArray> ::= "array" "(" <KeyValuePairs> ")"
+
+<ArrayElements> ::= <Expression> <ArrayElementsRest> | E
+<ArrayElementsRest> ::= "," <Expression> <ArrayElementsRest> | E
+
+<KeyValuePairs> ::= <KeyValuePair> <KeyValuePairsRest> | E
+<KeyValuePairsRest> ::= "," <KeyValuePair> <KeyValuePairsRest> | E
+
+<KeyValuePair> ::= <Key> "=>" <Expression>
+<Key> ::= "String"
+
+<ObjectAccess> ::= <Variable><ObjectPropertySelect>
+<ObjectPropertySelect> ::= "->"<Identifier>
+<ObjectCreation> ::= "new" <FunctionCall>
+
+<Identifier> ::= "identifier"
+
+<ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null>
+
+<Number> ::= "number"
+<String> ::= "String"
+<Boolean> ::= "true" | "false"
+<Null> ::= "null"
+
+<SingleLineStatement> ::= <Command>
+
+<ForStatement> ::= <ForLoop> | <ForEachLoop>
+
+<ForLoop> ::= "for" "("<AssignStatement>";"<Condition>";"<AssignStatement>")" <Block>
+<ForEachLoop> ::= "foreach" "("<RValue> "as" <ForEachVariableSpec>")" <Block>
+<ForEachVariableSpec> ::= <Variable> <KeySpec>
+<KeySpec> ::= "=>" <Variable> | E
+
+<ConstantExpression> ::= <ImmediateValue> <ConstantExpressionRest>
+<ConstantExpressionRest> ::= <BinOperator> <ImmediateValue> <ConstantExpressionRest> | E
+
+<SwitchStatement> ::= "switch" "("<Expression>")" "{"<SwitchBody>"}"
+<SwitchBody> ::= <Cases> <DefaultCase> <Cases>
+<Cases> ::= <Case> <Cases> | E
+<Case> ::= "case" <ConstantExpression>":" <Block>
+<DefaultCase> ::= "default" ":" <Block> | E
+
+<TryCatchStatement> ::= "try" <Block> <CatchOrFinallyStatement>
+<CatchOrFinallyStatement> ::= <CatchStatementList> <FinallyStatementOptional> | <FinallyStatement>
+<CatchStatementList> ::= <CatchStatement> <CatchStatementList> | E
+<FinallyStatementOptional> ::= <FinallyStatement> | E
+
+<CatchStatement> ::= "catch" "(" <Variable> ")" <Block>
+<FinallyStatement> ::= "finally" <Block>
+
+<ThrowStatement> ::= "throw" <Expression>
+
+<ClassDef> ::= "class" <ClassName> <Inheritance> "{" <ClassBody> "}"
+
+<Inheritance> ::= "extends" <ClassName> | E
+
+<ClassBody> ::= <ClassStatement><ClassBody> | E
+
+<ClassStatement> ::= <AccessModifier><ClassElement>
+<ClassElement> ::= <ClassProperty> | <Method>
+
+<ClassProperty> ::= <Variable> <DefaultValue>;
+<DefaultValue> ::= "=" <ConstantExpression> | E
+
+<Method> ::= <FunctionDef>
+
+<AccessModifier> ::= "public" | "private" | "protected"
+<ClassName> ::= <Identifier>
