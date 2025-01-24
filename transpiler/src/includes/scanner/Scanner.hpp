@@ -4,6 +4,7 @@
 #include "token/TokenRegexMapping.hpp"
 #include "core/LexAnalysisStrategy.hpp"
 
+template <typename TokenType>
 class Scanner
 {
 
@@ -13,18 +14,20 @@ class Scanner
 
     const std::string &content;
 
-    LexAnalysisStrategy *strategy;
+    LexAnalysisStrategy<TokenType> *strategy;
 
-    TokenRegexMappingType regex_mapping;
+    TokenRegexMappingType<TokenType> regex_mapping;
 
     void skip_whitespace();
 
 public:
-    Scanner(const std::string &content);
+    Scanner(const std::string &content, LexAnalysisStrategy<TokenType> *strategy = nullptr);
 
-    void set_strategy(LexAnalysisStrategy *strategy);
+    void set_strategy(LexAnalysisStrategy<TokenType> *strategy);
 
     ~Scanner() noexcept = default;
 
-    Token next_token();
+    Token<TokenType> next_token();
 };
+
+#include "../modules/scanner/Scanner.tpp"

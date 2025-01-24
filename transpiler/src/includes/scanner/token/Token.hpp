@@ -3,6 +3,13 @@
 #include <string>
 #include <iostream>
 
+// Template friends problem -- via. https://isocpp.org/wiki/faq/templates#template-friends
+template <typename TokenType>
+class Token; // pre-declare the template class itself
+template <typename TokenType>
+std::ostream &operator<<(std::ostream &other, const Token<TokenType> &token);
+
+template <typename TokenType>
 class Token
 {
 
@@ -14,16 +21,22 @@ public:
 
     Token();
 
-    TokenType getType() const;
-    std::string getValue() const;
+    TokenType get_type() const;
+    std::string get_value() const;
 
-    friend std::ostream &operator<<(std::ostream &os, const Token &token);
+    template <typename... Rest>
+    bool is_any(TokenType first, Rest... rest) const;
 
-    bool operator==(const Token &other) const;
+    // Template friends problem -- via. https://isocpp.org/wiki/faq/templates#template-friends
+    friend std::ostream &operator<< <>(std::ostream &os, const Token<TokenType> &token);
+
+    bool operator==(const Token<TokenType> &other) const;
 
     bool operator==(const TokenType &other) const;
 
-    bool operator!=(const Token &other) const;
+    bool operator!=(const Token<TokenType> &other) const;
 
     bool operator!=(const TokenType &other) const;
 };
+
+#include "../modules/scanner/token/Token.tpp"
