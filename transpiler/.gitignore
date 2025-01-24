@@ -33,3 +33,6 @@
 *.app
 
 **.vscode
+
+# test files
+*.test.php
