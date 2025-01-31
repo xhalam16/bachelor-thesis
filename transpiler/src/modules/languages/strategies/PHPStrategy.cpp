@@ -211,8 +211,8 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
         {PHPTokenType::T_DOLLAR, REGEX(R"(\$)")},
         {PHPTokenType::T_STRING, REGEX(R"((["'])((?:\\.|[^\\])*?)\1)")},
         {PHPTokenType::T_IF, KEYWORD_REGEX_I("if")},
+        {PHPTokenType::T_ELSEIF, KEYWORD_REGEX_I("else if")},
         {PHPTokenType::T_ELSE, KEYWORD_REGEX_I("else")},
-        {PHPTokenType::T_ELSEIF, KEYWORD_REGEX_I("elseif")},
         {PHPTokenType::T_WHILE, KEYWORD_REGEX_I("while")},
         {PHPTokenType::T_FOR, KEYWORD_REGEX_I("for")},
         {PHPTokenType::T_FOREACH, KEYWORD_REGEX_I("foreach")},
@@ -248,9 +248,6 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
 
         {PHPTokenType::T_ARROW, REGEX(R"(->)")},
 
-        {PHPTokenType::T_PLUS, REGEX(R"(\+)")},
-        {PHPTokenType::T_MINUS, REGEX(R"(-)")},
-        {PHPTokenType::T_STAR, REGEX(R"(\*)")},
         {PHPTokenType::T_MULTILINE_COMMENT, REGEX(R"(/\*([\s\S]*?)\*/)")},
         {PHPTokenType::T_COMMENT, REGEX(R"((?:#|//)(.*))")},
         {PHPTokenType::T_SLASH, REGEX(R"(/)")},
@@ -276,6 +273,9 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
         {PHPTokenType::T_STAR_ASSIGN, REGEX(R"(\*=)")},
         {PHPTokenType::T_SLASH_ASSIGN, REGEX(R"(/=)")},
         {PHPTokenType::T_PERCENT_ASSIGN, REGEX(R"(\%=)")},
+        {PHPTokenType::T_PLUS, REGEX(R"(\+)")},
+        {PHPTokenType::T_MINUS, REGEX(R"(-)")},
+        {PHPTokenType::T_STAR, REGEX(R"(\*)")},
 
         {PHPTokenType::T_SPREAD, REGEX(R"(\.\.\.)")},
         {PHPTokenType::T_LPAREN, REGEX(R"(\()")},
