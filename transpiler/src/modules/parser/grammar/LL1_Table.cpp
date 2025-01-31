@@ -34,7 +34,7 @@ void LL1_Table::print() const
         const std::string &non_terminal = pair.first;
         const std::map<std::string, Rule> &rules = pair.second;
 
-        std::cout << non_terminal << " -> ";
+        std::cout << non_terminal << ": ";
         for (const auto &pair : rules)
         {
             const std::string &terminal = pair.first;
