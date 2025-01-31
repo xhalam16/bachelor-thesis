@@ -16,10 +16,6 @@ class Grammar
     // Stores the parsing table for the grammar, can be converted to LL(1) parsing table (only if the grammar is LL(1))
     ParsingTable table_form;
 
-    bool is_terminal(const std::string &symbol) const;
-
-    bool is_non_terminal(const std::string &symbol) const;
-
     bool expands_to_epsilon(const std::string &nonterminal, std::set<std::string> visited = std::set<std::string>()) const;
 
     bool empty(const std::vector<std::string> &string) const;
@@ -31,6 +27,21 @@ class Grammar
     void construct_table_form();
 
 public:
+    std::set<std::string> follow(const std::string &nonterminal, std::set<std::string> seen = std::set<std::string>()) const;
+    static inline const std::string EPSILON = "E";
+
+    static inline const std::string IDENTIFIER_PLACEHOLDER_TERMINAL = "identifier";
+
+    static inline const std::string NUMBER_PLACEHOLDER_TERMINAL = "number";
+
+    static inline const std::string STRING_PLACEHOLDER_TERMINAL = "String";
+
+    static inline const std::string EOF_TERMINAL = "EOF";
+
+    bool is_terminal(const std::string &symbol) const;
+
+    bool is_non_terminal(const std::string &symbol) const;
+
     bool is_LL1() const;
 
     Grammar(const std::set<std::string> &terminals,
@@ -38,7 +49,7 @@ public:
             const std::string &start_nonterminal,
             const std::vector<Rule> &rules);
 
-    Grammar(const std::string &filename, const std::string &start_nonterminal);
+    Grammar(const std::string &filename, std::string start_nonterminal);
 
     const std::set<std::string> &terminals() const;
 
