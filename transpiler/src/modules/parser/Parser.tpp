@@ -1,370 +1,135 @@
 #pragma once
 
 #include "parser/Parser.hpp"
-
-// Parser::Parser(const std::string &program, Scanner &scanner) : program(program), scanner(scanner)
-// {
-//     this->S = &Parser::Program;
-// }
-
-// void Parser::next_token()
-// {
-//     this->current_token = this->scanner.next_token();
-// }
-
-// bool Parser::parse()
-// {
-//     this->next_token();
-//     // Program is the starting rule
-//     return (this->*S)();
-// }
-
-// inline bool Parser::Program()
-// {
-//     bool result = false;
-//     if (this->current_token.is_any(
-//             T_IF, T_WHILE, T_FOR, T_FOREACH, T_SWITCH, T_TRY, T_THROW, T_CLASS, T_FUNCTION,
-//             T_RETURN, T_DOLLAR))
-//     {
-//         // Application of the rule: PROGRAM ::= STATEMENT PROGRAM
-//         result = this->Statement() && this->Program();
-//     }
-//     else if (this->current_token.is_any(T_EOF))
-//     {
-//         // Aplication of the rule: PROGRAM ::= EOF
-//         result = true;
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::Statement()
-// {
-//     bool result = false;
-
-//     if (this->current_token.is_any(T_IF, T_WHILE, T_FOR, T_FOREACH, T_SWITCH, T_TRY, T_THROW, T_RETURN, T_DOLLAR))
-//     {
-//         // Application of the rule: STATEMENT ::= COMMAND
-//         result = this->Command();
-//     }
-//     else if (this->current_token.is_any(T_CLASS))
-//     {
-//         // Application of the rule: STATEMENT ::= CLASSDEF
-//         result = this->ClassDef();
-//     }
-//     else if (this->current_token.is_any(T_FUNCTION))
-//     {
-//         // Application of the rule: STATEMENT ::= FUNCTIONDEF
-//         result = this->FunctionDef();
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::WhileStatement()
-// {
-//     // Application of the rule: WHILESTATEMENT ::= while ( CONDITION ) BLOCK
-//     if (!this->current_token.is_any(T_WHILE))
-//         return false;
-
-//     this->next_token();
-//     if (!this->current_token.is_any(T_LPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->Condition())
-//         return false;
-
-//     if (!this->current_token.is_any(T_RPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     return this->Block();
-// }
-
-// inline bool Parser::IfStatement()
-// {
-//     // Application of the rule: IFSTATEMENT ::= if ( CONDITION ) BLOCK ELSEIFSTATEMENT ELSESTATEMENT
-//     if (!this->current_token.is_any(T_IF))
-//         return false;
-
-//     this->next_token();
-//     if (!this->current_token.is_any(T_LPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->Condition())
-//         return false;
-
-//     if (!this->current_token.is_any(T_RPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     return this->Block() && this->ElseIfStatement() && this->ElseStatement();
-// }
-
-// inline bool Parser::SwitchStatement()
-// {
-//     // Application of the rule: SWITCHSTATEMENT ::= switch ( EXPRESSION ) { SWITCHBODY }
-//     if (!this->current_token.is_any(T_SWITCH))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->current_token.is_any(T_LPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->Expression())
-//         return false;
-
-//     if (!this->current_token.is_any(T_RPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->current_token.is_any(T_LBRACE))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->SwitchBody())
-//         return false;
-
-//     bool r = this->current_token.is_any(T_RBRACE);
-//     this->next_token();
-
-//     return r;
-// }
-
-// inline bool Parser::AssignStatement()
-// {
-//     // Application of the rule: ASSIGNSTATEMENT ::= LVALUE ASSIGN RVALUE
-//     // Check for dollar, since its in the column of the LL-table that leads to this rule
-//     if (!this->current_token.is_any(T_DOLLAR))
-//         return false;
-
-//     return this->LValue() && this->Assign() && this->RValue();
-// }
-
-// inline bool Parser::FunctionDef()
-// {
-//     // Application of the rule: FUNCTIONDEF ::= function IDENTIFIER ( PARAMETERS ) { BODY }
-
-//     if (!this->current_token.is_any(T_FUNCTION))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->Identifier())
-//         return false;
-
-//     if (!this->current_token.is_any(T_LPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->Parameters())
-//         return false;
-
-//     if (!this->current_token.is_any(T_RPAREN))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->current_token.is_any(T_LBRACE))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->Body())
-//         return false;
-
-//     bool r = this->current_token.is_any(T_RBRACE);
-//     this->next_token();
-
-//     return r;
-// }
-
-// inline bool Parser::TryCatchStatement()
-// {
-//     // Application of the rule: TRYSTATEMENT ::= try BLOCK CATCHORFINALLYSTATEMENT
-//     if (!this->current_token.is_any(T_TRY))
-//         return false;
-
-//     this->next_token();
-
-//     return this->Block() && this->CatchOrFinallyStatement();
-// }
-
-// inline bool Parser::ThrowStatement()
-// {
-//     // Application of the rule: THROWSTATEMENT ::= throw EXPRESSION
-//     if (!this->current_token.is_any(T_THROW))
-//         return false;
-
-//     this->next_token();
-
-//     return this->Expression();
-// }
-
-// inline bool Parser::ClassDef()
-// {
-//     // Application of the rule: CLASSDEF ::= class CLASSNAME INHERITANCE { CLASSBODY }
-//     if (!this->current_token.is_any(T_CLASS))
-//         return false;
-
-//     this->next_token();
-
-//     if (!(this->ClassName() && this->Inheritance()))
-//         return false;
-
-//     if (!this->current_token.is_any(T_LBRACE))
-//         return false;
-
-//     this->next_token();
-
-//     if (!this->ClassBody())
-//         return false;
-
-//     bool r = this->current_token.is_any(T_RBRACE);
-//     this->next_token();
-
-//     return r;
-// }
-
-// inline bool Parser::Condition()
-// {
-//     bool result = false;
-
-//     if (this->current_token.is_any(T_NEW,
-//                                    T_RPAREN,
-//                                    T_RBRACKET,
-//                                    T_NOT,
-//                                    T_INCREMENT,
-//                                    T_DECREMENT,
-//                                    T_DOLLAR,
-//                                    T_IDENTIFIER,
-//                                    T_ARRAY_KW))
-//     {
-//         // Application of the rule: CONDITION ::= EXPRESSION
-//         result = this->Expression();
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::Block()
-// {
-//     bool result = false;
-
-//     if (this->current_token.is_any(T_IF, T_WHILE, T_FOR, T_SWITCH, T_TRY, T_THROW, T_FUNCTION, T_SEMICOLON, T_RETURN, T_DOLLAR))
-//     {
-//         // Application of the rule: BLOCK ::= SINGLELINESTATEMENT
-//         result = this->SingleLineStatement();
-//     }
-//     else if (this->current_token.is_any(T_LBRACE))
-//     {
-//         // Application of the rule: BLOCK ::= { BODY }
-//         this->next_token();
-
-//         if (!this->Body())
-//             return false;
-
-//         result = this->current_token.is_any(T_RBRACE);
-//         this->next_token();
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::AccessModifier()
-// {
-//     if (this->current_token.is_any(T_PUBLIC, T_PRIVATE, T_PROTECTED))
-//     {
-//         // Application of the rules: ACCESSMODIFIER ::= public | private | protected
-//         this->next_token();
-//         return true;
-//     }
-
-//     return false;
-// }
-
-// inline bool Parser::Arguments()
-// {
-//     bool result = false;
-//     if (this->current_token.is_any(
-//             T_NOT, T_DOLLAR, T_LPAREN, T_INCREMENT, T_DECREMENT, T_STRING,
-//             T_FALSE, T_TRUE, T_IDENTIFIER, T_NEW, T_NULL, T_INTEGER, T_FLOAT))
-//     {
-//         // Application of the rule: ARGUMENTS ::= EXPRESSION, ARGUMENTS
-//         if (!this->Expression())
-//             return false;
-
-//         if (!this->current_token.is_any(T_COMMA))
-//             return false;
-
-//         this->next_token();
-
-//         result = this->Arguments();
-//     }
-//     else if (this->current_token.is_any(T_RPAREN))
-//     {
-//         // Application of the rule: ARGUMENTS ::= ε
-//         result = true;
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::ArgumentsRest()
-// {
-//     bool result = false;
-//     if (this->current_token.is_any(T_COMMA))
-//     {
-//         // Application of the rule: ARGUMENTSREST ::= , EXPRESSION ARGUMENTSREST
-//         this->next_token();
-
-//         result = this->Expression() && this->ArgumentsRest();
-//     }
-//     else if (this->current_token.is_any(T_RPAREN))
-//     {
-//         // Application of the rule: ARGUMENTSREST ::= ε
-//         result = true;
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::Array()
-// {
-//     bool result = false;
-//     if (this->current_token.is_any(T_LBRACKET))
-//     {
-//         // Application of the rule: ARRAY ::= INDEXEDARRAY
-//         result = this->IndexedArray();
-//     }
-//     else if (this->current_token.is_any(T_ARRAY_KW))
-//     {
-//         // Application of the rule: ARRAY ::= ASSOCIATIVEARRAY
-//         result = this->AssociativeArray();
-//     }
-
-//     return result;
-// }
-
-// inline bool Parser::ArrayElements()
-// {
-
-// }
+#include <stack>
+#include <algorithm>
 
 template <typename TokenType>
-Parser<TokenType>::Parser(Scanner<TokenType> &scanner) : scanner(scanner)
+Parser<TokenType>::Parser(Scanner<TokenType> &scanner, Grammar &grammar) : scanner(scanner), grammar(grammar)
 {
     // this->S = &Parser::Program;
+}
+
+template <typename TokenType>
+void Parser<TokenType>::next_token()
+{
+    this->current_token = this->scanner.next_token();
+}
+
+template <typename TokenType>
+const std::string &Parser<TokenType>::determine_LL1_key(const Token<TokenType> &token) const
+{
+    switch (token.get_type())
+    {
+    case TokenType::T_IDENTIFIER:
+        return Grammar::IDENTIFIER_PLACEHOLDER_TERMINAL;
+    case TokenType::T_INTEGER:
+    case TokenType::T_FLOAT:
+        return Grammar::NUMBER_PLACEHOLDER_TERMINAL;
+    case TokenType::T_STRING:
+        return Grammar::STRING_PLACEHOLDER_TERMINAL;
+    case TokenType::T_EOF:
+        return Grammar::EOF_TERMINAL;
+    default:
+        return token.get_value();
+    }
+}
+
+template <typename TokenType>
+bool Parser<TokenType>::parse(const std::string &input)
+{
+    // Precedence analysis with stack and LL(1) parsing table
+    this->scanner.set_content(input);
+    const LL1_Table &table = this->grammar.get_LL1_table();
+    // table.print();
+    std::stack<std::string> stack;
+
+    const std::string end_marker = "EOF";
+
+    stack.push(end_marker);
+    stack.push(this->grammar.start_nonterminal());
+
+#ifdef TOKENS_DEBUG
+    Token<TokenType> t;
+
+    do
+    {
+        t = this->scanner.next_token();
+        std::cout << t << std::endl;
+    } while (t != TokenType::T_EOF);
+
+    exit(0);
+#endif
+
+    this->next_token(); // Initialize current_token
+    while (true)
+    {
+
+        std::string &top = stack.top();
+        // this->next_token();
+        // std::cout << "next token is " << this->current_token << std::endl;
+
+        // std::cout << "stack is now:" << std::endl;
+        // for (std::stack<std::string> dump = stack; !dump.empty(); dump.pop())
+        // {
+        //     std::cout << dump.top() << std::endl;
+        // }
+        // std::cout << "where top is " << top << std::endl;
+
+        if (top == end_marker)
+        {
+            return this->current_token == TokenType::T_EOF;
+        }
+        else if (this->grammar.is_terminal(top))
+        {
+            if (this->current_token.val_equals(top))
+            {
+#ifdef PARSER_DEBUG
+                std::cout << "terminal match: " << top << " and " << this->current_token << std::endl;
+#endif
+                stack.pop();
+                this->next_token();
+            }
+            else
+            {
+                // Error
+                std::cerr << "Error: Terminal mismatch" << std::endl;
+                return false;
+            }
+        }
+        else if (this->grammar.is_non_terminal(top))
+        {
+            std::string N = top;
+            try
+            {
+                const Rule &r = table.get_rule(N, this->determine_LL1_key(this->current_token));
+#ifdef PARSER_DEBUG
+                std::cout << "Rule: " << r.to_string() << std::endl;
+#endif
+                stack.pop();
+
+                const std::vector<std::string> &right_side = r.get_rhs();
+                std::vector<std::string> right_side_reversed = right_side;
+                std::reverse(right_side_reversed.begin(), right_side_reversed.end());
+                for (const std::string &symbol : right_side_reversed)
+                {
+                    stack.push(symbol);
+                }
+
+                // std::cout << "stack top is " << stack.top() << std::endl;
+            }
+            catch (const std::out_of_range &e)
+            {
+                // Error
+                std::cerr << "Error: No rule found for " << N << " and " << this->current_token << std::endl;
+                return false;
+            }
+        }
+        else
+        {
+            // Error
+            std::cerr << "Error: Invalid symbol on stack: " << top << std::endl;
+            return false;
+        }
+    }
 }

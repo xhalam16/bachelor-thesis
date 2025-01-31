@@ -1,5 +1,7 @@
 #pragma once
 #include "scanner/Scanner.hpp"
+#include "grammar/LL1_Table.hpp"
+#include "grammar/Grammar.hpp"
 
 template <typename TokenType>
 class Parser
@@ -8,51 +10,21 @@ class Parser
 
     Token<TokenType> current_token;
 
+    Grammar &grammar;
+
     bool (Parser::*S)();
 
     void next_token();
 
-    // inline bool Program();
-
-    // inline bool Statement();
-
-    // inline bool WhileStatement();
-
-    // inline bool IfStatement();
-
-    // inline bool SwitchStatement();
-
-    // inline bool AssignStatement();
-
-    // inline bool FunctionDef();
-
-    // inline bool TryCatchStatement();
-
-    // inline bool ThrowStatement();
-
-    // inline bool ClassDef();
-
-    // inline bool Condition();
-
-    // inline bool Block();
-
-    // inline bool AccessModifier();
-
-    // inline bool Arguments();
-
-    // inline bool ArgumentsRest();
-
-    // inline bool Array();
-
-    // inline bool ArrayElements();
-
 public:
     // TODO: Provide also LL(1) parsing table
-    Parser(Scanner<TokenType> &scanner);
+    Parser(Scanner<TokenType> &scanner, Grammar &grammar);
 
     bool parse(const std::string &input);
 
     ~Parser() noexcept = default;
+
+    const std::string &determine_LL1_key(const Token<TokenType> &token) const;
 };
 
 #include "../modules/parser/Parser.tpp"
