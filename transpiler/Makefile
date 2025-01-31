@@ -1,5 +1,9 @@
 CXX=g++
 CXXFLAGS=-std=c++17 -Wall -Wextra  -pedantic # -Werror
+
+CXXFLAGS += $(if $(PARSER_DEBUG),-DPARSER_DEBUG)
+CXXFLAGS += $(if $(TOKENS_DEBUG),-DTOKENS_DEBUG)
+
 LDLIBS=-lm
 OBJDIR=obj
 SRCDIR=src
@@ -9,6 +13,7 @@ INC=-I$(SRCDIR)/includes
 
 MODULES=$(shell find $(DIRMODULES) -name '*.cpp')
 INCLUDES=$(shell find $(DIRINCLUDES) -name '*.hpp')
+TPP=$(shell find $(DIRMODULES) -name '*.tpp')
 MAIN=$(SRCDIR)/main.cpp
 
 OBJECTS=$(patsubst %.cpp,$(OBJDIR)/%.o,$(notdir $(MAIN))) $(patsubst src/modules/%.cpp, obj/%.o, $(MODULES))
