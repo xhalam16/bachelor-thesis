@@ -32,18 +32,50 @@ void action(const Language src_lang, const std::string &fpath)
     p.set_strategy(preproc_strategy);
     std::string &processed_content = p.process();
 
-    Scanner<T> scanner(processed_content);
+    Scanner<T> scanner;
     scanner.set_strategy(lex_strategy);
 
-    Token<T> t;
-    do
-    {
-        t = scanner.next_token();
-        std::cout << t << std::endl;
-        // std::cout << t.get_value() << std::endl;
-    } while (t != T::T_EOF);
+    // Token<T> t;
+    // do
+    // {
+    //     t = scanner.next_token();
+    //     std::cout << t << std::endl;
+    //     // std::cout << t.get_value() << std::endl;
+    // } while (t != T::T_EOF);
 
-    Parser<T> parser(scanner);
+    const std::string S = "Program";
+    Grammar g("../design/Sub(PHP)rules.txt", S);
+    Parser<T> parser(scanner, g);
+    std::cout << parser.parse(processed_content) << std::endl;
+    // std::map<std::string, bool> s = g.Empty();
+
+    // for (const auto &pair : s)
+    // {
+    //     std::cout << pair.first << ": " << pair.second << std::endl;
+    // }
+
+    // std::map<std::string, std::set<std::string>> empty = g.First();
+    // std::cout << "Terminal symbols: ";
+    // for (const auto &symbol : g.terminals())
+    // {
+    //     std::cout << symbol << " ";
+    // }
+    // std::cout << std::endl;
+    // for (const auto &pair : empty)
+    // {
+    //     std::cout << pair.first << ": {";
+    //     for (const auto &symbol : pair.second)
+    //     {
+    //         std::cout << symbol << ",";
+    //     }
+    //     std::cout << "}" << std::endl;
+    // }
+    // std::set<std::string> s = g.first({"AccessModifier"});
+    // for (const auto &symbol : s)
+    // {
+    //     std::cout << symbol << " ";
+    // }
+    // std::cout << g.is_terminal("public") << std::endl;
 }
 
 int main(int argc, char *argv[])
@@ -53,20 +85,18 @@ int main(int argc, char *argv[])
 
     try
     {
-        // std::string fpath = "test.php";
-        // if (source_lang == Language::PHP)
-        // {
-        //     action<PHPTokenType>(source_lang, fpath);
-        // }
+        std::string fpath = "test.test.php";
+        if (source_lang == Language::PHP)
+        {
+            action<PHPTokenType>(source_lang, fpath);
+        }
         // else if (source_lang == Language::PYTHON)
         // {
         //     // action<PythonTokenType>(source_lang, fpath);
         // }
 
         // delete strategy;
-        Grammar g("../design/Sub(PHP)rules.txt", "Program");
-        LL1_Table table = g.get_LL1_table();
-        table.to_pdf("LL1_table");
+        // Parser<PHPTokenType> p(scanner, g);
     }
     catch (const std::exception &e)
     {
