@@ -21,8 +21,8 @@ public:
 
     Token();
 
-    TokenType get_type() const;
-    std::string get_value() const;
+    const TokenType &get_type() const;
+    const std::string &get_value() const;
 
     template <typename... Rest>
     bool is_any(TokenType first, Rest... rest) const;
@@ -37,6 +37,8 @@ public:
     bool operator!=(const Token<TokenType> &other) const;
 
     bool operator!=(const TokenType &other) const;
+
+    bool val_equals(const std::string &value) const;
 };
 
 #include "../modules/scanner/token/Token.tpp"
