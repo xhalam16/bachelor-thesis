@@ -4,6 +4,17 @@
 #include <regex>
 #include <iostream>
 
+void strip_whitespace(std::string &str)
+{
+    str.erase(0, str.find_first_not_of(" \t\n\r"));
+    str.erase(str.find_last_not_of(" \t\n\r") + 1);
+}
+
+void str_to_upper(std::string &str)
+{
+    std::transform(str.begin(), str.end(), str.begin(), ::toupper);
+}
+
 std::vector<std::string> split_outside_quotes(const std::string &str, char delimiter)
 {
     std::vector<std::string> result;
@@ -33,6 +44,12 @@ std::vector<std::string> split_outside_quotes(const std::string &str, char delim
     return result;
 }
 
+void transform_nonterminal(std::string &nonterminal)
+{
+    nonterminal = nonterminal.substr(1, nonterminal.size() - 2); // Remove < and >
+    str_to_upper(nonterminal);
+}
+
 // Helper function to tokenize and format a string
 std::vector<std::string> tokenize_and_format(const std::string &input_str)
 {
@@ -56,7 +73,7 @@ std::vector<std::string> tokenize_and_format(const std::string &input_str)
         {
             // Nonterminals, remove the angle brackets and convert to uppercase
             std::string nonterminal = match[2].str();
-            std::transform(nonterminal.begin(), nonterminal.end(), nonterminal.begin(), ::toupper);
+            str_to_upper(nonterminal);
             tokens.push_back(nonterminal);
         }
         else if (match[3].matched)
@@ -68,12 +85,6 @@ std::vector<std::string> tokenize_and_format(const std::string &input_str)
     }
 
     return tokens;
-}
-
-void strip_whitespace(std::string &str)
-{
-    str.erase(0, str.find_first_not_of(" \t\n\r"));
-    str.erase(str.find_last_not_of(" \t\n\r") + 1);
 }
 
 void parse_grammar(std::set<std::string> &terminals,
@@ -91,7 +102,7 @@ void parse_grammar(std::set<std::string> &terminals,
     // obtain the grammar components from the file and then delegate to the other constructor
 
     std::regex nonterminal_pattern("<[^> ]+>");
-    std::regex terminal_pattern("\"([^\"]+)");
+    std::regex terminal_pattern("\"([^\"]+)\"");
 
     while (std::getline(file, line))
     {
@@ -114,6 +125,7 @@ void parse_grammar(std::set<std::string> &terminals,
             nonterminal = nonterminal.substr(1, nonterminal.size() - 2); // Remove < and >
             if (!nonterminal.empty())
             {
+                str_to_upper(nonterminal);
                 non_terminals.insert(nonterminal);
             }
             search_start = matches.suffix().first;
@@ -154,8 +166,10 @@ void parse_grammar(std::set<std::string> &terminals,
             for (const auto &r : right_sides)
             {
                 std::vector<std::string> tokens = tokenize_and_format(r);
-                tokens.erase(std::remove(tokens.begin(), tokens.end(), "E"), tokens.end()); // Assuming `epsilon` is a token
-                rules.push_back(Rule(left_side, tokens));
+                tokens.erase(std::remove(tokens.begin(), tokens.end(), Grammar::EPSILON), tokens.end());
+                std::string left_side_upper = left_side;
+                transform_nonterminal(left_side_upper);
+                rules.push_back(Rule(left_side_upper, tokens));
             }
         }
     }
@@ -165,7 +179,7 @@ void parse_grammar(std::set<std::string> &terminals,
 // Nonterminals MUST be enclosed in <>, terminals in ""
 // E (without quotes) represents epsilon
 
-Grammar::Grammar(const std::string &filename, const std::string &start_nonterminal)
+Grammar::Grammar(const std::string &filename, std::string start_nonterminal)
 {
     std::ifstream file(filename);
     if (!file.is_open())
@@ -183,6 +197,7 @@ Grammar::Grammar(const std::string &filename, const std::string &start_nontermin
 
     this->T = terminals;
     this->N = non_terminals;
+    str_to_upper(start_nonterminal);
     this->S = start_nonterminal;
     this->R.swap(rules); // this changes the buffers of the two vectors
 
@@ -239,7 +254,25 @@ const LL1_Table Grammar::get_LL1_table() const
 {
     if (!this->is_LL1())
     {
-        throw std::runtime_error("Grammar is not LL(1)");
+        std::string msg = "Grammar is not LL(1), because of these conflicts in the table:\n";
+        for (const auto &p : this->table_form)
+        {
+            const std::map<std::string, std::vector<Rule>> &rules = p.second;
+
+            for (const auto &pair : rules)
+            {
+                if (pair.second.size() > 1)
+                {
+                    msg += "row: " + p.first + ", column: " + pair.first + "\n";
+                    for (const Rule &rule : pair.second)
+                    {
+                        msg += "    " + rule.to_string() + "\n";
+                    }
+                }
+            }
+        }
+        throw std::runtime_error(msg);
+        std::cerr << msg << std::endl;
     }
 
     return LL1_Table(this->table_form);
@@ -254,9 +287,9 @@ std::map<std::string, bool> Grammar::Empty() const
     all_symbols.insert(this->T.begin(), this->T.end());
     all_symbols.insert(this->N.begin(), this->N.end());
 
-    for (const std::string &nonterminal : all_symbols)
+    for (const std::string &symbol : all_symbols)
     {
-        result[nonterminal] = this->empty({nonterminal});
+        result[symbol] = this->empty({symbol});
     }
 
     return result;
@@ -283,37 +316,49 @@ std::map<std::string, std::set<std::string>> Grammar::First() const
 std::map<std::string, std::set<std::string>> Grammar::Follow() const
 {
     std::map<std::string, std::set<std::string>> follow_set;
-    follow_set[this->S].insert("EOF");
 
     for (const std::string &nonterminal : this->N)
     {
         follow_set[nonterminal] = {};
     }
+    follow_set[this->S].insert("EOF");
 
-    for (const Rule &rule : this->R)
+    bool changed = false;
+
+    do
     {
-        const std::vector<std::string> &rhs = rule.get_rhs();
-        const std::string &A = rule.get_lhs();
-        for (size_t i = 0; i < rhs.size(); i++)
+        changed = false;
+
+        for (const Rule &rule : this->R)
         {
-            const std::string &symbol = rhs[i];
-            if (this->is_non_terminal(symbol))
+            const std::vector<std::string> &rhs = rule.get_rhs();
+            const std::string &A = rule.get_lhs();
+            for (size_t i = 0; i < rhs.size(); i++)
             {
-                std::vector<std::string> rest(rhs.begin() + i + 1, rhs.end());
-
-                if (rest.size())
+                const std::string &B = rhs[i];
+                if (this->is_non_terminal(B))
                 {
-                    std::set<std::string> first_rest = this->first(rest);
-                    follow_set[symbol].insert(first_rest.begin(), first_rest.end());
-                }
+                    std::vector<std::string> rest(rhs.begin() + i + 1, rhs.end());
 
-                if (this->empty(rest))
-                {
-                    follow_set[symbol].insert(follow_set[A].begin(), follow_set[A].end());
+                    size_t old_size = follow_set[B].size();
+                    if (rest.size())
+                    {
+                        std::set<std::string> first_rest = this->first(rest);
+                        follow_set[B].insert(first_rest.begin(), first_rest.end());
+                    }
+
+                    if (this->empty(rest))
+                    {
+                        follow_set[B].insert(follow_set[A].begin(), follow_set[A].end());
+                    }
+
+                    // If we changed the size of the follow set, we continue
+                    changed = changed || follow_set[B].size() != old_size;
                 }
             }
         }
-    }
+
+    } while (changed);
 
     return follow_set;
 }
@@ -342,8 +387,6 @@ std::map<std::string, std::set<std::string>> Grammar::Predict() const
     return predict_set;
 }
 
-// Private helper functions
-
 bool Grammar::is_terminal(const std::string &symbol) const
 {
     return this->T.find(symbol) != this->T.end();
@@ -351,15 +394,20 @@ bool Grammar::is_terminal(const std::string &symbol) const
 
 bool Grammar::is_non_terminal(const std::string &symbol) const
 {
-    return this->N.find(symbol) != this->N.end();
+    std::string copy = symbol;
+    str_to_upper(copy);
+    return this->N.find(copy) != this->N.end();
 }
+// Private helper functions
 
 std::vector<const Rule> Grammar::lhs_rules(const std::string &nonterminal) const
 {
     std::vector<const Rule> result;
+    std::string upper_nonterminal = nonterminal;
+    str_to_upper(upper_nonterminal);
     for (const Rule &rule : this->R)
     {
-        if (rule.get_lhs() == nonterminal)
+        if (rule.get_lhs() == upper_nonterminal)
         {
             result.push_back(rule);
         }
@@ -370,6 +418,11 @@ std::vector<const Rule> Grammar::lhs_rules(const std::string &nonterminal) const
 
 bool Grammar::expands_to_epsilon(const std::string &nonterminal, std::set<std::string> visited) const
 {
+    if (!is_non_terminal(nonterminal))
+    {
+        return false;
+    }
+
     if (visited.find(nonterminal) != visited.end())
     {
         // nonterminal is in visited
@@ -465,9 +518,62 @@ std::set<std::string> Grammar::first(const std::vector<std::string> &string, std
                 result.insert(first_rest.begin(), first_rest.end());
             }
         }
+
+        return result;
     }
 
     return {};
+}
+
+std::set<std::string> Grammar::follow(const std::string &nonterminal, std::set<std::string> seen) const
+{
+    if (!this->is_non_terminal(nonterminal))
+    {
+        throw std::runtime_error("follow(" + nonterminal + ") is not defined");
+    }
+
+    seen.insert(nonterminal);
+
+    std::set<std::string> result;
+    if (nonterminal == this->S)
+    {
+        result.insert("EOF");
+    }
+
+    for (const Rule &rule : this->R)
+    {
+        const std::vector<std::string> &rhs = rule.get_rhs();
+        const std::string &A = rule.get_lhs();
+
+        if (seen.find(A) != seen.end())
+        {
+            continue;
+        }
+
+        for (size_t i = 0; i < rhs.size(); i++)
+        {
+            const std::string &symbol = rhs[i];
+            if (symbol == nonterminal)
+            {
+                std::cout << "hit" << std::endl;
+                std::vector<std::string> rest(rhs.begin() + i + 1, rhs.end());
+
+                if (rest.size())
+                {
+                    std::set<std::string> first_rest = this->first(rest);
+                    result.insert(first_rest.begin(), first_rest.end());
+                }
+
+                if (this->empty(rest))
+                {
+                    result.insert(this->follow(A).begin(), this->follow(A).end());
+                }
+            }
+        }
+    }
+
+    std::cout << "follow(" << nonterminal << "): ";
+    return result;
 }
 
 void Grammar::construct_table_form()
