@@ -10,13 +10,13 @@ template <typename TokenType>
 Token<TokenType>::Token() : type(TokenType::T_UNKNOWN), value("") {}
 
 template <typename TokenType>
-TokenType Token<TokenType>::get_type() const
+const TokenType &Token<TokenType>::get_type() const
 {
     return type;
 }
 
 template <typename TokenType>
-std::string Token<TokenType>::get_value() const
+const std::string &Token<TokenType>::get_value() const
 {
     return value;
 }
@@ -58,5 +58,25 @@ template <typename TokenType>
 template <typename... Rest>
 bool Token<TokenType>::is_any(TokenType first, Rest... rest) const
 {
-    return this->type == first || is_any(rest...);
+    if constexpr (sizeof...(rest) == 0)
+    {
+        // Base case: no more arguments left
+        return this->type == first;
+    }
+    else
+    {
+        // Recursive case
+        return this->type == first || this->is_any(rest...);
+    }
+}
+
+template <typename TokenType>
+bool Token<TokenType>::val_equals(const std::string &value) const
+{
+    if (this->is_any(TokenType::T_INTEGER, TokenType::T_FLOAT, TokenType::T_IDENTIFIER, TokenType::T_STRING))
+    {
+        return true;
+    }
+
+    return this->value == value;
 }
