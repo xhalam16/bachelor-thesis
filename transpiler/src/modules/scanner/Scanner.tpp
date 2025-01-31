@@ -3,8 +3,13 @@
 #include "scanner/Scanner.hpp"
 
 template <typename TokenType>
-Scanner<TokenType>::Scanner(const std::string &content,
+Scanner<TokenType>::Scanner(std::string &content,
                             LexAnalysisStrategy<TokenType> *strategy) : line(1), current_pos(0), content(content), strategy(strategy)
+{
+}
+
+template <typename TokenType>
+Scanner<TokenType>::Scanner() : line(1), current_pos(0), content(""), strategy(nullptr)
 {
 }
 
@@ -68,4 +73,19 @@ Token<TokenType> Scanner<TokenType>::next_token()
     }
 
     return Token<TokenType>();
+}
+
+template <typename TokenType>
+void Scanner<TokenType>::set_content(const std::string &content)
+{
+    this->reset_content();
+    this->content = content;
+}
+
+template <typename TokenType>
+void Scanner<TokenType>::reset_content()
+{
+    this->content = "";
+    this->line = 1;
+    this->current_pos = 0;
 }

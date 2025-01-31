@@ -12,7 +12,7 @@ class Scanner
 
     unsigned current_pos;
 
-    const std::string &content;
+    std::string content;
 
     LexAnalysisStrategy<TokenType> *strategy;
 
@@ -21,9 +21,15 @@ class Scanner
     void skip_whitespace();
 
 public:
-    Scanner(const std::string &content, LexAnalysisStrategy<TokenType> *strategy = nullptr);
+    Scanner(std::string &content, LexAnalysisStrategy<TokenType> *strategy = nullptr);
+
+    Scanner();
 
     void set_strategy(LexAnalysisStrategy<TokenType> *strategy);
+
+    void set_content(const std::string &content);
+
+    void reset_content();
 
     ~Scanner() noexcept = default;
 
