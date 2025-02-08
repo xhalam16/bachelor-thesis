@@ -1,13 +1,16 @@
 #pragma once
 
 #include "parser/Parser.hpp"
+#include "utils/StrUtils.hpp"
 #include <stack>
 #include <algorithm>
 
 template <typename TokenType>
-Parser<TokenType>::Parser(Scanner<TokenType> &scanner, Grammar &grammar) : scanner(scanner), grammar(grammar)
+Parser<TokenType>::Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat)
+    : scanner(scanner), grammar(strat->get_parsing_grammar())
 {
     // this->S = &Parser::Program;
+    this->e_parser = new ExpressionParser<TokenType>(*this, strat->get_expression_grammar(), strat->get_precedence_table());
 }
 
 template <typename TokenType>
@@ -44,7 +47,15 @@ bool Parser<TokenType>::parse(const std::string &input)
     // table.print();
     std::stack<std::string> stack;
 
-    const std::string end_marker = "EOF";
+    const std::string end_marker = Grammar::END_MARKER;
+
+    const Symbol &expression_start_nonterminal = this->e_parser->start_nonterminal();
+
+    const std::map<Symbol, std::set<Symbol>> grammar_follow = this->grammar.Follow();
+
+    const std::set<Symbol> expression_follow_set = grammar_follow.at(expression_start_nonterminal);
+
+    std::string expression_end_marker(";");
 
     stack.push(end_marker);
     stack.push(this->grammar.start_nonterminal());
@@ -66,7 +77,7 @@ bool Parser<TokenType>::parse(const std::string &input)
     {
 
         std::string &top = stack.top();
-        // this->next_token();
+        std::cout << "stack top is " << top << std::endl;
         // std::cout << "next token is " << this->current_token << std::endl;
 
         // std::cout << "stack is now:" << std::endl;
@@ -75,6 +86,30 @@ bool Parser<TokenType>::parse(const std::string &input)
         //     std::cout << dump.top() << std::endl;
         // }
         // std::cout << "where top is " << top << std::endl;
+        if (this->grammar.is_non_terminal(top) && StrUtils::starts_with(top, expression_start_nonterminal))
+        {
+            const std::set<Symbol> top_follow = grammar_follow.at(top);
+
+            // If it has only one follow symbol and it is in the expression follow set
+            if (top_follow.size() == 1 && expression_follow_set.find(*top_follow.begin()) != expression_follow_set.end())
+            {
+                expression_end_marker = *top_follow.begin();
+            }
+        }
+
+        if (top == expression_start_nonterminal)
+        {
+            // Handle expression parsing
+            std::cout << "end marker is " << expression_end_marker << std::endl;
+            if (!this->e_parser->parse_expression(expression_end_marker))
+            {
+                return false;
+            }
+
+            stack.pop();
+            std::cout << "Expression parsed" << std::endl;
+            continue;
+        }
 
         if (top == end_marker)
         {
@@ -132,4 +167,10 @@ bool Parser<TokenType>::parse(const std::string &input)
             return false;
         }
     }
+}
+
+template <typename TokenType>
+Parser<TokenType>::~Parser() noexcept
+{
+    delete this->e_parser;
 }
