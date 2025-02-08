@@ -1,6 +1,15 @@
 #pragma once
 #include <string>
-#include "PreprocessingState.hpp"
+
+enum class PreprocessingState
+{
+    IN_STRING,
+    IN_SINGLE_LINE_COMMENT,
+    IN_MULTI_LINE_COMMENT,
+    LOADING_CODE,
+
+    INITIAL
+};
 
 class PreprocessingStrategy
 {
