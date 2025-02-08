@@ -1,4 +1,4 @@
-#include "preprocessor/core/PreprocessingStrategy.hpp"
+#include "preprocessor/PreprocessingStrategy.hpp"
 #include <sstream>
 #include <fstream>
 #include <iostream>

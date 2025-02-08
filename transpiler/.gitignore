@@ -36,3 +36,5 @@
 
 # test files
 *.test.php
+
+lines.sh

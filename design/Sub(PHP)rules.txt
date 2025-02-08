@@ -1,23 +1,27 @@
+# In php, assignment IS an expression
 <Program> ::= <Statement> <Program>
 <Program> ::= "EOF"
 
 # TODO: Add <TryCatchStatement>
-<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <ExpressionOrAssign> ";"
+<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";"
 
 #<ExpressionOrAssign> ::= <Variable> | <FunctionCall>
-<ExpressionOrAssign> ::= <RV> <ExpressionRest> | <LValue> <LVR>
-<RV> ::= <ImmediateValue> | <FunctionCall>
+#<ExpressionRV> ::= <ImmediateValue> | <FunctionCall>
 #<RVrest> ::= <ExpressionRest> 
-<LVR> ::= <Assign> <Expression> | <ExpressionRest>
+#<LVR> ::= <Assign> <Expression> | <ExpressionRest>
 
 <Statement> ::= <FunctionDef> | <ClassDef> | <Command>
 
-<WhileStatement> ::= "while" "(" <Condition> ")" <Block>
+<ConditionIfWhile> ::= <ExpressionControlStructure>
+<ExpressionControlStructure> ::= <Expression>
+<WhileStatement> ::= "while" "(" <ConditionIfWhile> ")" <Block>
 
-<IfStatement> ::= "if" "(" <Condition> ")" <BracedBody> <ElseIfStatementList> <ElseStatement>
+
+
+<IfStatement> ::= "if" "(" <ConditionIfWhile> ")" <BracedBody> <ElseIfStatementList> <ElseStatement>
 <ElseIfStatementList> ::= <ElseIfStatement> <ElseIfStatementList> | E
 
-<ElseIfStatement> ::= "else if" "(" <Condition> ")" <BracedBody> 
+<ElseIfStatement> ::= "else if" "(" <ConditionIfWhile> ")" <BracedBody> 
 <ElseStatement> ::= "else" <BracedBody> | E
 
 
@@ -33,16 +37,21 @@
 
 <SingleLineStatement> ::= <Command>
 
+# This section is NOT handled by LL(1) parser
+# It is included here so that rules with <Expression> on the right side-
+# can get parsed. Without this section, the parser would not be able to-
+# find the <Expression> nonterminal via. the LL(1) table
 <Expression> ::= <Operand> <ExpressionRest>
 <ExpressionRest> ::= <BinOperator> <Operand> <ExpressionRest> | E
 
-<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable>  | "(" <Expression> ")" | <RV> | <ObjectCreation> | <Variable> <VariableOperandTransform>
+<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable>  | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation> | <Variable> <VariableOperandTransform>
 
 <VariableOperandTransform> ::= <IncrementDecrement> | <VariableLValueTransform>
 
-<BinOperator> ::= "+" | "-" | "*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "." | "??"
-<UnaryOperator> ::= "!"
+<BinOperator> ::= "+" | "-" | "*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "." | "??" | <Assign>
+<UnaryOperator> ::= "!" | "-" | "+"
 <IncrementDecrement> ::= "++" | "--"
+# END OF SECTION NOT HANDLED BY LL(1) PARSER
 
 <Variable> ::= "$"<Identifier>
 <LValue> ::= <Variable> <VariableLValueTransform>
@@ -51,31 +60,35 @@
 
 <VariableLValueTransform> ::= <ObjectPropertySelect> | E
 
-<Arguments> ::= <Expression> <ArgumentsRest> | E
+<ExpressionArgs> ::= <Expression>
+
+
+<Arguments> ::=  <Expression> <ArgumentsRest> | E
 <ArgumentsRest> ::= "," <Expression> <ArgumentsRest> | E
 
 <FunctionDef> ::= "function" <Identifier>"("<Parameters>")" <BracedBody>
-<ReturnStatement> ::= "return" <Expression>
+<ExpressionStmt> ::= <Expression>
+<ReturnStatement> ::= "return" <ExpressionStmt>
 
 <Parameters> ::= <Identifier> <ParametersRest> | E
 
 <ParametersRest> ::= ","<Identifier> <ParametersRest> | E
 
 <AssignStatement> ::= <LValue> <Assign> <RValue>
-<Assign> ::= "=" | "+=" | "-=" | "*=" | "/=" | "%="
+<Assign> ::= "=" | "+=" | "-=" | "*=" | "/="
 <RValue> ::= <Expression> | <Array>
 
 <Array> ::= <IndexedArray> | <AssociativeArray>
 <IndexedArray> ::= "[" <ArrayElements> "]"
 <AssociativeArray> ::= "array" "(" <KeyValuePairs> ")"
 
-<ArrayElements> ::= <Expression> <ArrayElementsRest> | E
-<ArrayElementsRest> ::= "," <Expression> <ArrayElementsRest> | E
+<ArrayElements> ::= <ExpressionArgs> <ArrayElementsRest> | E
+<ArrayElementsRest> ::= "," <ExpressionArgs> <ArrayElementsRest> | E
 
 <KeyValuePairs> ::= <KeyValuePair> <KeyValuePairsRest> | E
 <KeyValuePairsRest> ::= "," <KeyValuePair> <KeyValuePairsRest> | E
 
-<KeyValuePair> ::= <Key> "=>" <Expression>
+<KeyValuePair> ::= <Key> "=>" <ExpressionArgs>
 <Key> ::= "String"
 
 <ObjectAccess> ::= <Variable><ObjectPropertySelect>
@@ -96,8 +109,11 @@
 
 <ForLoop> ::= "for" "("<InitPart>";"<TestPart>";"<UpdatePart>")" <Block>
 <UpdatePart> ::= <Variable><UpdatePartRest> | <IncrementDecrement><Variable> | E
-<UpdatePartRest> ::= <Assign> <Expression> | <IncrementDecrement>
-<TestPart> ::= <Condition> | E
+<ExpressionUpdatePart> ::= <Expression>
+<UpdatePartRest> ::= <Assign> <ExpressionUpdatePart> | <IncrementDecrement>
+
+<ConditionFor> ::= <Condition>
+<TestPart> ::= <ConditionFor> | E
 <InitPart> ::= <AssignStatement> | E
 
 
@@ -110,7 +126,8 @@
 <ConstantExpression> ::= <ImmediateValue> <ConstantExpressionRest>
 <ConstantExpressionRest> ::= <BinOperator> <ImmediateValue> <ConstantExpressionRest> | E
 
-<SwitchStatement> ::= "switch" "("<Expression>")" "{"<SwitchBody>"}"
+<ExpressionSw> ::= <Expression>
+<SwitchStatement> ::= "switch" "("<ExpressionSw>")" "{"<SwitchBody>"}"
 <SwitchBody> ::= <Cases> <DefaultCase> <Cases>
 <Cases> ::= <Case> <Cases> | E
 <Case> ::= "case" <ConstantExpression>":" <Block>

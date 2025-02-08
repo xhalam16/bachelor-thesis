@@ -2,7 +2,7 @@
 #include "preprocessor/Preprocessor.hpp"
 #include "scanner/Scanner.hpp"
 #include "languages/Language.hpp"
-#include "preprocessor/core/PreprocessingStrategy.hpp"
+#include "preprocessor/PreprocessingStrategy.hpp"
 #include "languages/strategies/PHPStrategy.hpp"
 #include "languages/strategies/PythonStrategy.hpp"
 #include "parser/Parser.hpp"
@@ -27,6 +27,7 @@ void action(const Language src_lang, const std::string &fpath)
     void *strategy = determine_strategy(src_lang);
     PreprocessingStrategy *preproc_strategy = static_cast<PreprocessingStrategy *>(strategy);
     LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(preproc_strategy);
+    ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(preproc_strategy);
 
     Preprocessor p(fpath);
     p.set_strategy(preproc_strategy);
@@ -43,39 +44,10 @@ void action(const Language src_lang, const std::string &fpath)
     //     // std::cout << t.get_value() << std::endl;
     // } while (t != T::T_EOF);
 
+    // todo: place this into parsing strategy
     const std::string S = "Program";
-    Grammar g("../design/Sub(PHP)rules.txt", S);
-    Parser<T> parser(scanner, g);
+    Parser<T> parser(scanner, parsing_strategy);
     std::cout << parser.parse(processed_content) << std::endl;
-    // std::map<std::string, bool> s = g.Empty();
-
-    // for (const auto &pair : s)
-    // {
-    //     std::cout << pair.first << ": " << pair.second << std::endl;
-    // }
-
-    // std::map<std::string, std::set<std::string>> empty = g.First();
-    // std::cout << "Terminal symbols: ";
-    // for (const auto &symbol : g.terminals())
-    // {
-    //     std::cout << symbol << " ";
-    // }
-    // std::cout << std::endl;
-    // for (const auto &pair : empty)
-    // {
-    //     std::cout << pair.first << ": {";
-    //     for (const auto &symbol : pair.second)
-    //     {
-    //         std::cout << symbol << ",";
-    //     }
-    //     std::cout << "}" << std::endl;
-    // }
-    // std::set<std::string> s = g.first({"AccessModifier"});
-    // for (const auto &symbol : s)
-    // {
-    //     std::cout << symbol << " ";
-    // }
-    // std::cout << g.is_terminal("public") << std::endl;
 }
 
 int main(int argc, char *argv[])

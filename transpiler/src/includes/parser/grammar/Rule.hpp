@@ -13,6 +13,8 @@ public:
     // Copy constructor
     Rule(const Rule &other);
 
+    Rule &operator=(const Rule &other);
+
     Rule() = default;
 
     const std::string &get_lhs() const;
@@ -22,4 +24,12 @@ public:
     std::string to_string() const;
 
     bool epsilon_rule() const;
+
+    bool is_recursive() const;
+
+    bool is_recursive(std::string &recursive_nonterminal) const;
+
+    std::vector<int> nonterminal_position(const std::string &nonterminal) const;
+
+    void apply_on(std::vector<std::string> &rhs) const;
 };

@@ -1,10 +1,13 @@
 #pragma once
-#include "preprocessor/core/PreprocessingStrategy.hpp"
-#include "scanner/core/LexAnalysisStrategy.hpp"
+#include "preprocessor/PreprocessingStrategy.hpp"
+#include "scanner/LexAnalysisStrategy.hpp"
+#include "parser/ParsingStrategy.hpp"
 #include <string>
 #include <regex>
 
-class PHPStrategy : public PreprocessingStrategy, public LexAnalysisStrategy<PHPTokenType>
+class PHPStrategy : public PreprocessingStrategy,
+                    public LexAnalysisStrategy<PHPTokenType>,
+                    public ParsingStrategy
 {
 
     void remove_php_tags(std::string &content);
@@ -32,4 +35,10 @@ public:
     virtual void process(std::string &code) override final;
 
     virtual const TokenRegexMappingType<PHPTokenType> get_regex_mapping() const override final;
+
+    virtual const Grammar get_parsing_grammar() const override final;
+
+    virtual const Grammar get_expression_grammar() const override final;
+
+    virtual const PrecedenceTable get_precedence_table() const override final;
 };

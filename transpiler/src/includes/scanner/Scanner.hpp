@@ -2,7 +2,7 @@
 #include <string>
 #include "token/Token.hpp"
 #include "token/TokenRegexMapping.hpp"
-#include "core/LexAnalysisStrategy.hpp"
+#include "LexAnalysisStrategy.hpp"
 
 template <typename TokenType>
 class Scanner
@@ -36,4 +36,4 @@ public:
     Token<TokenType> next_token();
 };
 
-#include "../modules/scanner/Scanner.tpp"
+#include "../templates/Scanner.tpp"
