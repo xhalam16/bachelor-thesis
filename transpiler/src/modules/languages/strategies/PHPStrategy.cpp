@@ -295,3 +295,79 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
 
     return mapping;
 }
+
+//*********************************PARSING STRATEGY*********************************//
+const Grammar PHPStrategy::get_parsing_grammar() const
+{
+    // Parsing grammar is stored in a file
+    return Grammar("../design/Sub(PHP)rules.txt", "Program");
+}
+
+const Grammar PHPStrategy::get_expression_grammar() const
+{
+    // Expression grammar is stored in a file
+    return Grammar("../design/Sub(PHP)Exp_grammar.txt", "EXPRESSION", false);
+}
+
+const PrecedenceTable PHPStrategy::get_precedence_table() const
+{
+    // TODO: implement this
+    // > ... reduce
+    // < ... shift
+    // = ... equal
+    // \0 ... empty
+    // Read from file ?
+    const PrecedenceTableOperation N = PrecedenceTableOperation::NONE;
+    const PrecedenceTableOperation S = PrecedenceTableOperation::SHIFT;  // <
+    const PrecedenceTableOperation R = PrecedenceTableOperation::REDUCE; // >
+    const PrecedenceTableOperation E = PrecedenceTableOperation::EQUAL;  // =
+
+    /* clang-format off */
+    const std::vector<std::vector<PrecedenceTableOperation>> table =
+        {
+            /*       +     -    *    /   ==   ===   !=  !==   <    >   <=   >=   &&    !   ||    .   ??   id    (    )   =   +=    -=   *=  /=    $    ,  ->   new    END */
+            /* + */ { R ,  R ,  S ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+            /* - */ { R ,  R ,  S ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+            /* * */ { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+            /* / */ { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+            /* == */{ S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* === */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+           /* != */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* !== */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+           /* < */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+           /* > */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* <= */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* >= */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* && */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* ! */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  N ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* || */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* . */   { S ,  S ,  S ,  S ,  R ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* ?? */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , R,   R ,  R ,  R ,  R ,  S,   R,  N,   N,    R },
+          /* id */  { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  N ,  R ,  R ,  R ,  N ,  R ,  R , R,   R ,  R ,  R ,  R ,  N,   R,  R,   N,    R },
+          /* ( */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  E , S,   S ,  S ,  S ,  S ,  S,   S,  N,   S,    N },
+          /* ) */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  N ,  R ,  R ,  R ,  N ,  N ,  R , R,   R ,  R ,  R ,  R ,  N,   N,  N,   N,    R },
+          /* = */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S ,  S,   R,  N,   S,    R },
+          /* += */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S ,  S,   R,  N,   N,    R },
+          /* -= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S ,  S,   R,  N,   N,    R },
+          /* *= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S ,  S,   R,  N,   N,    R },
+          /* /= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S ,  S,   R,  N,   N,    R },
+          /* $ */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  N ,  N , E,   E ,  E ,  E ,  E ,  N,   R,  E,   N,    R },
+          /* , */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  N ,  S ,  S ,  S ,  S ,  S ,  R , N,   N ,  N ,  N ,  N ,  S,   S,  N,   N,    N },
+          /* -> */  { N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  S ,  E ,  N , E,   E ,  E ,  E ,  E ,  N,   N,  N,   N,    R },
+          /* new */ { N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  S ,  E ,  R , N,   N ,  N ,  N ,  N ,  N,   N,  N,   N,    R },
+          /* END */ { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  N , S,   S ,  S ,  S ,  S ,  S,   S,  S,   S,    N }
+        };
+    /* clang-format on */
+
+    const std::vector<std::string> rows_cols = {
+        "+", "-", "*", "/", "==", "===", "!=", "!==", "<", ">", "<=", ">=", "&&", "!", "||", ".", "??",
+        Grammar::IDENTIFIER_PLACEHOLDER_TERMINAL, "(", ")", "=", "+=", "-=", "*=", "/=",
+        "$", ",", "->", "new", Grammar::EXP_END_MARKER_PLACEHOLDER};
+
+    // const std::vector<PHPTokenType> columns = {
+    //     PHPTokenType::T_PLUS, PHPTokenType::T_MINUS, PHPTokenType::T_STAR, PHPTokenType::T_SLASH, PHPTokenType::T_EQUAL, PHPTokenType::T_TRIPLE_EQUAL, PHPTokenType::T_NOT_EQUAL, PHPTokenType::T_NOT_TRIPLE_EQUAL, PHPTokenType::T_LESS,
+    //     PHPTokenType::T_GREATER, PHPTokenType::T_LESS_EQUAL, PHPTokenType::T_GREATER_EQUAL, PHPTokenType::T_AND, PHPTokenType::T_NOT, PHPTokenType::T_OR, PHPTokenType::T_DOT, PHPTokenType::T_COALESC, PHPTokenType::T_IDENTIFIER, PHPTokenType::T_LPAREN,
+    //     PHPTokenType::T_RPAREN, PHPTokenType::T_PLUS_ASSIGN, PHPTokenType::T_MINUS_ASSIGN, PHPTokenType::T_STAR_ASSIGN, PHPTokenType::T_SLASH_ASSIGN, PHPTokenType::T_EOF};
+
+    return PrecedenceTable(rows_cols, table);
+}
