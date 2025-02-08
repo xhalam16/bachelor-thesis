@@ -2,6 +2,8 @@
 #include "scanner/Scanner.hpp"
 #include "grammar/LL1_Table.hpp"
 #include "grammar/Grammar.hpp"
+#include "ExpressionParser.hpp"
+#include "ParsingStrategy.hpp"
 
 template <typename TokenType>
 class Parser
@@ -10,21 +12,23 @@ class Parser
 
     Token<TokenType> current_token;
 
-    Grammar &grammar;
+    const Grammar grammar; // This grammar must be LL(1)
 
-    bool (Parser::*S)();
+    ExpressionParser<TokenType> *e_parser;
+
+    // Expression Parser should be able to access scanner, grammars and current_token
+    friend class ExpressionParser<TokenType>;
 
     void next_token();
 
 public:
-    // TODO: Provide also LL(1) parsing table
-    Parser(Scanner<TokenType> &scanner, Grammar &grammar);
+    Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat);
 
     bool parse(const std::string &input);
 
-    ~Parser() noexcept = default;
+    ~Parser() noexcept;
 
     const std::string &determine_LL1_key(const Token<TokenType> &token) const;
 };
 
-#include "../modules/parser/Parser.tpp"
+#include "../templates/Parser.tpp"
