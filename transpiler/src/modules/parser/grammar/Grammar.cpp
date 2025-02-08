@@ -87,8 +87,8 @@ std::vector<std::string> tokenize_and_format(const std::string &input_str)
     return tokens;
 }
 
-void parse_grammar(std::set<std::string> &terminals,
-                   std::set<std::string> &non_terminals,
+void parse_grammar(std::set<Symbol> &terminals,
+                   std::set<Symbol> &non_terminals,
                    std::vector<Rule> &rules,
                    const std::string &filename)
 {
@@ -179,7 +179,7 @@ void parse_grammar(std::set<std::string> &terminals,
 // Nonterminals MUST be enclosed in <>, terminals in ""
 // E (without quotes) represents epsilon
 
-Grammar::Grammar(const std::string &filename, std::string start_nonterminal)
+Grammar::Grammar(const std::string &filename, Symbol start_nonterminal, bool is_LL)
 {
     std::ifstream file(filename);
     if (!file.is_open())
@@ -189,8 +189,8 @@ Grammar::Grammar(const std::string &filename, std::string start_nonterminal)
 
     std::string line;
     // obtain the grammar components from the file and then delegate to the other constructor
-    std::set<std::string> terminals;
-    std::set<std::string> non_terminals;
+    std::set<Symbol> terminals;
+    std::set<Symbol> non_terminals;
     std::vector<Rule> rules;
 
     parse_grammar(terminals, non_terminals, rules, filename);
@@ -201,28 +201,35 @@ Grammar::Grammar(const std::string &filename, std::string start_nonterminal)
     this->S = start_nonterminal;
     this->R.swap(rules); // this changes the buffers of the two vectors
 
-    this->construct_table_form();
+    if (is_LL)
+    {
+        this->construct_table_form();
+    }
 }
 
-Grammar::Grammar(const std::set<std::string> &terminals,
-                 const std::set<std::string> &non_terminals,
-                 const std::string &start_nonterminal,
-                 const std::vector<Rule> &rules) : T(terminals), N(non_terminals), S(start_nonterminal), R(rules)
+Grammar::Grammar(const std::set<Symbol> &terminals,
+                 const std::set<Symbol> &non_terminals,
+                 const Symbol &start_nonterminal,
+                 const std::vector<Rule> &rules,
+                 bool is_LL) : T(terminals), N(non_terminals), S(start_nonterminal), R(rules)
 {
-    this->construct_table_form();
+    if (is_LL)
+    {
+        this->construct_table_form();
+    }
 }
 
-const std::set<std::string> &Grammar::terminals() const
+const std::set<Symbol> &Grammar::terminals() const
 {
     return this->T;
 }
 
-const std::set<std::string> &Grammar::non_terminals() const
+const std::set<Symbol> &Grammar::non_terminals() const
 {
     return this->N;
 }
 
-const std::string &Grammar::start_nonterminal() const
+const Symbol &Grammar::start_nonterminal() const
 {
     return this->S;
 }
@@ -234,9 +241,14 @@ const std::vector<Rule> &Grammar::rules() const
 
 bool Grammar::is_LL1() const
 {
+    if (this->table_form.empty())
+    {
+        return false;
+    }
+
     for (const auto &p : this->table_form)
     {
-        const std::map<std::string, std::vector<Rule>> &rules = p.second;
+        const std::map<Symbol, std::vector<Rule>> &rules = p.second;
 
         for (const auto &pair : rules)
         {
@@ -257,7 +269,7 @@ const LL1_Table Grammar::get_LL1_table() const
         std::string msg = "Grammar is not LL(1), because of these conflicts in the table:\n";
         for (const auto &p : this->table_form)
         {
-            const std::map<std::string, std::vector<Rule>> &rules = p.second;
+            const std::map<Symbol, std::vector<Rule>> &rules = p.second;
 
             for (const auto &pair : rules)
             {
@@ -279,15 +291,15 @@ const LL1_Table Grammar::get_LL1_table() const
 }
 
 // This is the Empty() operation, which returns a map of grammar symbols and whether they expand to epsilon
-std::map<std::string, bool> Grammar::Empty() const
+std::map<Symbol, bool> Grammar::Empty() const
 {
-    std::map<std::string, bool> result;
-    std::set<std::string> all_symbols;
+    std::map<Symbol, bool> result;
+    std::set<Symbol> all_symbols;
 
     all_symbols.insert(this->T.begin(), this->T.end());
     all_symbols.insert(this->N.begin(), this->N.end());
 
-    for (const std::string &symbol : all_symbols)
+    for (const Symbol &symbol : all_symbols)
     {
         result[symbol] = this->empty({symbol});
     }
@@ -296,15 +308,15 @@ std::map<std::string, bool> Grammar::Empty() const
 }
 
 // This is the First() operation, which returns a map of grammar symbols and their first sets
-std::map<std::string, std::set<std::string>> Grammar::First() const
+std::map<Symbol, std::set<Symbol>> Grammar::First() const
 {
-    std::map<std::string, std::set<std::string>> result;
-    std::set<std::string> all_symbols;
+    std::map<Symbol, std::set<Symbol>> result;
+    std::set<Symbol> all_symbols;
 
     all_symbols.insert(this->T.begin(), this->T.end());
     all_symbols.insert(this->N.begin(), this->N.end());
 
-    for (const std::string &symbol : all_symbols)
+    for (const Symbol &symbol : all_symbols)
     {
         result[symbol] = this->first({symbol});
     }
@@ -313,11 +325,11 @@ std::map<std::string, std::set<std::string>> Grammar::First() const
 }
 
 // This is the Follow() operation, which returns a map of nonterminals and their follow sets
-std::map<std::string, std::set<std::string>> Grammar::Follow() const
+std::map<Symbol, std::set<Symbol>> Grammar::Follow() const
 {
-    std::map<std::string, std::set<std::string>> follow_set;
+    std::map<Symbol, std::set<Symbol>> follow_set;
 
-    for (const std::string &nonterminal : this->N)
+    for (const Symbol &nonterminal : this->N)
     {
         follow_set[nonterminal] = {};
     }
@@ -331,19 +343,19 @@ std::map<std::string, std::set<std::string>> Grammar::Follow() const
 
         for (const Rule &rule : this->R)
         {
-            const std::vector<std::string> &rhs = rule.get_rhs();
-            const std::string &A = rule.get_lhs();
+            const GrammarString &rhs = rule.get_rhs();
+            const Symbol &A = rule.get_lhs();
             for (size_t i = 0; i < rhs.size(); i++)
             {
-                const std::string &B = rhs[i];
+                const Symbol &B = rhs[i];
                 if (this->is_non_terminal(B))
                 {
-                    std::vector<std::string> rest(rhs.begin() + i + 1, rhs.end());
+                    GrammarString rest(rhs.begin() + i + 1, rhs.end());
 
                     size_t old_size = follow_set[B].size();
                     if (rest.size())
                     {
-                        std::set<std::string> first_rest = this->first(rest);
+                        std::set<Symbol> first_rest = this->first(rest);
                         follow_set[B].insert(first_rest.begin(), first_rest.end());
                     }
 
@@ -364,17 +376,17 @@ std::map<std::string, std::set<std::string>> Grammar::Follow() const
 }
 
 // This is the Predict() operation, which returns a map of rules and their predict sets
-std::map<std::string, std::set<std::string>> Grammar::Predict() const
+std::map<Symbol, std::set<Symbol>> Grammar::Predict() const
 {
-    std::map<std::string, std::set<std::string>> predict_set;
-    std::map<std::string, std::set<std::string>> follow_set = this->Follow();
+    std::map<Symbol, std::set<Symbol>> predict_set;
+    std::map<Symbol, std::set<Symbol>> follow_set = this->Follow();
 
     for (const Rule &rule : this->R)
     {
-        const std::vector<std::string> &rhs = rule.get_rhs();
-        const std::string &A = rule.get_lhs();
+        const GrammarString &rhs = rule.get_rhs();
+        const Symbol &A = rule.get_lhs();
 
-        std::string rule_string = rule.to_string();
+        Symbol rule_string = rule.to_string();
 
         predict_set[rule_string] = this->first(rhs);
 
@@ -387,23 +399,23 @@ std::map<std::string, std::set<std::string>> Grammar::Predict() const
     return predict_set;
 }
 
-bool Grammar::is_terminal(const std::string &symbol) const
+bool Grammar::is_terminal(const Symbol &symbol) const
 {
     return this->T.find(symbol) != this->T.end();
 }
 
-bool Grammar::is_non_terminal(const std::string &symbol) const
+bool Grammar::is_non_terminal(const Symbol &symbol) const
 {
-    std::string copy = symbol;
+    Symbol copy = symbol;
     str_to_upper(copy);
     return this->N.find(copy) != this->N.end();
 }
 // Private helper functions
 
-std::vector<const Rule> Grammar::lhs_rules(const std::string &nonterminal) const
+std::vector<const Rule> Grammar::lhs_rules(const Symbol &nonterminal) const
 {
     std::vector<const Rule> result;
-    std::string upper_nonterminal = nonterminal;
+    Symbol upper_nonterminal = nonterminal;
     str_to_upper(upper_nonterminal);
     for (const Rule &rule : this->R)
     {
@@ -416,7 +428,7 @@ std::vector<const Rule> Grammar::lhs_rules(const std::string &nonterminal) const
     return result;
 }
 
-bool Grammar::expands_to_epsilon(const std::string &nonterminal, std::set<std::string> visited) const
+bool Grammar::expands_to_epsilon(const Symbol &nonterminal, std::set<Symbol> visited) const
 {
     if (!is_non_terminal(nonterminal))
     {
@@ -441,8 +453,8 @@ bool Grammar::expands_to_epsilon(const std::string &nonterminal, std::set<std::s
 
     for (const Rule &rule : rules)
     {
-        const std::vector<std::string> &rhs = rule.get_rhs();
-        if (std::all_of(rhs.begin(), rhs.end(), [this, &visited](const std::string &symbol)
+        const GrammarString &rhs = rule.get_rhs();
+        if (std::all_of(rhs.begin(), rhs.end(), [this, &visited](const Symbol &symbol)
                         { return this->expands_to_epsilon(symbol, visited); }))
         {
             // If all symbols in the rhs expand to epsilon, then A expands to epsilon
@@ -453,7 +465,7 @@ bool Grammar::expands_to_epsilon(const std::string &nonterminal, std::set<std::s
     return false;
 }
 
-bool Grammar::empty(const std::vector<std::string> &string) const
+bool Grammar::empty(const GrammarString &string) const
 {
     // This is the empty(X) operation, where X is a string under some grammar
     if (string.size() == 0)
@@ -462,7 +474,7 @@ bool Grammar::empty(const std::vector<std::string> &string) const
         return true;
     }
 
-    const std::string &first = string[0];
+    const Symbol &first = string[0];
     if (is_terminal(first))
     {
         // X is a terminal
@@ -472,21 +484,21 @@ bool Grammar::empty(const std::vector<std::string> &string) const
     if (is_non_terminal(first))
     {
         // X is a non-terminal
-        std::vector<std::string> rest(string.begin() + 1, string.end());
+        GrammarString rest(string.begin() + 1, string.end());
         return expands_to_epsilon(first) && empty(rest);
     }
 
     return false;
 }
 
-std::set<std::string> Grammar::first(const std::vector<std::string> &string, std::set<std::string> seen) const
+std::set<Symbol> Grammar::first(const GrammarString &string, std::set<Symbol> seen) const
 {
     if (string.size() == 0)
     {
         return {};
     }
 
-    const std::string &first = string[0];
+    const Symbol &first = string[0];
     if (is_terminal(first))
     {
         return {first};
@@ -497,24 +509,24 @@ std::set<std::string> Grammar::first(const std::vector<std::string> &string, std
         seen.insert(first);
         std::vector<const Rule> rules = lhs_rules(first);
 
-        std::set<std::string> result;
+        std::set<Symbol> result;
 
         for (const Rule &rule : rules)
         {
-            const std::vector<std::string> &rhs = rule.get_rhs();
+            const std::vector<Symbol> &rhs = rule.get_rhs();
 
-            std::set<std::string> first_rhs = this->first(rhs, seen);
+            std::set<Symbol> first_rhs = this->first(rhs, seen);
             result.insert(first_rhs.begin(), first_rhs.end());
         }
 
         if (this->empty({first}))
         {
-            std::vector<std::string> rest(string.begin() + 1, string.end());
+            std::vector<Symbol> rest(string.begin() + 1, string.end());
 
             if (rest.size() && seen.find(first) == seen.end())
             {
                 // Avoid infinite recursion
-                std::set<std::string> first_rest = this->first(rest, seen);
+                std::set<Symbol> first_rest = this->first(rest, seen);
                 result.insert(first_rest.begin(), first_rest.end());
             }
         }
@@ -525,68 +537,17 @@ std::set<std::string> Grammar::first(const std::vector<std::string> &string, std
     return {};
 }
 
-std::set<std::string> Grammar::follow(const std::string &nonterminal, std::set<std::string> seen) const
-{
-    if (!this->is_non_terminal(nonterminal))
-    {
-        throw std::runtime_error("follow(" + nonterminal + ") is not defined");
-    }
-
-    seen.insert(nonterminal);
-
-    std::set<std::string> result;
-    if (nonterminal == this->S)
-    {
-        result.insert("EOF");
-    }
-
-    for (const Rule &rule : this->R)
-    {
-        const std::vector<std::string> &rhs = rule.get_rhs();
-        const std::string &A = rule.get_lhs();
-
-        if (seen.find(A) != seen.end())
-        {
-            continue;
-        }
-
-        for (size_t i = 0; i < rhs.size(); i++)
-        {
-            const std::string &symbol = rhs[i];
-            if (symbol == nonterminal)
-            {
-                std::cout << "hit" << std::endl;
-                std::vector<std::string> rest(rhs.begin() + i + 1, rhs.end());
-
-                if (rest.size())
-                {
-                    std::set<std::string> first_rest = this->first(rest);
-                    result.insert(first_rest.begin(), first_rest.end());
-                }
-
-                if (this->empty(rest))
-                {
-                    result.insert(this->follow(A).begin(), this->follow(A).end());
-                }
-            }
-        }
-    }
-
-    std::cout << "follow(" << nonterminal << "): ";
-    return result;
-}
-
 void Grammar::construct_table_form()
 {
-    std::map<std::string, std::set<std::string>> predict_set = this->Predict();
+    std::map<Symbol, std::set<Symbol>> predict_set = this->Predict();
 
     for (const Rule &rule : this->R)
     {
-        const std::string &A = rule.get_lhs();
-        const std::vector<std::string> &rhs = rule.get_rhs();
-        std::set<std::string> predict = predict_set[rule.to_string()];
+        const Symbol &A = rule.get_lhs();
+        const GrammarString &rhs = rule.get_rhs();
+        std::set<Symbol> predict = predict_set[rule.to_string()];
 
-        for (const std::string &a : predict)
+        for (const Symbol &a : predict)
         {
             this->table_form[A][a].push_back(rule);
         }
