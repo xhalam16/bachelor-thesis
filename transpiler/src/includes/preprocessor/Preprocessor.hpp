@@ -3,8 +3,7 @@
 #include <fstream>
 #include <sstream>
 #include <regex>
-#include "core/PreprocessingState.hpp"
-#include "core/PreprocessingStrategy.hpp"
+#include "PreprocessingStrategy.hpp"
 
 class Preprocessor
 {

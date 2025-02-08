@@ -41,4 +41,4 @@ public:
     bool val_equals(const std::string &value) const;
 };
 
-#include "../modules/scanner/token/Token.tpp"
+#include "../templates/Token.tpp"
