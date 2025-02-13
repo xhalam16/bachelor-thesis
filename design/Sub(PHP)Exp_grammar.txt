@@ -10,10 +10,11 @@
 <Expression> ::= "-" <Expression>
 <Expression> ::= "+" <Expression>
 <Expression> ::= <Operand>
+<Expression> ::= <Variable>
 <Expression> ::= <Expression> "+" <Expression>
 <Expression> ::= <Expression> "-" <Expression>
 <Expression> ::= <Expression> "*" <Expression>
-<Expression> ::= <Expression> "/" <Expression>
+<Expression> ::= <Expression> "/" <Expression> 
 <Expression> ::= <Expression> "==" <Expression>
 <Expression> ::= <Expression> "===" <Expression>
 <Expression> ::= <Expression> "!=" <Expression>
@@ -22,18 +23,22 @@
 <Expression> ::= <Expression> "<=" <Expression>
 <Expression> ::= <Expression> ">=" <Expression>
 <Expression> ::= <Expression> "&&" <Expression>
-<Expression> ::= <Expression> "||" <Expression>
+<Expression> ::= <Expression> "||" <Expression> 
 <Expression> ::= <Expression> "??" <Expression>
-<Expression> ::= "$" <Identifier> "+=" <Expression> | "$" <Identifier> "->" <Identifier> "+=" <Expression>
-<Expression> ::= "$" <Identifier> "-=" <Expression> | "$" <Identifier> "->" <Identifier> "-=" <Expression>
-<Expression> ::= "$" <Identifier> "*=" <Expression> | "$" <Identifier> "->" <Identifier> "*=" <Expression>
-<Expression> ::= "$" <Identifier> "/=" <Expression> | "$" <Identifier> "->" <Identifier> "/=" <Expression>
-<Expression> ::= "$" <Identifier> "=" <Expression>  | "$" <Identifier> "->" <Identifier> "=" <Expression>
-<Expression> ::= "$" <Identifier> "++" | "$" <Identifier> "--"
-<Expression> ::= "++" "$" <Identifier> | "--" "$" <Identifier>
-<Expression> ::= "new" <Identifier> "(" ")" | "new" <Identifier> "(" <Expression> ")" | "new" <Identifier> "(" <Arguments> ")"
-<Expression> ::= "$" <Identifier> "->" <Identifier> 
-<Expression> ::= "$" <Identifier> "->" <Identifier> "(" <Expression> ")" | "$" <Identifier> "->"<Identifier> "(" <Arguments> ")" | "$" <Identifier> "->" <Identifier> "(" ")"
+<Expression> ::= <Expression> "+=" <Expression> 
+<Expression> ::= <Expression> "-=" <Expression>
+<Expression> ::= <Expression> "*=" <Expression>
+<Expression> ::= <Expression> "/=" <Expression>
+<Expression> ::= <Expression> "=" <Expression>
+<Expression> ::= <Expression> "++" | <Expression>  "--"
+<Expression> ::= "++" <Expression> | "--" <Expression> 
+#<Expression> ::= "new" <Identifier> "(" ")" | "new" <Identifier> "(" <Expression> ")" | "new" <Identifier> "(" <Arguments> ")"
+
+#<Expression> ::= "$" <Identifier>
+#<Identifier> ::= <Identifier> "->" <Identifier> 
+#<Identifier> ::= <Identifier> "->" <Identifier> "(" ")" | <Identifier> "->" <Identifier> "(" <Expression> ")" | <Identifier> "->" <Identifier> "(" <Arguments> ")"
+#<Expression> ::= <Expression> "->" <Identifier>
+#<Expression> ::= <Expression> "->" <Identifier> "(" ")" | <Expression> "->" <Identifier> "(" <Expression> ")" | <Expression> "->" <Identifier> "(" <Arguments> ")"
 
 
 
@@ -42,7 +47,7 @@
 <RV> ::= <ImmediateValue> | <FunctionCall>
 <IncrementDecrement> ::= "++" | "--"
 
-<Variable> ::= "$" <Identifier>
+#<Variable> ::= "$" <Identifier>
 <ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null>
 
 <Number> ::= "number"
@@ -52,10 +57,10 @@
 <Identifier> ::= "identifier"
 #<CName> ::= <Identifier>
 
-<FunctionCall> ::=  <Identifier> "(" ")" | <Identifier> "(" <Expression> ")" | <Identifier> "(" <Arguments> ")"
-<Arguments> ::= <Expression> "," <Arguments> | <Expression>
+#<FunctionCall> ::=  <Identifier> "(" ")" | <Identifier> "(" <Expression> ")" | <Identifier> "(" <Arguments> ")"
+#<Arguments> ::= <Expression> "," <Arguments> | <Expression>
 
-<ObjectCreation> ::= "new" <FunctionCall>
+#<ObjectCreation> ::= "new" <FunctionCall>
 #<C> ::= <CName> "(" ")" | <CName> "(" <Expression> ")" | <CName> "(" <Arguments> ")"
 
 

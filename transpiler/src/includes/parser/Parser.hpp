@@ -19,12 +19,17 @@ class Parser
     // Expression Parser should be able to access scanner, grammars and current_token
     friend class ExpressionParser<TokenType>;
 
+    // usually true
+    bool parse_expressions;
+
     void next_token();
 
 public:
     Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat);
 
-    bool parse(const std::string &input);
+    bool parse(const std::string &input, std::vector<const Rule> *derivation_sequence = nullptr);
+
+    bool is_expression(const std::string &input, const std::string &end_marker = ";");
 
     ~Parser() noexcept;
 

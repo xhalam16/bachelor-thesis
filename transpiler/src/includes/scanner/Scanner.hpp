@@ -1,9 +1,12 @@
 #pragma once
 #include <string>
+#include <tuple>
 #include "token/Token.hpp"
 #include "token/TokenRegexMapping.hpp"
 #include "LexAnalysisStrategy.hpp"
 
+// line, current_pos, content
+using ScannerSavePoint = std::tuple<unsigned, unsigned, std::string>;
 template <typename TokenType>
 class Scanner
 {
@@ -34,6 +37,12 @@ public:
     ~Scanner() noexcept = default;
 
     Token<TokenType> next_token();
+
+    Token<TokenType> peek_token();
+
+    ScannerSavePoint save();
+
+    void restore(ScannerSavePoint &save_point);
 };
 
 #include "../templates/Scanner.tpp"

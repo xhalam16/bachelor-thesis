@@ -31,5 +31,6 @@ public:
 
     std::vector<int> nonterminal_position(const std::string &nonterminal) const;
 
-    void apply_on(std::vector<std::string> &rhs) const;
+    void apply_on(std::vector<std::string> &rhs, const size_t n = SIZE_T_MAX) const;
+
 };

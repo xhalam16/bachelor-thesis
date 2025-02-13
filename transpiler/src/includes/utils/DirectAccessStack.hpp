@@ -40,6 +40,8 @@ public:
     auto end() const;
 
     void reverse();
+
+    bool clear(void (*cleanup)(D &) = nullptr);
 };
 
 #include "../templates/DirectAccessStack.tpp"
