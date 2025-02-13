@@ -344,25 +344,12 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
         if (!this->knows_token(curr_token) && !is_end(curr_token, end_marker))
         {
             // TODO: refactor this, probably move to parent parser
-            std::cout << "idk token " << curr_token << std::endl;
 
             GrammarString unknown_rhs;
             const Token<TokenType> &unknown_token = curr_token;
             std::string unknown_input;
             while (!this->is_end(unknown_token, end_marker) && (!this->knows_token(unknown_token) || unknown_token == TokenType::T_IDENTIFIER))
             {
-                // try
-                // {
-                //     const Rule topmost = this->find_rule_with_rhs({this->token_to_precedence_key(unknown_token)}, this->parent_parser.grammar.rules());
-                //     GrammarString unknown_rhs_copy = unknown_rhs;
-                //     unknown_rhs.push_back(topmost.get_lhs());
-
-                //     // todo: reduce by parts
-                // }
-                // catch (const std::runtime_error &e)
-                // {
-                //     unknown_rhs.push_back(this->token_to_precedence_key(unknown_token));
-                // }
                 unknown_input += unknown_token.get_value();
 
                 Token<TokenType> peek = this->parent_parser.scanner.peek_token();
@@ -376,30 +363,8 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
                 }
             }
 
-            // print unknown rhs
-            // Rule r, topmost;
-            // try
-            // {
-            //     r = this->find_rule_with_rhs(unknown_rhs, this->parent_parser.grammar.rules());
-            //     topmost = this->topmost_rule({r.get_lhs()});
-            // }
-            // catch (const std::runtime_error &e)
-            // {
-            //     std::cerr << "Expression parser: Unknown rhs ";
-            //     for (const std::string &s : unknown_rhs)
-            //     {
-            //         std::cerr << s << " ";
-            //     }
-            //     std::cerr << std::endl;
-            //     return false;
-            // }
-            // if (!this->parent_parser->is_expression(unknown_input)){
-
-            // }
             bool is_expression = this->parent_parser.is_expression(unknown_input);
             // this->parent_parser.next_token();
-
-            std::cout << "next after is_expression is " << this->parent_parser.current_token << std::endl;
 
             if (!is_expression)
             {
@@ -408,11 +373,9 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
             }
 
             stack.push(Element(new Symbol(this->expression_grammar.start_nonterminal()), Element::SymbolType::NONTERMINAL));
-            print_stack(stack);
-            std::cout << curr_token << std::endl;
+
             if (this->is_end(this->parent_parser.scanner.peek_token(), end_marker))
             {
-                std::cout << "next token is end" << std::endl;
                 this->parent_parser.next_token();
                 return this->has_only_end(stack) && stack.clear(cleanup<TokenType>);
             }
@@ -443,6 +406,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
         {
             std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
+            stack.clear(cleanup<TokenType>);
             return false;
         }
         PrecedenceTableOperation op = prec_table.get_operation(a, b);
@@ -482,6 +446,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
                 if (str_on_stack.size() == 0)
                 {
                     std::cerr << "Expression parser: No string y or no < on the stack" << std::endl;
+                    stack.clear(cleanup<TokenType>);
                     return false;
                 }
 
@@ -521,6 +486,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
             catch (const std::runtime_error &e)
             {
                 std::cerr << "Expression parser: " << e.what() << std::endl;
+                stack.clear(cleanup<TokenType>);
                 return false;
             }
 
@@ -528,6 +494,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
         {
             // error
             std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
+            stack.clear(cleanup<TokenType>);
             return false;
             break;
         }
@@ -535,6 +502,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
         default:
             // should not happen
             std::cerr << "Expression parser: Unexpected error" << std::endl;
+            stack.clear(cleanup<TokenType>);
             return false;
             break;
         }
