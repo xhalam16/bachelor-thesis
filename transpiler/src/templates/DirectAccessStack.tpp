@@ -143,3 +143,12 @@ void DirectAccessStack<D>::reverse()
 {
     this->stack.reverse();
 }
+
+// returns true so it can be short-circuited
+// Like: return should_clear() && clear();
+template <typename D>
+bool DirectAccessStack<D>::clear(void (*cleanup)(D &))
+{
+    this->pop(this->size(), cleanup);
+    return true;
+}
