@@ -7,7 +7,7 @@
 
 template <typename TokenType>
 Parser<TokenType>::Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat)
-    : scanner(scanner), grammar(strat->get_parsing_grammar())
+    : scanner(scanner), grammar(strat->get_parsing_grammar()), parse_expressions(true)
 {
     // this->S = &Parser::Program;
     this->e_parser = new ExpressionParser<TokenType>(*this, strat->get_expression_grammar(), strat->get_precedence_table());
@@ -39,8 +39,41 @@ const std::string &Parser<TokenType>::determine_LL1_key(const Token<TokenType> &
 }
 
 template <typename TokenType>
-bool Parser<TokenType>::parse(const std::string &input)
+bool Parser<TokenType>::is_expression(const std::string &input, const std::string &end_marker)
 {
+    std::string i = input;
+    // every expression needs to end with a semicolon
+    if (!StrUtils::ends_with(i, end_marker))
+    {
+        i += end_marker;
+    }
+    std::vector<const Rule> derivation_sequence;
+    ScannerSavePoint save = this->scanner.save();
+    Token<TokenType> token_save = this->current_token;
+    this->parse_expressions = false; // disable expression parsing to avoid infinite recursion
+    bool result = this->parse(i, &derivation_sequence);
+    this->parse_expressions = true; // enable expression parsing
+    this->scanner.restore(save);
+    this->current_token = token_save;
+
+    if (!result)
+        return false;
+
+    for (const Rule &r : derivation_sequence)
+    {
+        if (r.get_lhs() == this->e_parser->start_nonterminal())
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+template <typename TokenType>
+bool Parser<TokenType>::parse(const std::string &input, std::vector<const Rule> *derivation_sequence)
+{
+    this->scanner.reset_content();
     // Precedence analysis with stack and LL(1) parsing table
     this->scanner.set_content(input);
     const LL1_Table &table = this->grammar.get_LL1_table();
@@ -97,7 +130,7 @@ bool Parser<TokenType>::parse(const std::string &input)
             }
         }
 
-        if (top == expression_start_nonterminal)
+        if (top == expression_start_nonterminal && this->parse_expressions)
         {
             // Handle expression parsing
             std::cout << "end marker is " << expression_end_marker << std::endl;
@@ -138,6 +171,12 @@ bool Parser<TokenType>::parse(const std::string &input)
             try
             {
                 const Rule &r = table.get_rule(N, this->determine_LL1_key(this->current_token));
+                std::cout << "applied rule: " << r.to_string() << std::endl;
+                if (derivation_sequence != nullptr)
+                {
+                    derivation_sequence->push_back(r);
+                }
+
 #ifdef PARSER_DEBUG
                 std::cout << "Rule: " << r.to_string() << std::endl;
 #endif
