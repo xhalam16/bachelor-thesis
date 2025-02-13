@@ -87,26 +87,47 @@ std::vector<int> Rule::nonterminal_position(const std::string &nonterminal) cons
     return positions;
 }
 
-void Rule::apply_on(std::vector<std::string> &rhs) const
+void Rule::apply_on(std::vector<std::string> &rhs, const size_t n) const
 {
-    // Aply this rule on all nonterminals in rhs
+    // Aply this rule on MAXIMUM of n nonterminals
     // Only one step
     std::vector<std::string> new_rhs;
 
-    for (const std::string &symbol : rhs)
+    // for (const std::string &symbol : rhs)
+    // {
+    //     if (symbol == this->lhs)
+    //     {
+    //         for (const std::string &s : this->rhs)
+    //         {
+    //             new_rhs.push_back(s);
+    //         }
+    //     }
+    //     else
+    //     {
+    //         new_rhs.push_back(symbol);
+    //     }
+    // }
+
+    size_t nonterminal_cnt = 0;
+    for (int i = 0; i < rhs.size(); i++)
     {
-        if (symbol == this->lhs)
+        if (rhs[i] == this->lhs && nonterminal_cnt < n)
         {
             for (const std::string &s : this->rhs)
             {
                 new_rhs.push_back(s);
             }
+            nonterminal_cnt++;
         }
         else
         {
-            new_rhs.push_back(symbol);
+            new_rhs.push_back(rhs[i]);
         }
+
     }
+
+
+
 
     rhs = new_rhs;
 }
