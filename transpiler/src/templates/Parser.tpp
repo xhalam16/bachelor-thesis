@@ -113,12 +113,6 @@ bool Parser<TokenType>::parse(const std::string &input, std::vector<const Rule> 
         std::cout << "stack top is " << top << std::endl;
         // std::cout << "next token is " << this->current_token << std::endl;
 
-        // std::cout << "stack is now:" << std::endl;
-        // for (std::stack<std::string> dump = stack; !dump.empty(); dump.pop())
-        // {
-        //     std::cout << dump.top() << std::endl;
-        // }
-        // std::cout << "where top is " << top << std::endl;
         if (this->grammar.is_non_terminal(top) && StrUtils::starts_with(top, expression_start_nonterminal))
         {
             const std::set<Symbol> top_follow = grammar_follow.at(top);
@@ -133,7 +127,6 @@ bool Parser<TokenType>::parse(const std::string &input, std::vector<const Rule> 
         if (top == expression_start_nonterminal && this->parse_expressions)
         {
             // Handle expression parsing
-            std::cout << "end marker is " << expression_end_marker << std::endl;
             if (!this->e_parser->parse_expression(expression_end_marker))
             {
                 return false;
