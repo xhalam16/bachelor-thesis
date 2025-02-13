@@ -89,3 +89,38 @@ void Scanner<TokenType>::reset_content()
     this->line = 1;
     this->current_pos = 0;
 }
+
+template <typename TokenType>
+Token<TokenType> Scanner<TokenType>::peek_token()
+{
+    unsigned saved_pos = this->current_pos;
+    Token<TokenType> token = this->next_token();
+    this->current_pos = saved_pos;
+
+    for (const auto &c : token.get_value())
+    {
+        if (c == '\n')
+        {
+            this->line--;
+        }
+    }
+
+    return token;
+}
+
+template <typename TokenType>
+ScannerSavePoint Scanner<TokenType>::save()
+{
+    unsigned l = this->line, cp = this->current_pos;
+    std::string c = this->content;
+    std::cout << "cp is " << cp << std::endl;
+    return {l, cp, c};
+}
+
+template <typename TokenType>
+void Scanner<TokenType>::restore(ScannerSavePoint &save_point)
+{
+    this->line = std::get<0>(save_point);
+    this->current_pos = std::get<1>(save_point);
+    this->content = std::get<2>(save_point);
+}
