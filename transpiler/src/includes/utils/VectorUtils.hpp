@@ -1,0 +1,58 @@
+#pragma once
+#include <vector>
+#include <algorithm>
+#include <functional>
+
+class VectorUtils
+{
+
+public:
+    template <typename T>
+    static inline void reverse_in_place(std::vector<T> &v)
+    {
+        std::reverse(v.begin(), v.end());
+    }
+
+    template <typename T>
+    static inline std::vector<T> reverse_copy(const std::vector<T> &v)
+    {
+        std::vector<T> copy = v;
+        reverse_in_place(copy);
+        return copy;
+    }
+
+    template <typename T>
+    static inline bool vector_any(const std::vector<T> &v, std::function<bool(const T &)> predicate)
+    {
+        return std::any_of(v.begin(), v.end(), predicate);
+    }
+
+    template <typename T>
+    static inline std::vector<T> filter_until(const std::vector<T> &v, std::function<bool(const T &)> stop, bool include_stop = false)
+    {
+        std::vector<T> result;
+        for (const T &elem : v)
+        {
+            if (!stop(elem))
+            {
+                result.push_back(elem);
+            }
+            else
+            {
+                if (include_stop)
+                {
+                    result.push_back(elem);
+                }
+                break;
+            }
+        }
+        return result;
+    }
+
+    template <typename T>
+    static inline void merge(std::vector<T> &v1, const std::vector<T> &v2)
+    {
+        // merges v2 into v1
+        v1.insert(v1.end(), v2.begin(), v2.end());
+    }
+};
