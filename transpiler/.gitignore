@@ -31,6 +31,7 @@
 *.exe
 *.out
 *.app
+*.elf
 
 **.vscode
 
@@ -38,3 +39,7 @@
 *.test.php
 
 lines.sh
+
+*.dot
+treepdf.sh
+ast.pdf
