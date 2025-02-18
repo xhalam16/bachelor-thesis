@@ -21,8 +21,9 @@ void AST_TerminalNode<TokenType>::print(std::ostream &os, int indent) const
 template <typename TokenType>
 void AST_TerminalNode<TokenType>::printDot(std::ofstream &file, int &node_id) const
 {
+    std::string v = this->is_epsilon_node() ? "ε" : value.get_value();
     int current_id = node_id++;
-    file << "  node" << current_id << " [label=\"" << value << "\", shape=ellipse];\n";
+    file << "  node" << current_id << " [label=\"" << v << "\", shape=ellipse];\n";
 }
 
 template <typename TokenType>
