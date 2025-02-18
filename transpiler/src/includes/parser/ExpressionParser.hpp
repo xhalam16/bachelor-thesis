@@ -48,7 +48,7 @@ class ExpressionParser
 
     void reset_expression_ast();
 
-    void expand_expression_ast(const std::vector<Rule> &deriv_seq, bool right = true);
+    void expand_expression_ast(const std::vector<Rule> &deriv_seq, Grammar::DerivationType derivation = Grammar::DerivationType::RIGHTMOST);
 
     const GrammarString stack_str_to_rhs(std::vector<StackElement> &stack_str) const;
 
