@@ -45,9 +45,13 @@ void action(const Language src_lang, const std::string &fpath)
     // } while (t != T::T_EOF);
 
     // todo: place this into parsing strategy
+
     const std::string S = "Program";
     Parser<T> parser(scanner, parsing_strategy);
-    std::cout << parser.parse(processed_content) << std::endl;
+    bool result = parser.parse(processed_content);
+    std::cout << "Parsing result:" << result << std::endl;
+    // std::cout << parser.get_ast() << std::endl;
+    parser.get_ast().printDot("ast.dot");
 }
 
 int main(int argc, char *argv[])
@@ -72,7 +76,7 @@ int main(int argc, char *argv[])
     }
     catch (const std::exception &e)
     {
-        std::cerr << static_cast<const char *>(e.what()) << std::endl;
+        std::cerr << e.what() << std::endl;
         return EXIT_FAILURE;
     }
 
