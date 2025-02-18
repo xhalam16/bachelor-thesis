@@ -51,6 +51,7 @@
 <BinOperator> ::= "+" | "-" | "*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "." | "??" | <Assign>
 <UnaryOperator> ::= "!" | "-" | "+"
 <IncrementDecrement> ::= "++" | "--"
+<RV> ::= <ImmediateValue> | <FunctionCall>
 # END OF SECTION NOT HANDLED BY LL(1) PARSER
 
 <Variable> ::= "$"<Identifier>
