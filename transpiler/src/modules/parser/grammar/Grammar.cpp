@@ -219,6 +219,9 @@ Grammar::Grammar(const std::set<Symbol> &terminals,
     }
 }
 
+Grammar::Grammar(const Grammar &other, const Symbol &new_start_nonterminal, bool is_LL)
+    : Grammar(other.T, other.N, new_start_nonterminal, other.R, is_LL) {}
+
 const std::set<Symbol> &Grammar::terminals() const
 {
     return this->T;
