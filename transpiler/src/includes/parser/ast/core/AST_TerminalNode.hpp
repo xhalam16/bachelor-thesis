@@ -1,0 +1,24 @@
+#pragma once
+#include "AST_Node.hpp"
+#include "scanner/token/Token.hpp"
+
+template <typename TokenType>
+class AST_TerminalNode : public AST_Node
+{
+    Token<TokenType> value;
+
+public:
+    explicit AST_TerminalNode(Token<TokenType> &value);
+
+    virtual bool is_terminal_node() const override;
+
+    virtual void print(std::ostream &os = std::cout, int indent = 0) const override;
+
+    virtual void printDot(std::ofstream &file, int &node_id) const override;
+
+    bool is_epsilon_node() const;
+
+    virtual ~AST_TerminalNode() override = default;
+};
+
+#include "../templates/AST_TerminalNode.tpp"
