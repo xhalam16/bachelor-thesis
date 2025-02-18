@@ -4,7 +4,7 @@
 #include "grammar/Grammar.hpp"
 #include "ExpressionParser.hpp"
 #include "ParsingStrategy.hpp"
-
+#include "ast/AST.hpp"
 template <typename TokenType>
 class Parser
 {
@@ -19,21 +19,29 @@ class Parser
     // Expression Parser should be able to access scanner, grammars and current_token
     friend class ExpressionParser<TokenType>;
 
-    // usually true
-    bool parse_expressions;
+    AST ast;
 
     void next_token();
+
+    // if ast == nullptr, then this->ast is used
+    void expand_ast(const Rule &rule, bool leftmost = true, AST *ast = nullptr);
+
+    void expand_ast(const std::vector<Rule> &derivation_sequence, bool leftmost = true, AST *ast = nullptr);
+
+    bool predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence = nullptr, bool parse_expressions = true);
 
 public:
     Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat);
 
-    bool parse(const std::string &input, std::vector<const Rule> *derivation_sequence = nullptr);
+    bool parse(const std::string &input, std::vector<Rule> *derivation_sequence = nullptr);
 
-    bool is_expression(const std::string &input, const std::string &end_marker = ";");
+    bool is_expression(const std::string &input, std::vector<Rule> &derivation_sequence);
 
     ~Parser() noexcept;
 
     const std::string &determine_LL1_key(const Token<TokenType> &token) const;
+
+    const AST &get_ast() const;
 };
 
 #include "../templates/Parser.tpp"

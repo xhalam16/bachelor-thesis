@@ -4,6 +4,7 @@
 #include "scanner/token/Token.hpp"
 #include "utils/DirectAccessStack.hpp"
 #include "core/ExpressionParserStackElement.hpp"
+#include "ast/AST.hpp"
 #include <stack>
 
 template <typename TokenType>
@@ -12,6 +13,8 @@ class Parser;
 template <typename TokenType>
 class ExpressionParser
 {
+    using StackElement = ExpressionParserStackElement;
+
     // Has read-only access to current_token
     Parser<TokenType> &parent_parser;
 
@@ -19,23 +22,37 @@ class ExpressionParser
 
     const Grammar expression_grammar;
 
-    Token<TokenType> get_terminal_nearest_top(const DirectAccessStack<ExpressionParserStackElement> &stack) const;
+    AST expression_ast;
+
+    // this will store all the rules that were applied to derive parts of expression
+    // unknown by the expression parser - parsed by the parent parser
+    std::vector<Rule> leftmost_derivation_sequence;
+
+    Token<TokenType> get_terminal_nearest_top(const DirectAccessStack<StackElement> &stack) const;
 
     const Rule &find_rule_with_rhs(const std::vector<std::string> &rhs, const std::vector<Rule> &rules) const;
 
-    const Rule topmost_rule(const std::vector<std::string> &rhs) const;
+    const Rule topmost_rule(const GrammarString &rhs, std::vector<Rule> *right_derivation_sequence = nullptr);
 
     std::vector<Rule> expand_recursive_rules(const GrammarString &rhs) const;
 
     const Symbol &token_to_precedence_key(const Token<TokenType> &token) const;
 
-    bool has_only_end(const DirectAccessStack<ExpressionParserStackElement> &stack) const;
+    bool has_only_end(const DirectAccessStack<StackElement> &stack) const;
 
     bool is_potential_rule(const Rule &r, const std::vector<std::string> &rhs) const;
 
     bool knows_token(const Token<TokenType> &token) const;
 
     bool is_end(const Token<TokenType> &token, const Symbol &end_marker) const;
+
+    void reset_expression_ast();
+
+    void expand_expression_ast(const std::vector<Rule> &deriv_seq, bool right = true);
+
+    const GrammarString stack_str_to_rhs(std::vector<StackElement> &stack_str) const;
+
+    bool precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence = nullptr);
 
 public:
     ExpressionParser(Parser<TokenType> &parent_parser, const Grammar expression_grammar,
@@ -48,6 +65,10 @@ public:
     const std::string &start_nonterminal() const;
 
     bool parse_expression(const Symbol &end_marker);
+
+    const AST &get_expression_ast() const;
+
+    ~ExpressionParser();
 };
 
 #include "../templates/ExpressionParser.tpp"
