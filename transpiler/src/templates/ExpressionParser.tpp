@@ -343,9 +343,9 @@ const AST &ExpressionParser<TokenType>::get_expression_ast() const
 }
 
 template <typename TokenType>
-void ExpressionParser<TokenType>::expand_expression_ast(const std::vector<Rule> &deriv_seq, bool right)
+void ExpressionParser<TokenType>::expand_expression_ast(const std::vector<Rule> &deriv_seq, Grammar::DerivationType derivation)
 {
-    return this->parent_parser.expand_ast(deriv_seq, !right, &this->expression_ast);
+    return this->parent_parser.expand_ast(deriv_seq, derivation, &this->expression_ast);
 }
 
 template <typename TokenType>
@@ -566,7 +566,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker)
     }
 
     this->expand_expression_ast(right_derivation_sequence);
-    this->expand_expression_ast(this->leftmost_derivation_sequence, false);
+    this->expand_expression_ast(this->leftmost_derivation_sequence, Grammar::DerivationType::LEFTMOST);
     // std::cout << "leftmost sequence is " << std::endl;
     // for (const Rule &r : this->leftmost_derivation_sequence)
     // {

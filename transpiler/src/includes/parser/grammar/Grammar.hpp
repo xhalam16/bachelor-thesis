@@ -29,6 +29,12 @@ class Grammar
     void construct_table_form();
 
 public:
+    enum class DerivationType
+    {
+        LEFTMOST,
+        RIGHTMOST
+    };
+
     std::vector<const Rule> lhs_rules(const Symbol &nonterminal) const;
 
     static inline const Symbol EPSILON = "E";

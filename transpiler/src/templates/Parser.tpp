@@ -252,7 +252,7 @@ const AST &Parser<TokenType>::get_ast() const
 }
 
 template <typename TokenType>
-void Parser<TokenType>::expand_ast(const Rule &rule, bool leftmost, AST *ast)
+void Parser<TokenType>::expand_ast(const Rule &rule, Grammar::DerivationType derivation, AST *ast)
 {
 
     if (ast == nullptr)
@@ -262,6 +262,7 @@ void Parser<TokenType>::expand_ast(const Rule &rule, bool leftmost, AST *ast)
     const GrammarString &rhs = rule.get_rhs();
     const Symbol &lhs = rule.get_lhs();
 
+    bool leftmost = derivation == Grammar::DerivationType::LEFTMOST;
     AST_NonterminalNode *expand = leftmost ? ast->get_leftmost_nonterminal_node()
                                            : ast->get_rightmost_nonterminal_node();
 
@@ -306,12 +307,13 @@ void Parser<TokenType>::expand_ast(const Rule &rule, bool leftmost, AST *ast)
 }
 
 template <typename TokenType>
-void Parser<TokenType>::expand_ast(const std::vector<Rule> &derivation_sequence, bool leftmost, AST *ast)
+void Parser<TokenType>::expand_ast(const std::vector<Rule> &derivation_sequence, Grammar::DerivationType derivation, AST *ast)
 {
+    bool leftmost = derivation == Grammar::DerivationType::LEFTMOST;
     const std::vector<Rule> seq = leftmost ? derivation_sequence : VectorUtils::reverse_copy(derivation_sequence);
 
     for (const Rule &r : seq)
     {
-        this->expand_ast(r, leftmost, ast);
+        this->expand_ast(r, derivation, ast);
     }
 }
