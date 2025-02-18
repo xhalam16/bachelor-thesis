@@ -113,7 +113,6 @@ ScannerSavePoint Scanner<TokenType>::save()
 {
     unsigned l = this->line, cp = this->current_pos;
     std::string c = this->content;
-    std::cout << "cp is " << cp << std::endl;
     return {l, cp, c};
 }
 
@@ -123,4 +122,33 @@ void Scanner<TokenType>::restore(ScannerSavePoint &save_point)
     this->line = std::get<0>(save_point);
     this->current_pos = std::get<1>(save_point);
     this->content = std::get<2>(save_point);
+}
+
+template <typename TokenType>
+Token<TokenType> Scanner<TokenType>::tokenize(const std::string &value)
+{
+    if (value == "")
+    {
+        return Token<TokenType>(TokenType::T_EOF);
+    }
+
+    for (const auto &pair : this->regex_mapping)
+    {
+        TokenType type = pair.first;
+        RegexType regex = pair.second;
+
+        std::smatch match;
+
+        if (std::regex_search(value, match, regex, std::regex_constants::match_continuous))
+        {
+            // if there are capturing groups, we want to return the last one
+            size_t num_groups = match.size();
+            std::string whole_match = match.str();
+            std::string value = num_groups == 1 ? whole_match : match[num_groups - 1].str();
+
+            return Token<TokenType>(type, value);
+        }
+    }
+
+    return Token<TokenType>();
 }

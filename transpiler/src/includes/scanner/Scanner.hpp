@@ -40,6 +40,8 @@ public:
 
     Token<TokenType> peek_token();
 
+    Token<TokenType> tokenize(const std::string &value);
+
     ScannerSavePoint save();
 
     void restore(ScannerSavePoint &save_point);

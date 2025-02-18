@@ -7,7 +7,7 @@ template <typename TokenType>
 Token<TokenType>::Token(TokenType type, std::string value) : type(type), value(value) {}
 
 template <typename TokenType>
-Token<TokenType>::Token() : type(TokenType::T_UNKNOWN), value("") {}
+Token<TokenType>::Token() : Token(TokenType::T_UNKNOWN) {}
 
 template <typename TokenType>
 const TokenType &Token<TokenType>::get_type() const

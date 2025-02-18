@@ -1,6 +1,7 @@
 #pragma once
 
 #include "parser/ExpressionParser.hpp"
+#include "utils/VectorUtils.hpp"
 
 #include <iostream>
 #include <algorithm>
@@ -8,7 +9,8 @@
 template <typename TokenType>
 ExpressionParser<TokenType>::ExpressionParser(Parser<TokenType> &parent_parser, const Grammar expression_grammar,
                                               const PrecedenceTable &prec_table)
-    : parent_parser(parent_parser), precedence_table(prec_table), expression_grammar(expression_grammar)
+    : parent_parser(parent_parser), precedence_table(prec_table), expression_grammar(expression_grammar),
+      expression_ast(expression_grammar.start_nonterminal()), leftmost_derivation_sequence()
 {
 }
 
@@ -31,7 +33,7 @@ const std::string &ExpressionParser<TokenType>::start_nonterminal() const
 }
 
 template <typename TokenType>
-Token<TokenType> ExpressionParser<TokenType>::get_terminal_nearest_top(const DirectAccessStack<ExpressionParserStackElement> &stack) const
+Token<TokenType> ExpressionParser<TokenType>::get_terminal_nearest_top(const DirectAccessStack<StackElement> &stack) const
 {
     for (auto it = stack.begin(); it != stack.end(); ++it)
     {
@@ -163,7 +165,7 @@ std::vector<Rule> ExpressionParser<TokenType>::expand_recursive_rules(const Gram
 }
 
 template <typename TokenType>
-const Rule ExpressionParser<TokenType>::topmost_rule(const std::vector<std::string> &rhs) const
+const Rule ExpressionParser<TokenType>::topmost_rule(const GrammarString &rhs, std::vector<Rule> *right_derivation_sequence)
 {
 
     // Firstly, we need to expand all recursive rules in the grammar
@@ -185,13 +187,6 @@ const Rule ExpressionParser<TokenType>::topmost_rule(const std::vector<std::stri
         // Rule not found initially, so we need to expand the recursive rules
         std::vector<Rule> expanded_rules = this->expand_recursive_rules(rhs);
 
-        // for (const Rule &rule : expanded_rules)
-        // {
-        //     std::cout << "expanded rule is " << rule.to_string() << std::endl;
-        // }
-
-        // std::cout << std::endl;
-
         try
         {
             r = this->find_rule_with_rhs(rhs, expanded_rules);
@@ -201,13 +196,17 @@ const Rule ExpressionParser<TokenType>::topmost_rule(const std::vector<std::stri
             throw std::runtime_error("No rule found with rhs");
         }
     }
-
     // First, find a rule that derives rhs
     // Rule rule = this->find_rule_with_rhs(rhs);
 
     // // Then, check if there exists a rule r: A -> B, where B = lhs of rule
     // // If there is, then repeat the process with B
     // // If there is not, then return rule
+
+    if (right_derivation_sequence != nullptr)
+    {
+        right_derivation_sequence->push_back(r);
+    }
 
     if (r.get_lhs() == this->expression_grammar.start_nonterminal())
     {
@@ -222,6 +221,11 @@ const Rule ExpressionParser<TokenType>::topmost_rule(const std::vector<std::stri
         {
             const Rule topmost = this->find_rule_with_rhs({r.get_lhs()}, this->expression_grammar.rules());
 
+            if (right_derivation_sequence != nullptr)
+            {
+                right_derivation_sequence->push_back(topmost);
+            }
+
             if (topmost.get_lhs() == this->expression_grammar.start_nonterminal())
             {
                 return topmost;
@@ -232,6 +236,11 @@ const Rule ExpressionParser<TokenType>::topmost_rule(const std::vector<std::stri
         catch (const std::runtime_error &e)
         {
             // NO rule found with lhs = rule.get_lhs()
+            if (right_derivation_sequence != nullptr)
+            {
+                right_derivation_sequence->push_back(initial_rule);
+            }
+
             return initial_rule;
         }
     }
@@ -294,7 +303,7 @@ static inline void transform_b(Symbol &b, const Symbol &end_marker, unsigned &op
 }
 
 template <typename TokenType>
-bool ExpressionParser<TokenType>::has_only_end(const DirectAccessStack<ExpressionParserStackElement> &stack) const
+bool ExpressionParser<TokenType>::has_only_end(const DirectAccessStack<StackElement> &stack) const
 {
     // if it only has $S , where S is the start nonterminal, and $ is end_marker then return true
     if (stack.size() != 2)
@@ -302,8 +311,8 @@ bool ExpressionParser<TokenType>::has_only_end(const DirectAccessStack<Expressio
         return false;
     }
 
-    const ExpressionParserStackElement &top = stack.top();
-    const ExpressionParserStackElement &second = stack.at(1);
+    const StackElement &top = stack.top();
+    const StackElement &second = stack.at(1);
 
     return top.to_string() == this->expression_grammar.start_nonterminal() && second.is_end_marker();
 }
@@ -321,39 +330,75 @@ bool ExpressionParser<TokenType>::is_end(const Token<TokenType> &token, const Sy
 }
 
 template <typename TokenType>
-bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
+void ExpressionParser<TokenType>::reset_expression_ast()
 {
-    using Element = ExpressionParserStackElement;
+    this->expression_ast.clear();
+    this->expression_ast = AST(this->expression_grammar.start_nonterminal());
+}
+
+template <typename TokenType>
+const AST &ExpressionParser<TokenType>::get_expression_ast() const
+{
+    return this->expression_ast;
+}
+
+template <typename TokenType>
+void ExpressionParser<TokenType>::expand_expression_ast(const std::vector<Rule> &deriv_seq, bool right)
+{
+    return this->parent_parser.expand_ast(deriv_seq, !right, &this->expression_ast);
+}
+
+template <typename TokenType>
+const GrammarString ExpressionParser<TokenType>::stack_str_to_rhs(std::vector<StackElement> &stack_str) const
+{
+    GrammarString str;
+    for (const StackElement &e : stack_str)
+    {
+        std::string p = e.to_string();
+        if (e.is_terminal())
+        {
+            const Token<TokenType> *t = static_cast<const Token<TokenType> *>(e.data);
+            p = this->parent_parser.determine_LL1_key(*t);
+        }
+
+        str.push_back(p);
+    }
+
+    return str;
+}
+
+template <typename TokenType>
+bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
+{
     std::cout << "Parsing expression" << std::endl;
     std::cout << "current token is " << this->parent_parser.current_token << std::endl;
     const Token<TokenType> &curr_token = this->parent_parser.current_token;
     // this->parent_parser.next_token(); // Simulate reading the next token
-
     const PrecedenceTable &prec_table = this->precedence_table;
     const Symbol shifter = "<";
     // prec_table.print();
-    DirectAccessStack<Element> stack;
+    DirectAccessStack<StackElement> stack;
     const Symbol &start_symbol = this->expression_grammar.start_nonterminal();
-    stack.push(Element(&end_marker, Element::SymbolType::END_MARKER));
+    stack.push(StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER));
     Symbol b;
 
     unsigned opening_parenthesis_cnt = 0;
 
     do
     {
-        if (!this->knows_token(curr_token) && !is_end(curr_token, end_marker))
+        if (!this->knows_token(curr_token) && !is_end(curr_token, exp_end_marker))
         {
             // TODO: refactor this, probably move to parent parser
 
             GrammarString unknown_rhs;
             const Token<TokenType> &unknown_token = curr_token;
             std::string unknown_input;
-            while (!this->is_end(unknown_token, end_marker) && (!this->knows_token(unknown_token) || unknown_token == TokenType::T_IDENTIFIER))
+            while (!this->is_end(unknown_token, exp_end_marker) && (!this->knows_token(unknown_token) || unknown_token == TokenType::T_IDENTIFIER))
             {
                 unknown_input += unknown_token.get_value();
 
                 Token<TokenType> peek = this->parent_parser.scanner.peek_token();
-                if (!this->is_end(peek, end_marker))
+                if (!this->is_end(peek, exp_end_marker))
                 {
                     this->parent_parser.next_token();
                 }
@@ -363,7 +408,8 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
                 }
             }
 
-            bool is_expression = this->parent_parser.is_expression(unknown_input);
+            std::vector<Rule> seq;
+            bool is_expression = this->parent_parser.is_expression(unknown_input, seq);
             // this->parent_parser.next_token();
 
             if (!is_expression)
@@ -372,12 +418,17 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
                 return false;
             }
 
-            stack.push(Element(new Symbol(this->expression_grammar.start_nonterminal()), Element::SymbolType::NONTERMINAL));
+            VectorUtils::merge<Rule>(this->leftmost_derivation_sequence, seq);
 
-            if (this->is_end(this->parent_parser.scanner.peek_token(), end_marker))
+            stack.push(StackElement(new Symbol(this->expression_grammar.start_nonterminal()), StackElement::SymbolType::NONTERMINAL));
+
+            if (this->is_end(this->parent_parser.scanner.peek_token(), exp_end_marker))
             {
                 this->parent_parser.next_token();
-                return this->has_only_end(stack) && stack.clear(cleanup<TokenType>);
+                if (this->has_only_end(stack))
+                {
+                    return stack.clear(cleanup<TokenType>); // this is return true
+                }
             }
             continue;
         }
@@ -400,7 +451,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
         const Token<TokenType> *current_token = new Token<TokenType>(curr_token);
         std::cout << "current token is " << *current_token << std::endl;
         b = this->token_to_precedence_key(*current_token); // column
-        transform_b(b, end_marker, opening_parenthesis_cnt);
+        transform_b(b, exp_end_marker, opening_parenthesis_cnt);
 
         std::cout << "a: " << a << " b: " << b << std::endl;
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
@@ -420,7 +471,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
             if (b == ")")
                 opening_parenthesis_cnt--;
 
-            stack.push(Element(current_token, Element::SymbolType::TERMINAL));
+            stack.push(StackElement(current_token, StackElement::SymbolType::TERMINAL));
             print_stack(stack);
             this->parent_parser.next_token();
             break;
@@ -428,9 +479,9 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
         case PrecedenceTableOperation::SHIFT:
         {
             // replace a for a< && push(b) && read next token
-            Element before = is_end_marker ? Element(&end_marker, Element::SymbolType::END_MARKER) : Element(&nearest_top, Element::SymbolType::TERMINAL);
-            bool b = stack.insert_before(Element(&shifter, Element::SymbolType::SHIFTER), before);
-            stack.push(Element(current_token, Element::SymbolType::TERMINAL));
+            StackElement before = is_end_marker ? StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER) : StackElement(&nearest_top, StackElement::SymbolType::TERMINAL);
+            bool b = stack.insert_before(StackElement(&shifter, StackElement::SymbolType::SHIFTER), before);
+            stack.push(StackElement(current_token, StackElement::SymbolType::TERMINAL));
             print_stack(stack);
             this->parent_parser.next_token();
             break;
@@ -441,7 +492,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
             {
                 // if <y on top of stack, then find rule r: X -> Y, where X is the _highest_ nonterminal AND Y derives y
                 print_stack(stack);
-                std::vector<Element> str_on_stack = stack.elements_before_first(Element(&shifter, Element::SymbolType::SHIFTER), false);
+                std::vector<StackElement> str_on_stack = stack.elements_before_first(StackElement(&shifter, StackElement::SymbolType::SHIFTER), false);
                 // either there is no string y or there is no < on the stack
                 if (str_on_stack.size() == 0)
                 {
@@ -451,19 +502,8 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
                 }
 
                 // find the topmost rule that derives y
-                std::reverse(str_on_stack.begin(), str_on_stack.end());
-                GrammarString str;
-                for (const Element &e : str_on_stack)
-                {
-                    std::string p = e.to_string();
-                    if (e.is_terminal())
-                    {
-                        const Token<TokenType> *t = static_cast<const Token<TokenType> *>(e.data);
-                        p = this->parent_parser.determine_LL1_key(*t);
-                    }
-
-                    str.push_back(p);
-                }
+                VectorUtils::reverse_in_place<StackElement>(str_on_stack);
+                GrammarString str = this->stack_str_to_rhs(str_on_stack);
 
                 // print GrammarString
                 std::cout << "GrammarString is ";
@@ -472,14 +512,14 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
                     std::cout << s << " ";
                 }
 
-                Rule topmost = this->topmost_rule(str);
+                Rule topmost = this->topmost_rule(str, right_derivation_sequence);
                 std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
-                // replace y with X
+
                 // +1 because we want to remove the shifter as well
                 stack.pop(str_on_stack.size() + 1, cleanup<TokenType>);
                 // stack.push(topmost.get_lhs());
                 Symbol *lhs = new Symbol(topmost.get_lhs());
-                stack.push(Element(lhs, Element::SymbolType::NONTERMINAL));
+                stack.push(StackElement(lhs, StackElement::SymbolType::NONTERMINAL));
                 print_stack(stack);
                 break;
             }
@@ -509,8 +549,35 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &end_marker)
 
     } while (!(b == Grammar::EXP_END_MARKER_PLACEHOLDER && this->has_only_end(stack)));
 
-    // cleanup
     stack.clear(cleanup<TokenType>);
+    return true;
+}
+
+template <typename TokenType>
+bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker)
+{
+    this->reset_expression_ast();
+
+    std::vector<Rule> right_derivation_sequence;
+    // cleanup
+    if (!this->precedence_analysis(exp_end_marker, &right_derivation_sequence))
+    {
+        return false;
+    }
+
+    this->expand_expression_ast(right_derivation_sequence);
+    this->expand_expression_ast(this->leftmost_derivation_sequence, false);
+    // std::cout << "leftmost sequence is " << std::endl;
+    // for (const Rule &r : this->leftmost_derivation_sequence)
+    // {
+    //     std::cout << r.to_string() << std::endl;
+    // }
 
     return true;
+}
+
+template <typename TokenType>
+ExpressionParser<TokenType>::~ExpressionParser()
+{
+    this->expression_ast.clear();
 }

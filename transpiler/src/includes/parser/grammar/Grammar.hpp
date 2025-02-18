@@ -45,8 +45,7 @@ public:
 
     static inline const Symbol EXP_END_MARKER_PLACEHOLDER = "END";
 
-    bool
-    is_terminal(const Symbol &symbol) const;
+    bool is_terminal(const Symbol &symbol) const;
 
     bool is_non_terminal(const Symbol &symbol) const;
 
@@ -60,6 +59,8 @@ public:
 
     Grammar(const std::string &filename, Symbol start_nonterminal,
             bool is_LL = true);
+
+    Grammar(const Grammar &other, const Symbol &new_start_nonterminal, bool is_LL = true);
 
     Grammar() = default;
 
