@@ -1,10 +1,22 @@
 #pragma once
 #include <unordered_map>
 #include <string>
-#include "core/SymbolTableData.hpp"
+#include "core/SymtableElement.hpp"
 
-template <typename T>
 class SymbolTable
 {
-    std::unordered_map<std::string, SymbolTableData> table;
+    std::unordered_map<std::string, SymtableElement> table;
+
+    bool entry_exists(const std::string &name) const;
+
+public:
+    SymbolTable() = default;
+
+    bool variable_exists(const std::string &name) const;
+
+    bool class_exists(const std::string &name) const;
+
+    SymtableElement &get_symbol(const std::string &name);
+
+    bool add_symbol(const std::string &name, const SymtableElement &symbol);
 };
