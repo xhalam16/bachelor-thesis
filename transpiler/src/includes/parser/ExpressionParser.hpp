@@ -54,6 +54,8 @@ class ExpressionParser
 
     bool precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence = nullptr);
 
+    void apply_terminal_substitutions(std::vector<Rule> *derivation_sequence, const Token<TokenType> &curr_token);
+
 public:
     ExpressionParser(Parser<TokenType> &parent_parser, const Grammar expression_grammar,
                      const PrecedenceTable &prec_table);

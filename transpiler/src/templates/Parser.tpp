@@ -189,17 +189,23 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             std::string N = top;
             try
             {
-                const Rule &r = table.get_rule(N, this->determine_LL1_key(this->current_token));
+                const std::string &k = this->determine_LL1_key(this->current_token);
+                Rule r_copy = table.get_rule(N, k);
+                // Rule r_copy = r;
+                r_copy.clear_terminal_substitutions();
+                if (k != this->current_token.get_value() && k != Grammar::EOF_TERMINAL)
+                    r_copy.add_terminal_substitution(k, this->current_token.get_value());
+
                 // std::cout << "applied rule: " << r.to_string() << std::endl;
                 if (derivation_sequence != nullptr)
                 {
-                    derivation_sequence->push_back(r);
+                    derivation_sequence->push_back(r_copy);
                 }
                 if (build_tree)
                 {
 
-                    this->expand_ast(r);
-                    std::cout << "expanded ast with rule " << r.to_string() << std::endl;
+                    this->expand_ast(r_copy);
+                    std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
                 }
 
 #ifdef PARSER_DEBUG
@@ -207,7 +213,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
 #endif
                 stack.pop();
 
-                const std::vector<std::string> &right_side = r.get_rhs();
+                const std::vector<std::string> &right_side = r_copy.get_rhs();
                 std::vector<std::string> right_side_reversed = VectorUtils::reverse_copy(right_side);
                 for (const std::string &symbol : right_side_reversed)
                 {
@@ -286,20 +292,22 @@ void Parser<TokenType>::expand_ast(const Rule &rule, Grammar::DerivationType der
 
     for (const std::string &symbol : rhs)
     {
+        const std::string &s = rule.get_terminal_substitution(symbol);
+
         AST_Node *child = nullptr;
         if (this->grammar.is_terminal(symbol))
         {
-            Token<TokenType> t = this->scanner.tokenize(symbol);
+            Token<TokenType> t = this->scanner.tokenize(s);
 
             child = new AST_TerminalNode<TokenType>(t);
         }
         else if (this->grammar.is_non_terminal(symbol))
         {
-            child = new AST_NonterminalNode(symbol);
+            child = new AST_NonterminalNode(s);
         }
         else
         {
-            throw std::runtime_error("AST: Invalid symbol" + symbol + " in rule " + rule.to_string());
+            throw std::runtime_error("AST: Invalid symbol " + symbol + " in rule " + rule.to_string());
         }
 
         expand->add_child(child);
