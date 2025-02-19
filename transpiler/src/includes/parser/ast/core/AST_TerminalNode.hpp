@@ -10,11 +10,11 @@ class AST_TerminalNode : public AST_Node
 public:
     explicit AST_TerminalNode(Token<TokenType> &value);
 
-    virtual bool is_terminal_node() const override;
+    virtual bool is_terminal_node() const override final;
 
-    virtual void print(std::ostream &os = std::cout, int indent = 0) const override;
+    virtual void print(std::ostream &os = std::cout, int indent = 0) const override final;
 
-    virtual void printDot(std::ofstream &file, int &node_id) const override;
+    virtual void printDot(std::ofstream &file, int &node_id) const override final;
 
     bool is_epsilon_node() const;
 

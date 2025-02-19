@@ -13,11 +13,11 @@ class AST_NonterminalNode : public AST_Node
 public:
     explicit AST_NonterminalNode(const std::string &value);
 
-    virtual bool is_terminal_node() const override;
+    virtual bool is_terminal_node() const override final;
 
-    virtual void print(std::ostream &os = std::cout, int indent = 0) const override;
+    virtual void print(std::ostream &os = std::cout, int indent = 0) const override final;
 
-    virtual void printDot(std::ofstream &file, int &node_id) const override;
+    virtual void printDot(std::ofstream &file, int &node_id) const override final;
 
     void add_child(AST_Node *child);
 
