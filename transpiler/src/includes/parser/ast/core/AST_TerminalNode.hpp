@@ -8,13 +8,15 @@ class AST_TerminalNode : public AST_Node
     Token<TokenType> value;
 
 public:
-    explicit AST_TerminalNode(Token<TokenType> &value);
+    explicit AST_TerminalNode(const Token<TokenType> &value);
 
     virtual bool is_terminal_node() const override final;
 
     virtual void print(std::ostream &os = std::cout, int indent = 0) const override final;
 
     virtual void printDot(std::ofstream &file, int &node_id) const override final;
+
+    virtual AST_Node *clone() const override final;
 
     bool is_epsilon_node() const;
 

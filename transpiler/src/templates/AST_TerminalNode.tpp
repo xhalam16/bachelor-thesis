@@ -3,7 +3,7 @@
 #include "parser/ast/core/AST_TerminalNode.hpp"
 
 template <typename TokenType>
-AST_TerminalNode<TokenType>::AST_TerminalNode(Token<TokenType> &value) : value(value) {}
+AST_TerminalNode<TokenType>::AST_TerminalNode(const Token<TokenType> &value) : value(value) {}
 
 template <typename TokenType>
 bool AST_TerminalNode<TokenType>::is_terminal_node() const
@@ -30,4 +30,10 @@ template <typename TokenType>
 bool AST_TerminalNode<TokenType>::is_epsilon_node() const
 {
     return value.get_value().empty() && value.get_type() == TokenType::T_UNKNOWN;
+}
+
+template <typename TokenType>
+AST_Node *AST_TerminalNode<TokenType>::clone() const
+{
+    return new AST_TerminalNode<TokenType>(this->value);
 }

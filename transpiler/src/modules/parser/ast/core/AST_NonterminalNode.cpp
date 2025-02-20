@@ -3,6 +3,28 @@
 
 AST_NonterminalNode::AST_NonterminalNode(const std::string &value) : value(value), children() {}
 
+AST_NonterminalNode::AST_NonterminalNode(const AST_NonterminalNode &other) : value(other.value), children()
+{
+    for (auto child : other.children)
+    {
+        this->children.push_back(child->clone());
+    }
+}
+
+AST_NonterminalNode &AST_NonterminalNode::operator=(const AST_NonterminalNode &other)
+{
+    if (this != &other)
+    {
+        this->value = other.value;
+        this->clear_children();
+        for (auto child : other.children)
+        {
+            this->children.push_back(child->clone());
+        }
+    }
+    return *this;
+}
+
 bool AST_NonterminalNode::is_terminal_node() const
 {
     return false;
@@ -74,4 +96,9 @@ AST_NonterminalNode::~AST_NonterminalNode()
     {
         delete child;
     }
+}
+
+AST_Node *AST_NonterminalNode::clone() const
+{
+    return new AST_NonterminalNode(*this);
 }

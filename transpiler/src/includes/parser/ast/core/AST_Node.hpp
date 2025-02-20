@@ -15,5 +15,7 @@ public:
 
     virtual void printDot(std::ofstream &file, int &node_id) const = 0;
 
+    virtual AST_Node *clone() const = 0;
+
     virtual ~AST_Node() = default;
 };
