@@ -13,7 +13,7 @@ class AST
 
 public:
     // root MUST be a nonterminal node
-    explicit AST(AST_NonterminalNode *root);
+    AST(AST_NonterminalNode *root, bool take_ownership = true);
 
     explicit AST(const std::string &root_value);
 

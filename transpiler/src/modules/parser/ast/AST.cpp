@@ -2,7 +2,13 @@
 #include "utils/VectorUtils.hpp"
 #include <fstream>
 
-AST::AST(AST_NonterminalNode *root) : root(root) {}
+AST::AST(AST_NonterminalNode *root, bool take_ownership) : root(root)
+{
+    if (!take_ownership)
+    {
+        this->root = new AST_NonterminalNode(*root);
+    }
+}
 
 AST::AST() : root(nullptr) {}
 
@@ -123,7 +129,7 @@ AST &AST::operator=(const AST &other)
 
         if (other.root != nullptr)
         {
-            this->root = new AST_NonterminalNode(*static_cast<AST_NonterminalNode *>(other.root));
+            this->root = new AST_NonterminalNode(*other.root);
         }
         else
         {
