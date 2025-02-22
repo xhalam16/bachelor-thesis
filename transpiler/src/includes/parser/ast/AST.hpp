@@ -26,7 +26,7 @@ public:
     // move constructor
     AST(AST &&other);
 
-    AST_Node *get_root() const;
+    const AST_NonterminalNode *get_root() const;
 
     ~AST();
 

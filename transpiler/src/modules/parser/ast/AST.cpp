@@ -37,7 +37,7 @@ AST::AST(AST &&other)
     other.root = nullptr;
 }
 
-AST_Node *AST::get_root() const
+const AST_NonterminalNode *AST::get_root() const
 {
     return root;
 }
