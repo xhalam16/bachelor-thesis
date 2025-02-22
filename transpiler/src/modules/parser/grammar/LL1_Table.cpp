@@ -24,7 +24,7 @@ LL1_Table::LL1_Table(const ParsingTable &table_form)
 // Note: Throws an exception (std::out_of_range) if there is no rule for the given non-terminal and terminal
 const Rule &LL1_Table::get_rule(const std::string &non_terminal, const std::string &terminal) const
 {
-    return this->table.at(non_terminal).at(terminal);
+    return this->get_cell(non_terminal, terminal);
 }
 
 void LL1_Table::print() const

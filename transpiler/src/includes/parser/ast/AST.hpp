@@ -13,7 +13,7 @@ class AST
 
 public:
     // root MUST be a nonterminal node
-    explicit AST(AST_NonterminalNode *root);
+    AST(AST_NonterminalNode *root, bool take_ownership = true);
 
     explicit AST(const std::string &root_value);
 
@@ -26,7 +26,7 @@ public:
     // move constructor
     AST(AST &&other);
 
-    AST_Node *get_root() const;
+    const AST_NonterminalNode *get_root() const;
 
     ~AST();
 

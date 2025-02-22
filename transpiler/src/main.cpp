@@ -36,16 +36,6 @@ void action(const Language src_lang, const std::string &fpath)
     Scanner<T> scanner;
     scanner.set_strategy(lex_strategy);
 
-    // Token<T> t;
-    // do
-    // {
-    //     t = scanner.next_token();
-    //     std::cout << t << std::endl;
-    //     // std::cout << t.get_value() << std::endl;
-    // } while (t != T::T_EOF);
-
-    // todo: place this into parsing strategy
-
     const std::string S = "Program";
     Parser<T> parser(scanner, parsing_strategy);
     bool result = parser.parse(processed_content);

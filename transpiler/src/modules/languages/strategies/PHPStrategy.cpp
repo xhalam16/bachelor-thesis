@@ -272,7 +272,6 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
         {PHPTokenType::T_MINUS_ASSIGN, REGEX(R"(-=)")},
         {PHPTokenType::T_STAR_ASSIGN, REGEX(R"(\*=)")},
         {PHPTokenType::T_SLASH_ASSIGN, REGEX(R"(/=)")},
-        {PHPTokenType::T_PERCENT_ASSIGN, REGEX(R"(\%=)")},
         {PHPTokenType::T_PLUS, REGEX(R"(\+)")},
         {PHPTokenType::T_MINUS, REGEX(R"(-)")},
         {PHPTokenType::T_STAR, REGEX(R"(\*)")},

@@ -16,6 +16,8 @@ protected:
     Table() = default;
 
 public:
+    V &get_cell(const Krow &row, const Kcol &col);
+
     const V &get_cell(const Krow &row, const Kcol &col) const;
 
     void set_cell(const Krow &row, const Kcol &col, const V &value);

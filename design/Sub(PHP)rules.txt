@@ -67,7 +67,9 @@
 <Arguments> ::=  <Expression> <ArgumentsRest> | E
 <ArgumentsRest> ::= "," <Expression> <ArgumentsRest> | E
 
-<FunctionDef> ::= "function" <Identifier>"("<Parameters>")" <BracedBody>
+
+<FunctionBody> ::= <BracedBody>
+<FunctionDef> ::= "function" <Identifier>"("<Parameters>")" <FunctionBody>
 <ExpressionStmt> ::= <Expression>
 <ReturnStatement> ::= "return" <ExpressionStmt>
 
@@ -143,7 +145,8 @@
 
 <ThrowStatement> ::= "throw" <Expression>
 
-<ClassDef> ::= "class" <ClassName> <Inheritance> "{" <ClassBody> "}"
+<ClassB> ::= "{" <ClassBody> "}"
+<ClassDef> ::= "class" <ClassName> <Inheritance> <ClassB>
 
 <Inheritance> ::= "extends" <ClassName> | E
 

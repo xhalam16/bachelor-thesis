@@ -8,6 +8,12 @@ Table<Krow, V, Kcol>::Table(const Table_t &t) : table(t)
 }
 
 template <typename Krow, typename V, typename Kcol>
+V &Table<Krow, V, Kcol>::get_cell(const Krow &row, const Kcol &col)
+{
+    return this->table.at(row).at(col);
+}
+
+template <typename Krow, typename V, typename Kcol>
 const V &Table<Krow, V, Kcol>::get_cell(const Krow &row, const Kcol &col) const
 {
     return this->table.at(row).at(col);

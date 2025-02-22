@@ -57,8 +57,7 @@ bool Parser<TokenType>::is_expression(const std::string &input, std::vector<Rule
     this->scanner.restore(save);
     this->current_token = token_save;
 
-    if (!result)
-        return false;
+    return result;
 
     // build tree
     // for (const Rule &r : derivation_sequence)
@@ -88,12 +87,108 @@ bool Parser<TokenType>::is_expression(const std::string &input, std::vector<Rule
     //     return true;
     // }
 
-    return true;
+    // return true;
+}
+
+static inline void handle_block_end(bool &in_function, bool &in_class)
+{
+    if (in_function)
+    {
+        in_function = false;
+    }
+    else if (in_class)
+    {
+        in_class = false;
+    }
+}
+
+template <typename TokenType>
+static inline void collect_lefmost_variables(AST_Node *node)
+{
+    if (node->is_terminal_node())
+    {
+        return;
+    }
+
+    AST_NonterminalNode *n = static_cast<AST_NonterminalNode *>(node);
+
+    if (!n->is("VARIABLE"))
+    {
+        // Recursively go left until we find a variable
+        collect_lefmost_variables<TokenType>(n->get_leftmost_child());
+    }
+    else
+    {
+        AST_NonterminalNode *ID = static_cast<AST_NonterminalNode *>(n->get_child(1));
+        const AST_TerminalNode<TokenType> *VAR = ID->get_terminal_nodes<TokenType>()[0];
+
+        std::cout << "Adding variable to symbol table: " << VAR->get_value().get_value() << std::endl;
+    }
+}
+
+template <typename TokenType>
+void Parser<TokenType>::fill_symtables(const AST &expression_ast, bool &in_function, bool &in_class)
+{
+    // only fill symbol table IF:
+    // 1. The expression is a variable
+    // AND it is on the left side of an assignment operator
+    // Ensure the root is an assignment
+    const AST_NonterminalNode *root = expression_ast.get_root();
+    if (root->is_binary_expression() && static_cast<AST_TerminalNode<TokenType> *>(root->get_child(1))->is_assignment_operator())
+    {
+        collect_lefmost_variables<TokenType>(root->get_leftmost_child());
+
+        // 🔥 Check right side: if it's another assignment, recurse on it
+        AST_NonterminalNode *rightmost = static_cast<AST_NonterminalNode *>(root->get_rightmost_child());
+        if (rightmost->is_binary_expression() && static_cast<AST_TerminalNode<TokenType> *>(rightmost->get_child(1))->is_assignment_operator())
+        {
+            fill_symtables(AST(rightmost, false), in_function, in_class);
+        }
+    }
+}
+
+template <typename TokenType>
+void Parser<TokenType>::fill_symtables(const std::string &N, bool &in_function, bool &in_class)
+{
+    static bool first_id_classname = false;
+    static bool dont_fill = false;
+    if (N == "CLASSDEF")
+    {
+        first_id_classname = true;
+    }
+
+    if (N == "EXPRESSION")
+    {
+        // do not fill expressions because they require special handling
+        dont_fill = true;
+    }
+
+    if (N == "FUNCTIONBODY")
+    {
+        in_function = true;
+    }
+
+    if (N == "CLASSB")
+    {
+        std::cout << "in class" << std::endl;
+        in_class = true;
+    }
+
+    if (N == "IDENTIFIER" && !dont_fill)
+    {
+        // place into symbol table
+        std::cout << "placing symbol " << this->current_token.get_value() << " into symbol table, in_class?" << in_class << "in_function?" << in_function << "class name?" << first_id_classname << std::endl;
+        first_id_classname = false;
+        dont_fill = false;
+    }
 }
 
 template <typename TokenType>
 bool Parser<TokenType>::predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence, bool parse_expressions)
 {
+    static bool in_function = false;
+    static bool in_class = false;
+
     this->scanner.reset_content();
     // Precedence analysis with stack and LL(1) parsing table
     this->scanner.set_content(input);
@@ -159,9 +254,20 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             std::cout << "Expression parsed" << std::endl;
 
             const AST &expr_ast = this->e_parser->get_expression_ast();
+            // TODO: fill symbol tables
+            this->fill_symtables(expr_ast, in_function, in_class);
+
             this->ast.merge(expr_ast);
             continue;
         }
+
+        if (top == "}")
+        {
+            // Careful: This is only for PHP's grammar!
+            handle_block_end(in_function, in_class);
+        }
+
+        this->fill_symtables(top, in_function, in_class);
 
         if (top == end_marker)
         {
@@ -189,17 +295,24 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             std::string N = top;
             try
             {
-                const Rule &r = table.get_rule(N, this->determine_LL1_key(this->current_token));
+                const std::string &k = this->determine_LL1_key(this->current_token);
+                Rule r_copy = table.get_rule(N, k);
+                // Rule r_copy = r;
+                r_copy.clear_terminal_substitutions();
+                if (k != this->current_token.get_value() && k != Grammar::EOF_TERMINAL)
+                    r_copy.add_terminal_substitution(k, this->current_token.get_value());
+
                 // std::cout << "applied rule: " << r.to_string() << std::endl;
                 if (derivation_sequence != nullptr)
                 {
-                    derivation_sequence->push_back(r);
+                    derivation_sequence->push_back(r_copy);
                 }
+
                 if (build_tree)
                 {
-
-                    this->expand_ast(r);
-                    std::cout << "expanded ast with rule " << r.to_string() << std::endl;
+                    this->expand_ast(r_copy);
+                    // TODO: Call semantic actions here
+                    std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
                 }
 
 #ifdef PARSER_DEBUG
@@ -207,7 +320,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
 #endif
                 stack.pop();
 
-                const std::vector<std::string> &right_side = r.get_rhs();
+                const std::vector<std::string> &right_side = r_copy.get_rhs();
                 std::vector<std::string> right_side_reversed = VectorUtils::reverse_copy(right_side);
                 for (const std::string &symbol : right_side_reversed)
                 {
@@ -286,20 +399,22 @@ void Parser<TokenType>::expand_ast(const Rule &rule, Grammar::DerivationType der
 
     for (const std::string &symbol : rhs)
     {
+        const std::string &s = rule.get_terminal_substitution(symbol);
+
         AST_Node *child = nullptr;
         if (this->grammar.is_terminal(symbol))
         {
-            Token<TokenType> t = this->scanner.tokenize(symbol);
+            Token<TokenType> t = this->scanner.tokenize(s);
 
             child = new AST_TerminalNode<TokenType>(t);
         }
         else if (this->grammar.is_non_terminal(symbol))
         {
-            child = new AST_NonterminalNode(symbol);
+            child = new AST_NonterminalNode(s);
         }
         else
         {
-            throw std::runtime_error("AST: Invalid symbol" + symbol + " in rule " + rule.to_string());
+            throw std::runtime_error("AST: Invalid symbol " + symbol + " in rule " + rule.to_string());
         }
 
         expand->add_child(child);

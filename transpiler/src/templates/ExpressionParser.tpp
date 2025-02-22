@@ -368,6 +368,26 @@ const GrammarString ExpressionParser<TokenType>::stack_str_to_rhs(std::vector<St
 }
 
 template <typename TokenType>
+void ExpressionParser<TokenType>::apply_terminal_substitutions(std::vector<Rule> *derivation_sequence, const Token<TokenType> &curr_token)
+{
+    if (derivation_sequence == nullptr)
+    {
+        return;
+    }
+
+    const std::string &k = this->parent_parser.determine_LL1_key(curr_token);
+
+    for (Rule &r : *derivation_sequence)
+    {
+        std::cout << "Applying terminal substitution for rule " << r.to_string() << std::endl;
+        if (k != curr_token.get_value() && k != Grammar::EOF_TERMINAL)
+        {
+            r.add_terminal_substitution(k, curr_token.get_value());
+        }
+    }
+}
+
+template <typename TokenType>
 bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
 {
     std::cout << "Parsing expression" << std::endl;
@@ -416,6 +436,11 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             {
                 std::cerr << "Expression parser: Unknown input " << unknown_input << std::endl;
                 return false;
+            }
+
+            for (const Rule &r : seq)
+            {
+                std::cout << "Rule is " << r.to_string() << std::endl;
             }
 
             VectorUtils::merge<Rule>(this->leftmost_derivation_sequence, seq);
@@ -513,6 +538,8 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 }
 
                 Rule topmost = this->topmost_rule(str, right_derivation_sequence);
+                this->apply_terminal_substitutions(right_derivation_sequence, nearest_top);
+
                 std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
 
                 // +1 because we want to remove the shifter as well
