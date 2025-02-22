@@ -41,7 +41,7 @@ struct SymtableElement
 
     std::vector<DataType> possible_data_types;
 
-    std::optional<std::string> value;
+    std::optional<std::string> value; // Possibly useless
 
     std::optional<AccessSpecifier> access_specifier; // only relevant for class members
 

@@ -9,6 +9,8 @@ class SymbolTable
 
     bool entry_exists(const std::string &name) const;
 
+    bool add_symbol(const std::string &name, const SymtableElement &symbol);
+
 public:
     SymbolTable() = default;
 
@@ -18,5 +20,5 @@ public:
 
     SymtableElement &get_symbol(const std::string &name);
 
-    bool add_symbol(const std::string &name, const SymtableElement &symbol);
+    bool add_variable(const std::string &name, const DataType &type);
 };

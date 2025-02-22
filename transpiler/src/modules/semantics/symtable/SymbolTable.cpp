@@ -31,3 +31,11 @@ bool SymbolTable::add_symbol(const std::string &name, const SymtableElement &sym
 
     return true;
 }
+
+bool SymbolTable::add_variable(const std::string &name, const DataType &type)
+{
+    SymbolType symbolType(SymbolType::SymbolTypeEnum::VARIABLE);
+    SymtableElement elem(symbolType, type);
+
+    return this->add_symbol(name, elem);
+}
