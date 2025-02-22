@@ -30,6 +30,10 @@ class Parser
 
     bool predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence = nullptr, bool parse_expressions = true);
 
+    void fill_symtables(const AST &expression_ast, bool &in_function, bool &in_class);
+
+    void fill_symtables(const std::string &N, bool &in_function, bool &in_class);
+
 public:
     Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat);
 
