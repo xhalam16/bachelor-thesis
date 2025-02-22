@@ -68,12 +68,11 @@ enum class PHPTokenType
     T_NOT, // !
 
     // assignment
-    T_ASSIGN,         // =
-    T_PLUS_ASSIGN,    // +=
-    T_MINUS_ASSIGN,   // -=
-    T_STAR_ASSIGN,    // *=
-    T_SLASH_ASSIGN,   // /=
-    T_PERCENT_ASSIGN, // %=
+    T_ASSIGN,       // =
+    T_PLUS_ASSIGN,  // +=
+    T_MINUS_ASSIGN, // -=
+    T_STAR_ASSIGN,  // *=
+    T_SLASH_ASSIGN, // /=
 
     // Other operators
     T_SPREAD, // ...
@@ -232,8 +231,6 @@ inline std::string token_type_to_string(PHPTokenType type)
         return "T_STAR_ASSIGN";
     case PHPTokenType::T_SLASH_ASSIGN:
         return "T_SLASH_ASSIGN";
-    case PHPTokenType::T_PERCENT_ASSIGN:
-        return "T_PERCENT_ASSIGN";
     case PHPTokenType::T_SPREAD:
         return "T_SPREAD";
     case PHPTokenType::T_COMMENT:
