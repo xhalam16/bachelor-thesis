@@ -38,6 +38,10 @@ public:
 
     AST_Node *get_child(unsigned index) const;
 
+    AST_Node *get_leftmost_child() const;
+
+    AST_Node *get_rightmost_child() const;
+
     const std::vector<AST_Node *> &get_children() const;
 
     size_t get_children_count() const;
@@ -47,7 +51,14 @@ public:
     void clear_children(bool free = true);
 
     template <typename TokenType>
-    std::vector<AST_TerminalNode<TokenType> *> get_terminal_nodes();
+    const std::vector<const AST_TerminalNode<TokenType> *> get_terminal_nodes() const;
+
+    template <typename TokenType>
+    const std::vector<TokenType> get_terminal_nodes_types(bool include_eps = false) const;
+
+    bool is_binary_expression() const;
+
+    bool is(const std::string &value) const;
 
     virtual ~AST_NonterminalNode() override;
 };

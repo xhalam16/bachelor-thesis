@@ -37,3 +37,17 @@ AST_Node *AST_TerminalNode<TokenType>::clone() const
 {
     return new AST_TerminalNode<TokenType>(this->value);
 }
+
+template <typename TokenType>
+const Token<TokenType> &AST_TerminalNode<TokenType>::get_value() const
+{
+    return value;
+}
+
+template <typename TokenType>
+bool AST_TerminalNode<TokenType>::is_assignment_operator() const
+{
+    return this->value.is_any(TokenType::T_ASSIGN, TokenType::T_PLUS_ASSIGN,
+                              TokenType::T_MINUS_ASSIGN, TokenType::T_STAR_ASSIGN,
+                              TokenType::T_SLASH_ASSIGN);
+}

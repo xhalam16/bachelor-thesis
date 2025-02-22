@@ -18,7 +18,11 @@ public:
 
     virtual AST_Node *clone() const override final;
 
+    const Token<TokenType> &get_value() const;
+
     bool is_epsilon_node() const;
+
+    bool is_assignment_operator() const;
 
     virtual ~AST_TerminalNode() override = default;
 };

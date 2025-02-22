@@ -1,9 +1,9 @@
 #include "parser/ast/core/AST_NonterminalNode.hpp"
 
 template <typename TokenType>
-std::vector<AST_TerminalNode<TokenType> *> AST_NonterminalNode::get_terminal_nodes()
+const std::vector<const AST_TerminalNode<TokenType> *> AST_NonterminalNode::get_terminal_nodes() const
 {
-    std::vector<AST_TerminalNode<TokenType> *> terminal_nodes;
+    std::vector<const AST_TerminalNode<TokenType> *> terminal_nodes;
     for (auto child : this->children)
     {
         if (!child->is_terminal_node())
@@ -18,4 +18,23 @@ std::vector<AST_TerminalNode<TokenType> *> AST_NonterminalNode::get_terminal_nod
         }
     }
     return terminal_nodes;
+}
+
+template <typename TokenType>
+const std::vector<TokenType> AST_NonterminalNode::get_terminal_nodes_types(bool include_eps) const
+{
+    const std::vector<const AST_TerminalNode<TokenType> *> terminal_nodes = this->get_terminal_nodes<TokenType>();
+
+    std::vector<TokenType> terminal_nodes_types;
+    for (const AST_TerminalNode<TokenType> *terminal_node : terminal_nodes)
+    {
+        TokenType type = terminal_node->get_value().get_type();
+        if (terminal_node->is_epsilon_node() && !include_eps)
+        {
+            continue;
+        }
+        terminal_nodes_types.push_back(type);
+    }
+
+    return terminal_nodes_types;
 }
