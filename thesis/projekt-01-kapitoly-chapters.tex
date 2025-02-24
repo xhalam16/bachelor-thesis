@@ -189,7 +189,7 @@ Pojďme si podrobněji popsat, co znamená, když automat \ii{přijmá} řetěze
 Jazyk, který automat přijímá je tedy \ii{množina všech řetězců}, které automat přijímá a tuto množinu značíme $L(M)$, kde $M$ je automat.
 
 \newpage
-\section*{Vztah s regulárními výrazy}
+\subsection{Vztah s regulárními výrazy}
 \par Konečné automaty a regulární výrazy jsou dva základní modely pro popis \ii{regulárních jazyků}. 
 Regulární jazyk je takový \ii{jazyk}, který lze popsat regulárním výrazem.
 \par Oba modely popisují stejnou třídu jazyků, avšak každý z nich to dělá jiným způsobem.
@@ -286,6 +286,462 @@ Využijeme i znalosti konečných automatů, které nám pomohou při implementa
 
 \chapter{Úvod do překladačů}
 \label{chap:compilers}
+\par Na základě znalostí z předchozí kapitoly si nyní představíme základní principy překladačů. 
+V první řadě si objasníme pojmy \ii{překladač} a \ii{transpilátor} a jak spolu souvisí.
+Dále si vysvětlíme jednotlivé \ii{fáze} překladu, kterými překladač při své práci prochází. U jednotlivých fázích se 
+zaměříme na vstupy, výstupy a případné teoretické podklady, z kterých vychází algoritmy, které se v těchto fázích využívají.
+
+
+\section{Překladač vs. transpilátor}
+\par Překladač (v anglické literatuře \ii{compiler}) je \ii{program}, který \ii{převádí zdrojový kód} napsaný v jednom programovacím jazyce do cílového kódu v jiném programovacím jazyce.
+Požadavek na překlad je zachování \ii{funkční ekvivalence} mezi zdrojovým a cílovým kódem, což znamená, že program po přeložení bude vykonávat stejnou funkcionalitu jako před překladem.
+\par Na druhé straně \ii{transpilátor} (neboli \ii{source-to-source compiler}) je speciální typ překladače, který provádí 
+překlad mezi \ii{dvěma programovacími jazyky} s \ii{vyšší úrovní abstrakce}, což znamená, že transpilátor kromě funkční ekvivalence řeší i 
+problém \ii{strukturální ekvivalence}\footnote{
+    Pojmem \ii{strukturální ekvivalence} rozumíme zachování jednotlivých konstrukcí a obecné struktury programu. Příkladem mohou být syntaktické konstrukce nebo komentáře v kódu.
+} mezi zdrojovým a cílovým kódem. 
+
+\par Transpilátory se v praxi využívají pro převod mezi programovacími jazyky za účelem \ii{optimalizace}, \ii{refaktorizace} nebo \ii{modernizace} kódu, zatímco
+klasické překladače převádějí zdrojový kód do \ii{nízkoúrovňové reprezentace}, jako je například \ii{strojový kód}, \ii{jazyk symbolických instrukcí} nebo \ii{bytecode}, typicky za účelem \ii{interpretace} nebo \ii{spuštění} programu.
+
+\newpage
+\par\noindent Následující obrázek ilustruje rozdíl mezi překladačem a transpilátorem:
+% TODO: Obrázek překladač vs. transpilátor
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.6\textwidth,height=0.45\textheight]{obrazky-figures/compiler_vs_transpiler.pdf}
+    \caption{Překladač versus transpilátor}
+    \label{fig:compiler_vs_transpiler}
+\end{figure}
+
+
+\par Příkladem transpilátoru je například \ii{Babel}\footnote{
+    Více o transpilátoru Babel na \href{https://babeljs.io/}{https://babeljs.io/}
+}, který převádí moderní JavaScript (ES6 a vyšší) do zpětně kompatibilní verze JavaScriptu (ES5).
+Co se týče překladačů, můžeme zmínit například \ii{GCC}\footnote{
+    Pro informací o překladači GCC (GNU Compiler Collection) navštivte \href{https://gcc.gnu.org/}{https://gcc.gnu.org/}
+}, který překládá zdrojový kód napsaný v jazyce C do strojového kódu pro danou platformu.
+
+
+\newpage
+\section{Fáze překladu}
+\par Překlad zdrojového kódu je složitý proces, který se skládá z několika na sebe navazujících \ii{fází}, přičemž každá fáze má předem definovaný svůj vstup, specifický úkol a výstup.
+Algoritmy používané v jednotlivých fázích vychází z teoretických základů, které jsme si představili v kapitole \ref{chap:formal_lang}.
+
+\par V následujících sekcích si tyto fáze představíme a podrobněji se zaměříme na jejich účel a význam.
+
+\subsection{Preprocessing}
+\par Tato fáze (popularizována zejména jazykem C) je \ii{čistě volitelná} a její úkol silně závisí na konkrétním zdrojovém programovacím jazyce.
+Jejím hlavním účelem je \ii{příprava} zdrojového kódu pro další fáze překladu, kde \ii{preprocesor} provádí transformaci kódu na základě speciálních \ii{preprocesorových direktiv}.
+Typické operace, které se v této fázi mohou provádět, jsou:
+\begin{itemize}
+    \item \ii{Vkládání kódu}\,---\,např. vložení obsahu jiných souborů
+    \item \ii{Rozvinutí makrodefinic}\,---\,nahrazení maker za jejich obsah
+    \item \ii{Podmíněný překlad}\,---\,vynechání částí kódu na základě vyhodnotitelné podmínky
+    \item \ii{Odstranění} komentářů
+    \item \ii{Odstranění} bílých znaků
+\end{itemize}
+
+\par\noindent Více o preprocesoru jazyka C se můžete dočíst \href{https://en.cppreference.com/w/c/preprocessor}{zde}. % TODO: citace?
+
+
+\subsection{Lexikální analýza}
+\par Počáteční fází překladu je \ii{lexikální analýza}. Vstupem této fáze je \ii{zdrojový kód} (případně transformovaný preprocesorem) a výstupem je \ii{posloupnost} tzv. \ii{tokenů}.
+\par Token je \ii{základní jednotka} zdrojového kódu reprezentující \ii{lexikální jednotku} (tzv. \ii{lexém}) jazyka. Příklady tokenů mohou být klíčová slova, identifikátory, operátory, literály a další.
+Lexémy jazyka jsou definovány pomocí \ii{regulárních výrazů} (viz. sekce \ref{sec:regular_expressions}) jazyka.
+Nástroj provádějící lexikální analýzu se nazývá \ii{lexikální analyzátor} nebo \ii{scanner}.
+
+\newpage
+\par Implementace \ii{lexikálního analyzátoru} je založena na principu chování \ii{deterministického konečného automatu} (DKA).
+Požadavek na \ii{determinismus} vyplývá z toho, že lexikální analyzátor musí být schopen \ii{jednoznačně} určit, o jaký token se jedná na základě načteného lexému.
+
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{obrazky-figures/dfa_php_var.pdf}
+    \caption{DKA pro rozpoznání proměnné v jazyce PHP}
+    \label{fig:dfa_php_var}
+
+\end{figure}
+
+
+
+\par Koncové stavy automatu odpovídají jednotlivým tokenům a přechody mezi stavy odpovídají přijetí dalšího symbolu ze zdrojového kódu.
+Analyzátor dále typicky \ii{přeskakuje} bílé znaky a komentáře, za předpokladu, že nebyly odstraněny v předchozí fázi nebo nejsou součástí lexikální jednotky.
+Skončí-li konečný automat ve stavu, který \ii{není} koncový, jedná se o neznámý lexém, což vede na chybu.
+
+
+\subsection{Syntaktická analýza}
+
+\par Po lexikální analýze následuje \ii{syntaktická analýza}, která má za úkol \ii{kontrolovat syntaktickou správnost} zdrojového kódu.
+Vstupem této fáze je posloupnost tokenů získaná z lexikální analýzy.
+\par Syntaktický analyzátor (neboli \ii{parser}) provádí \ii{syntaktickou analýzu} na základě \ii{syntaktických pravidel}, která jsou definována v rámci \ii{bezkontextové gramatiky} (viz. sekce \ref{sec:grammars}) pro daný jazyk.
+Výběr pravidla pro derivaci závisí na aktuálním stavu analyzátoru a na následujícím tokenu v posloupnosti. 
+\par Postupnou aplikací pravidel parser simuluje konstrukci \ii{derivačního stromu} s kořenem v \ii{počátečním neterminálu gramatiky}, který reprezentuje strukturu zdrojového kódu.
+Zdrojový kód je syntakticky správný, právě tehdy když analyzátor dokáže úspěšně nasimulovat konstrukci derivačního stromu pro danou posloupnost tokenů.
+Tato simulace je poté výstupem syntaktické analýzy. 
+\par Simulace derivačního stromu může probíhat dvěma způsoby\,---\,\ii{shora dolů} nebo \ii{zdola nahoru}.
+Tyto techniky syntaktické analýzy si podrobně vysvětlíme v následující kapitole.
+
+
+
+\subsection{Sémantická analýza}
+\par Následující fází překladu je \ii{sémantická analýza}. Tato fáze má na starost kontrolu \ii{sémantické správnosti} zdrojového kódu. 
+Výstupem této fáze je \ii{abstraktní syntaktický strom} (AST), který reprezentuje strukturu zdrojového kódu bez zbytečných detailů.
+Jedná se o obecný $n$-ární strom, kde každý uzel reprezentuje syntaktickou konstrukci jazyka a jeho potomci jsou podstromy reprezentující jednotlivé části konstrukce.
+
+\newpage
+\par Sémantická analýza provádí sémantické kontroly specifické pro daný jazyk. Mezi tyto kontroly patří například:
+\begin{itemize}
+    \item \ii{Typová kontrola}\,---\,kontrola kompatibility datových typů, vychází z typového systému jazyka
+    \item \ii{Kontrola deklarací}\,---\,kontrola, zda byly proměnné deklarovány před použitím
+    \item \ii{Kontrola rozsahu platnosti}\,---\,kontrola, zda je proměnná použita v platném rozsahu
+    \item \ii{Kontrola přístupu}\,---\,kontrola, zda je přístup k proměnné nebo funkci povolen (např. princip zapouzdření)
+\end{itemize}
+
+\par\noindent Kontrolu použití symbolů provádí sémantický analyzátor vůči \ii{tabulce symbolů}, což je datová struktura, která uchovává informace o všech deklarovaných symbolech v programu.
+Uchovávané informace o symbolech mohou být například typ symbolu (například proměnná, funkce), jeho datový typ a další informace relevantní pro sémantickou analýzu.
+\par Sémantický analyzátor typicky uchovává tabulky symbolů v \ii{zásobníkové struktuře}, kde každý blok kódu má svou vlastní tabulku symbolů, kterou v tomto kontextu nazýváme \ii{lokální tabulkou symbolů}.
+Zároveň uchovává právě jednu \ii{globální tabulku symbolů}, obsahující informace o symbolech deklarovaných na globální úrovni.
+Tímto přístupem řeší sémantický analyzátor problém \ii{viditelnosti} symbolů v rámci programu.
+
+
+
+\subsection{Generátor vnitřního kódu}
+\par Po úspěšné konstrukci abstraktního syntaktického stromu sémantickou analýzou následuje fáze \ii{generování vnitřního kódu}.
+Generátor na základě poskytnutého AST generuje \ii{vnitřní kód} (v anglické literatuře \ii{intermediate representation} (IR)), což je
+abstraktní reprezentace zdrojového kódu, která je \ii{nezávislá} na cílové platformě.
+\par Tato fáze překladu se ovšem v některých implementacích překladačů vynechává, typicky kvůli absenci potřeby \ii{optimalizace} a jako 
+vnitřní reprezentace se v tomto případě používá přímo AST.
+
+\par Hlavní využívanou interní reprezentací je \ii{tříadresní kód} (TAC), který je \ii{jednoduchý} a \ii{snadno zpracovatelný} pro další fáze překladu.
+Instrukce v \ii{tříadresném kódu} mají tvar:
+\begin{equation*}
+    (\texttt{op},\ \texttt{arg1},\ \texttt{arg2},\ \texttt{result})
+\end{equation*}
+kde \texttt{op} je operátor, \texttt{arg1} a \texttt{arg2} jsou operandy a \texttt{result} je výsledek operace.
+
+
+\subsection{Optimalizace}
+\par Následující fází překladu je \ii{optimalizace} vnitřního kódu. Cílem této fáze je vytvoření \ii{efektivnějšího} kódu z hlediska \ii{rychlosti} a \ii{paměťové náročnosti}.
+Ovšem stejně jako u předchozí fáze, optimalizace je volitelná a některé implementace překladačů ji vynechávají.
+\par Hlavním stavebním kamenem při optimalizaci kódu je tzv. \ii{základní blok}, což je \ii{nejdelší posloupnost} instrukcí,
+které jsou vykonány \ii{všechny} právě v tomto pořadí. To znamená, že žádná instrukce v této posloupnosti nemůže být přeskočena nebo opakována důsledkem \ii{skokového příkazu}.
+Z toho vyplývá, že \ii{skokový příkaz} se v rámci základního bloku může vyskytovat pouze na jeho \ii{úplném konci}, a zároveň 
+\ii{návěští} (místo v kódu, na které se skáče) může být umístěno pouze na \ii{začátek} základního bloku.
+
+\par Z těchto faktů jsme schopni jednoduše identifikovat základní bloky vnitřního kódu. Příkazům, které určují základní bloky 
+se říká \ii{vedoucí} (angl. \ii{leader}) příkazy. Každý základní blok má \ii{právě jeden} vedoucí příkaz.
+Obecně platí, že vedoucí příkaz je jedno z následujících:
+\begin{itemize}
+    \item První příkaz bloku
+    \item Návěští
+    \item Příkaz, který následuje bezprostředně za skokovým příkazem
+\end{itemize}
+
+\par Mezi základními bloky pak existují přechody (způsobené buď přirozeným pokračováním programu nebo skokovými příkazy), pomocí kterých jsme schopni 
+vytvářet tzv. \ii{graf toku řízení} (CFG), což je orientovaný graf, jehož uzly reprezentují základní bloky a hrany reprezentují přechody mezi bloky.
+\par Graf toku řízení dokáže jednoduše detekovat tzv. \ii{mrtvý kód}, což je kód, který buď není \ii{nikdy} vykonán, nebo nedělá \ii{žádný} významný výpočet (např. prázdný blok, identitní přiřazení atd.).
+Takový kód lze bezpečně odstranit.
+ Mezi další typické optimalizační techniky patří:
+\begin{itemize}
+    \item \ii{Zabalení a šíření konstant}\,---\,vyhodnocení konstantních výrazů a jejich propagace
+    \item \ii{Výrazové invarianty ve smyčkách}\,---\,přesunutí výrazů, které jsou konstantní v rámci smyčky, mimo ni
+    \item \ii{Rozbalení cyklu}\,---\,nahrazení cyklu pevným počtem opakování jeho těla
+\end{itemize}
+
+
+\subsection{Generování cílového kódu}
+\par Poslední fází překladu je \ii{generování cílového kódu}. V této fázi se (případně optimalizovaný) vnitřní kód převádí do \ii{cílového kódu}, který je \ii{závislý} na cílové platformě.
+Cílový kód může být generován za účelem \ii{interpretace} nebo \ii{spuštění} programu, v takovém případě má obvykle formu \ii{strojového kódu} nebo \ii{bytecode}, nebo 
+za účelem překladu do \ii{jiného vyššího programovacího jazyka}, což je případ \ii{transpilátorů}. 
+
+\par Generátor provádí transformaci na cílový kód na základě definovaného \ii{mapování} mezi instrukcemi vnitřního kódu a instrukcemi cílového kódu.
+
+
+\newpage
+\subsection{Shrnutí}
+\par V předchozích sekcích jsme si představili standardní fáze překladu, kterými překladač prochází při překladu zdrojového kódu.
+Každá fáze má svůj specifický úkol a výstup, který slouží jako vstup pro následující fázi.
+Na následujícím diagramu můžeme vidět jednotlivé fáze překladu a jejich vzájemné vztahy.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.8\textwidth,height=0.5\textheight]{obrazky-figures/compiler_general.pdf}
+    \caption{Fáze překladu}
+    \label{fig:compiler_phases}
+\end{figure}
+
+
+
+
+\newpage
+\section{Syntaxí řízený překlad}
+\par Tato metoda překladu staví na obecných fázích překladu, které jsme si představili v předchozích sekcích, ale 
+podrobněji specifikuje komunikaci mezi syntaktickou a sémantickou analýzou.
+
+\par Princip syntaxí řízeného překladu spočívá v mapování \ii{sémantických akcí} na \ii{syntaktické pravidla} gramatiky.
+Tyto akce mohou provádět známe sémantické kontroly a generovat abstraktní syntaktický strom.
+Syntaktický analyzátor \ii{řídí} provádění sémantických akcí na základě \ii{aplikovaného pravidla} při simulaci derivačního stromu.
+Výstupem syntaktické analýzy použitím této metody je \ii{abstraktní syntaktický strom}, který byl vytvořen sémantickými akcemi.
+
+\par\noindent Následující obrázek ilustruje komunikaci mezi syntaktickou a sémantickou analýzou pomocí syntaxí řízeného překladu.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[height=0.35\textheight]{obrazky-figures/syntax_driven_translation.pdf}
+    \caption{Syntaxí řízený překlad}
+    \label{fig:syntax_driven_translation}
+\end{figure}
+
+
+
+
+
+
+
+\chapter{Techniky syntaktické analýzy}
+\label{chap:parsing_techniques}
+\par V předešlé kapitole jsme si představili základní princip syntaktické analýzy a její důležitost v rámci překladu.
+V této kapitole se na syntaktickou analýzu podíváme podrobněji a seznámíme se s metodami, které se využívají v praxi.
+
+\par Hlavním kritériem rozdělení metod syntaktické analýzy je způsob, jakým simulujeme konstrukci derivační stromu.
+Existují dvě základní techniky\,---\,\ii{shora dolů} a \ii{zdola nahoru}. Každá z těchto technik má své výhody a limitace, které si nyní představíme.
+
+\section{Syntaktická analýza shora dolů}
+\par Metoda \ii{shora dolů} (v anglické literatuře \ii{top-down parsing}) je založena na simulaci konstrukce derivačního stromu od kořenu (počáteční neterminál) směrem k listům, které reprezentují terminální symboly.
+Tento přístup ovšem vyžaduje specifický typ bezkontextové gramatiky, tzv. \ii{LL} gramatiku, která je specifičtější než obecná bezkontextová gramatika, jelikož musí splňovat některé dodatečné podmínky.
+\par Limitací metody je fakt, že ne všechny bezkontextové gramatiky jsou \ii{převeditelné} na LL gramatiky. Obecně tedy platí, že
+obecné BKG jsou \ii{silnější} než LL gramatiky, resp platí:
+\begin{equation}
+    L_{LL} \subset L_{BKG}
+\end{equation}
+
+\par\noindent kde $L_{LL}$ je třída jazyků generovaných LL gramatikami a $L_{BKG}$ je třída jazyků generovaných obecnými BKG.
+\par V praxi se využívají dva hlavní algoritmy pro přístup shora dolů\,---\,\ii{rekurzivní sestup} a \ii{prediktivní analýza}.
+Před tím, než si představíme tyto algoritmy, si nejprve formálně definujeme teoretické pojmy, z nichž vycházejí.
+
+
+\subsection{Množiny First, Empty, Follow a Predict}
+\label{sec:ll_sets}
+\par Ještě před samotnou definicí LL gramatiky si nejprve nadefinujeme množiny \ii{First}, \ii{Empty}, \ii{Follow} a \ii{Predict}, které jsou klíčové pro její pochopení.
+V následujících sekcích předpokládejme, že $G = (N, T, P, S)$ je bezkontextová gramatika.
+
+\newpage
+\subsubsection{Množina First}
+
+\par Množina $First(x)$ pro libovolný symbol $x \in (N \cup T)^*$ je definována následovně:
+\begin{theorem}
+    $First(x) = \{ a\ |\ a \in T,\ \exists y \in (N \cup T)^* : x \Rightarrow^* ay \}$
+\end{theorem}
+
+\par\noindent kde notace $x \Rightarrow^* y$ značí schopnost odvodit řetězec $y$ z řetězce $x$ pomocí pravidel gramatiky za \ii{konečný počet} derivačních kroků.
+
+\par\noindent Neformálně řečeno je množina $First(x)$ množina všech terminálních symbolů, které mohou být prvními symboly v řetězci odvozeném z $x$.
+
+\subsubsection{Množina Empty}
+\par Množina $Empty(x)$ pro libovolný symbol $x \in (N \cup T)^*$ definujeme následovně:
+\begin{theorem}
+    $Empty(x) = \{ \varepsilon \} \text{ pokud } x \Rightarrow^* \varepsilon, \text{ jinak } \emptyset$
+\end{theorem}
+
+\par\noindent Množina vyjadřuje, zda je možné odvodit prázdný řetězec z řetězce $x$.
+
+\subsubsection{Množina Follow}
+\par Množina $Follow(A)$ pro neterminál $A \in N$ uvádí všechny terminální symboly, které mohou následovat po neterminálu $A$ v řetězci generovaném gramatikou.
+\par\noindent Formálně definujeme množinu $Follow(A)$ následovně:
+\begin{theorem}
+Nechť $x, y \in (N \cup T)^*$. 
+    $Follow(A) = \{ a\ |\ a \in T,\ S \Rightarrow^* xAay\} \cup \{\$\ |\ S \Rightarrow^* xA\}$
+\end{theorem}
+
+\par\noindent Kde symbol $\$$ reprezentuje speciální \ii{ukončovací symbol} označující konec vstupního řetězce.
+
+
+\subsubsection{Množina Predict}
+\par Množina $Predict(r)$ pro libovolné pravidlo $r: A \rightarrow \alpha \in P$ je definována následovně:
+\begin{theorem}
+    $Predict(r) = First(\alpha) \text{ pokud } Empty(\alpha) = \emptyset, \text{ jinak } First(\alpha) \cup Follow(A)$
+\end{theorem}
+
+\par\noindent Neformálně řečeno, množina určuje všechny terminální symboly, které mohou být ii{nejlevěji vygenerovány} aplikací pravidla $r$ v libovolném derivačním kroku.
+
+\subsection{LL(k) gramatika}
+\begin{theorem}
+\par Bezkontextová gramatika $G = (N, T, P, S)$ je \ii{LL(k)} gramatikou, pokud pro libovolné dvě pravidla $r_1 : A \rightarrow \alpha_1$ a $r_2 : A \rightarrow \alpha_2$ platí:
+\begin{equation*}
+    Predict_k(r_1) \cap Predict_k(r_2) = \emptyset
+\end{equation*}
+\end{theorem}
+
+\par\noindent Množina $Predict_k(r)$ je obecnější verze množiny $Predict(r)$ (kde $k = 1$), jejíž prvky mohou mít až délku $k$.
+\par Jinými slovy pro libovolný neterminál $A$ a libovolný řetězec terminálů $x$, kde $|x| \leq k$,
+existuje \ii{nejvýše jedno} pravidlo $r: A \rightarrow \alpha \in P$ takové, že $x \in Predict_k(r)$.
+Číslo $k > 0$ značí počet nadcházejících symbolů, které parser používá pro výběr pravidla.
+
+\par To má za důsledek to, že pro libovolnou kombinaci \ii{aktuálně zpracovaného neterminálu} a následujících $k$ terminálů (\ii{tokenů}) existuje \ii{jednoznačný} výběr pravidla pro aplikaci. 
+Pokud takové pravidlo neexistuje, víme, že se jedná o syntaktickou chybu.
+Nejčastější verzí LL~gramatiky je LL(1) gramatika.
+
+\par Význam zkratky \uv{LL} je \ii{Left-to-right, Leftmost derivation}, což značí, že parser čte vstupní tokeny \ii{zleva doprava} a vždy aplikuje \ii{nejlevější derivaci}.
+
+
+
+
+\subsubsection{LL(1)\,--\,tabulka}
+\label{sec:ll1_table}
+\par Pro LL(1) gramatiku můžeme sestrojit \ii{tabulku} (tzv. \ii{LL(1)\,--\,tabulku}) pro predikci pravidla, které má parser aplikovat, na základě aktuálního neterminálu a aktuálního tokenu na vstupu.
+Tabulka obsahuje všechny neterminály gramatiky jako řádky a všechny terminály gramatiky jako sloupce.
+
+\par V každé buňce tabulky je uloženo \ii{maximálně jedno} pravidlo, které pak parser použije pro aplikaci. Předem zmíněné algoritmy
+pro syntaktickou analýzu shora dolů (rekurzivní sestup a prediktivní analýza) tuto tabulku využívají (ať už přímo, nebo nepřímo) k výběru pravidla.
+Pokud narazí na prázdnou buňku, algortimus zahlásí syntaktickou chybu.
+
+\par Konstrukce LL(1)\,--\,tabulky je založena na množině \ii{Predict}, kterou jsme si představili v předchozí sekci.
+Libovolná buňka tabulky se souřadnicemi $(A, a)$, kde $A \in N, a \in T$, obsahuje pravidlo $r: A \rightarrow \alpha \in P$ právě tehdy, když $a\in Predict(r)$.
+\par\noindent  V následujícím příkladu předpokládejme gramatiku $G = (N, T, P, S)$, kde: 
+$N = \{S, A, B\}$, $T = \{a, b, c\}$, a $P$ obsahuje pravidla:
+\begin{align*}
+    1: &\ S \rightarrow AB \\
+    2: &\ A \rightarrow aA \\
+    3: &\ B \rightarrow bB \\
+    4: &\ B \rightarrow c \\
+    5: &\ B \rightarrow \varepsilon
+\end{align*}
+
+\par\noindent Pro konstrukci LL(1)\,--\,tabulky musíme znát množinu $Predict$ pro všechna pravidla gramatiky, k čemuž potřebujeme znát množiny $First$, $Empty$ a $Follow$.
+Začněme konstrukcí množiny $Empty$ pro všechny symboly $N \cup T$:
+\begin{align*}
+    Empty(A) &= \emptyset, Empty(B) = \{ \varepsilon \} \\
+    Empty(S) &= Empty(A) \cap Empty(B) = \emptyset \\
+    Empty(a) &= \emptyset, Empty(b) = \emptyset
+\end{align*}
+
+\par\noindent Dále sestrojíme množinu $First$ pro všechny symboly $N \cup T$. Pro připomenutí, množina $First(x)$ je množina všech terminálů, které mohou být prvními symboly v řetězci odvozeném z $x$.
+\begin{align*}
+    First(a) &= \{ a \},\ First(b) = \{ b \},\ First(c) = \{ c \} \\
+    First(A) &= First(a) = \{ a \},\ First(B) = First(b) \cup First(c) = \{ b, c \} \\
+    First(S) &= First(A) = \{ a \}
+\end{align*}
+
+
+\par\noindent Dalším krokem je sestrojení množin $Follow$ pro všechny neterminály. Množina $Follow(N)$ obsahuje všechny terminály, které mohou následovat po neterminálu $N$ v řetězci generovaném gramatikou.
+\begin{align*}
+    Follow(S) &= \{ \$ \},\ Follow(B) = Follow(S) = \{ \$ \} \\
+    Follow(A) &= First(B) \cup Follow(S) = \{ b, c, \$ \}, \text{ jelikož } Empty(B) = \{ \varepsilon \}
+\end{align*}
+
+\par\noindent Nyní už můžeme bez problému sestrojit množiny $Predict$ pro všechna pravidla gramatiky:
+\begin{align*}
+    Predict(1) &= Predict(S \rightarrow AB) = First(AB) = First(A) = \{ a \} \\
+    Predict(2) &= Predict(A \rightarrow aA) = First(aA) = First(a) = \{ a \} \\
+    Predict(3) &= Predict(B \rightarrow bB) = First(bB) = First(b) = \{ b \} \\
+    Predict(4) &= Predict(B \rightarrow c) = First(c) = \{ c \} \\
+    Predict(5) &= Predict(B \rightarrow \varepsilon) = Follow(B) = \{ \$ \}
+\end{align*}
+
+\par\noindent Povšimněme si, že gramatika je LL(1), jelikož množiny $Predict$ pro libovolné dvě pravidla s \ii{identickou levou stranou} jsou \ii{disjunktní}.
+
+\par\noindent Nyní můžeme sestrojit LL(1)\,--\,tabulku pro tuto gramatiku:
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{c|cccc}
+        & $a$ & $b$ & $c$ & $\$$ \\
+        \hline
+        $S$ & 1 & & & \\
+        $A$ & 2 & & & \\
+        $B$ & & 3 & 4 & 5 \\
+    \end{tabular}
+    \caption{LL(1)\,--\,tabulka pro gramatiku $G$}
+    \label{tab:ll1_table}
+\end{table}
+
+
+
+
+
+
+\subsubsection{Transformace gramatiky na LL gramatiku}
+\par V praxi se často potýkáme s problémem, kdy zkonstruovaná bezkontextová gramatika \ii{není} LL gramatikou, tudíž není možné použít metodu shora dolů.
+Pro tento případ existují transformační procedury, které \underline{mohou} existující gramatiku převést na ekvivalentní LL gramatiku, ovšem 
+jelikož jsou obecné BKG \ii{silnější} než LL gramatiky, není zaručeno, že taková transformace vždy existuje.
+
+\par Těmito transformacemi jsou \ii{faktorizace} a \ii{eliminace levé rekurze}, které zavádějí nové neterminály a pravidla do gramatiky, aby bylo možné dosáhnout vlastností LL gramatiky.
+
+\subsubsection{Faktorizace}
+\par Faktorizace (vytýkání) je technika odstraňující \ii{nejednoznačnost} výběru pravidla pro aplikaci. 
+Jedná se o proces, kdy se ze všech pravidel se stejnou levou stranou ($A$) a prefixem pravé strany ($x$) vytkne tento prefix a zbytek pravé strany ($\beta$) se nahradí novým neterminálem ($A'$).
+
+\par Tímto způsobem se vytvoří nové pravidlo $A \rightarrow xA'$, které nahradí původní pravidla a pro zachování ekvivalence gramatiky se přidají nová pravidla ve tvaru $A' \rightarrow \beta_i$, kde $\beta_i$ je zbytek pravé strany původního $i$-tého pravidla.
+
+% TODO: Obrázek faktorizace
+
+\subsubsection{Eliminace levé rekurze}
+\par Pojmu \ii{levá rekurze} v gramatických pravidlech rozumíme situaci, kdy má pravidlo tvar $A \rightarrow A\alpha$, kde $A \in N$ a $\alpha \in (N \cup T)^*$.
+To způsobuje implementační problémy pro algortimy provádějící syntaktickou analýzu shora dolů, jelikož může dojít k \ii{nekonečné rekurzi} způsobenou tím, že se parser stále pokouší aplikovat stejné pravidlo bez možnosti posunu ve vstupní sekvenci tokenů.
+
+\par Tato technika nahrazuje levou rekurzi pravidel \ii{pravou rekurzí}, to znamená, že se pravidlo ve tvaru
+$A \rightarrow Ax$ s ukončovacím pravidlem $A \rightarrow \beta$ nahradí pravidly $A \rightarrow \beta A'$ a $A' \rightarrow xA'$, kde $A'$ je nový neterminál.
+Pro zachování ekvivalence přibude nové pravidlo $A' \rightarrow \varepsilon$, které slouží jako ukončovací pravidlo pro rekurzi.
+
+% TODO: Obrázek eliminace levé rekurze
+
+
+\subsection{Rekurzivní sestup}
+\par Rekurzivní sestup je jednoduchý algortimus pro syntaktickou analýzu shora dolů, který využívá rekurzivních funkcí pro simulaci konstrukce derivačního stromu.
+Každý neterminál gramatiky má přiřazenou funkci (vracející pravdivostní hodnotu), která na základě aktuálního tokenu na vstupu simuluje aplikaci pravidla pro daný neterminál.
+Všechny možné pravidla, které mohou být pro daný neterminál aplikovany, můžeme zjistit z LL(1)\,--\,tabulky.
+
+\par V následujícím příkladu předpokládejme LL(1)\,--\,tabulku \ref{tab:ll1_table}, kterou jsme si vytvořili v sekci \ref{sec:ll1_table}.
+\par\noindent Předpokládejme, že aktuální token je uložen v globální proměnné \texttt{current\_token} a existuje procedura \texttt{next\_token()}, která načte další token ze vstupní posloupnosti a uloží ho do \texttt{current\_token}.
+Pseudokód řídící funkce pro neterminál $B$ může vypadat následovně:
+
+    
+\lstset{
+  xleftmargin=.15\textwidth, xrightmargin=.15\textwidth
+}
+\begin{lstlisting}[caption={Rekurzivní sestup\,--\,pseudokód funkce pro neterminál $B$},label={lst:recursive_descent}]
+        function B() : boolean {
+            boolean result = false;
+            if (current_token == 'b') {
+                # Aplikace pravidla 3: B -> bB
+                next_token(); # Posun na dalsi token
+                result = B(); # Rekurzivni volani
+            } else if(current_token == 'c'){
+                # Aplikace pravidla 4: B -> c
+                next_token();
+                result = true;
+            } else if(current_token == '$'){
+                # Aplikace pravidla 5: B -> epsilon
+                result = true;
+            } 
+    
+            return result;
+        }
+    \end{lstlisting}
+
+\par Analogicky bychom sestrojili funkce pro ostatní neterminály. Syntaktická analýza se spouští \ii{voláním funkce pro počáteční neterminál} $S$.
+
+
+\par Rekurzivní sestup je \ii{jednoduchý} a \ii{intuitivní} algoritmus, který je snadno implementovatelný, ovšem má své \ii{limitace}.
+Jelikož každý neterminál má přiřazenou funkci v programu, gramatiky s velkým počtem neterminálů mohou způsobit nepřehledný a hůře udržovatelný kód z důvodu velkého množství funkcí.
+Navíc je tento algoritmus silně závislý na dané gramatice, tudíž není \ii{znovupoužitelný} pro jiné gramatiky.
+
+\par Rekurzivní sestup je tedy vhodný pro jednoduché gramatiky, kde je počet neterminálů přiměřený a gramatika je relativně jednoduchá.
+Pro složitější gramatiky a obecnější analýzu je vhodnější použít \ii{prediktivní analýzu}.
+
+\subsection{Prediktivní analýza} 
+
+
+
+
+
+
+
+\section{Syntaktická analýza zdola nahoru}
+
+
+
 
 \chapter{Návrh obousměrného transpilátoru}
 \label{chap:design}
