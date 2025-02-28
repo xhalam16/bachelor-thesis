@@ -5,6 +5,7 @@
 #include "ExpressionParser.hpp"
 #include "ParsingStrategy.hpp"
 #include "ast/AST.hpp"
+#include "semantics/SemanticAnalyzer.hpp"
 template <typename TokenType>
 class Parser
 {
@@ -19,7 +20,7 @@ class Parser
     // Expression Parser should be able to access scanner, grammars and current_token
     friend class ExpressionParser<TokenType>;
 
-    AST ast;
+    SemanticAnalyzer &semantic_analyzer;
 
     void next_token();
 
@@ -30,12 +31,10 @@ class Parser
 
     bool predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence = nullptr, bool parse_expressions = true);
 
-    void fill_symtables(const AST &expression_ast, bool &in_function, bool &in_class);
-
     void fill_symtables(const std::string &N, bool &in_function, bool &in_class);
 
 public:
-    Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat);
+    Parser(Scanner<TokenType> &scanner, SemanticAnalyzer &semantic_analyzer, ParsingStrategy *strat);
 
     bool parse(const std::string &input, std::vector<Rule> *derivation_sequence = nullptr);
 

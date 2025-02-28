@@ -7,8 +7,8 @@
 #include <algorithm>
 
 template <typename TokenType>
-Parser<TokenType>::Parser(Scanner<TokenType> &scanner, ParsingStrategy *strat)
-    : scanner(scanner), grammar(strat->get_parsing_grammar()), ast(this->grammar.start_nonterminal())
+Parser<TokenType>::Parser(Scanner<TokenType> &scanner, SemanticAnalyzer &semantic_analyzer, ParsingStrategy *strat)
+    : scanner(scanner), grammar(strat->get_parsing_grammar()), semantic_analyzer(semantic_analyzer)
 {
     // this->S = &Parser::Program;
     this->e_parser = new ExpressionParser<TokenType>(*this, strat->get_expression_grammar(), strat->get_precedence_table());
@@ -99,51 +99,6 @@ static inline void handle_block_end(bool &in_function, bool &in_class)
     else if (in_class)
     {
         in_class = false;
-    }
-}
-
-template <typename TokenType>
-static inline void collect_lefmost_variables(AST_Node *node)
-{
-    if (node->is_terminal_node())
-    {
-        return;
-    }
-
-    AST_NonterminalNode *n = static_cast<AST_NonterminalNode *>(node);
-
-    if (!n->is("VARIABLE"))
-    {
-        // Recursively go left until we find a variable
-        collect_lefmost_variables<TokenType>(n->get_leftmost_child());
-    }
-    else
-    {
-        AST_NonterminalNode *ID = static_cast<AST_NonterminalNode *>(n->get_child(1));
-        const AST_TerminalNode<TokenType> *VAR = ID->get_terminal_nodes<TokenType>()[0];
-
-        std::cout << "Adding variable to symbol table: " << VAR->get_value().get_value() << std::endl;
-    }
-}
-
-template <typename TokenType>
-void Parser<TokenType>::fill_symtables(const AST &expression_ast, bool &in_function, bool &in_class)
-{
-    // only fill symbol table IF:
-    // 1. The expression is a variable
-    // AND it is on the left side of an assignment operator
-    // Ensure the root is an assignment
-    const AST_NonterminalNode *root = expression_ast.get_root();
-    if (root->is_binary_expression() && static_cast<AST_TerminalNode<TokenType> *>(root->get_child(1))->is_assignment_operator())
-    {
-        collect_lefmost_variables<TokenType>(root->get_leftmost_child());
-
-        // 🔥 Check right side: if it's another assignment, recurse on it
-        AST_NonterminalNode *rightmost = static_cast<AST_NonterminalNode *>(root->get_rightmost_child());
-        if (rightmost->is_binary_expression() && static_cast<AST_TerminalNode<TokenType> *>(rightmost->get_child(1))->is_assignment_operator())
-        {
-            fill_symtables(AST(rightmost, false), in_function, in_class);
-        }
     }
 }
 
@@ -252,12 +207,9 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             }
             stack.pop();
             std::cout << "Expression parsed" << std::endl;
-
-            const AST &expr_ast = this->e_parser->get_expression_ast();
+            expression_end_marker = ";";
             // TODO: fill symbol tables
-            this->fill_symtables(expr_ast, in_function, in_class);
-
-            this->ast.merge(expr_ast);
+            // this->fill_symtables(expr_ast, in_function, in_class);
             continue;
         }
 
@@ -312,6 +264,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                 {
                     this->expand_ast(r_copy);
                     // TODO: Call semantic actions here
+                    this->semantic_analyzer.semantic_build_ast(r_copy);
                     std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
                 }
 
@@ -355,70 +308,17 @@ template <typename TokenType>
 Parser<TokenType>::~Parser() noexcept
 {
     delete this->e_parser;
-    this->ast.clear();
 }
 
 template <typename TokenType>
 const AST &Parser<TokenType>::get_ast() const
 {
-    return this->ast;
+    return this->semantic_analyzer.get_ast();
 }
 
 template <typename TokenType>
 void Parser<TokenType>::expand_ast(const Rule &rule, Grammar::DerivationType derivation, AST *ast)
 {
-
-    if (ast == nullptr)
-    {
-        ast = &this->ast;
-    }
-    const GrammarString &rhs = rule.get_rhs();
-    const Symbol &lhs = rule.get_lhs();
-
-    bool leftmost = derivation == Grammar::DerivationType::LEFTMOST;
-    AST_NonterminalNode *expand = leftmost ? ast->get_leftmost_nonterminal_node()
-                                           : ast->get_rightmost_nonterminal_node();
-
-    if (expand == nullptr || expand->get_value() != lhs)
-    {
-        throw std::runtime_error("AST: Did not find valid nonterminal node to expand, expected " + lhs + " but found " + (expand == nullptr ? "nullptr" : expand->get_value()) + " in rule " + rule.to_string());
-    }
-
-    std::cout << "Expand node is " << expand->get_value() << std::endl;
-    std::cout << "expanding with rule " << rule.to_string() << std::endl;
-
-    if (rule.epsilon_rule())
-    {
-        // TODO: handle epsilon rules
-        // Add epsilon node
-        Token<TokenType> eps;
-        AST_TerminalNode<TokenType> *eps_node = new AST_TerminalNode<TokenType>(eps);
-        expand->add_child(eps_node);
-        return;
-    }
-
-    for (const std::string &symbol : rhs)
-    {
-        const std::string &s = rule.get_terminal_substitution(symbol);
-
-        AST_Node *child = nullptr;
-        if (this->grammar.is_terminal(symbol))
-        {
-            Token<TokenType> t = this->scanner.tokenize(s);
-
-            child = new AST_TerminalNode<TokenType>(t);
-        }
-        else if (this->grammar.is_non_terminal(symbol))
-        {
-            child = new AST_NonterminalNode(s);
-        }
-        else
-        {
-            throw std::runtime_error("AST: Invalid symbol " + symbol + " in rule " + rule.to_string());
-        }
-
-        expand->add_child(child);
-    }
 }
 
 template <typename TokenType>
