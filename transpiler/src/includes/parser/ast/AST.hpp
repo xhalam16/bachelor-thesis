@@ -1,19 +1,16 @@
 #pragma once
 #include "core/AST_Node.hpp"
-#include "core/AST_NonterminalNode.hpp"
-#include "core/AST_TerminalNode.hpp"
 #include <functional>
 
 class AST
 {
-    AST_NonterminalNode *root;
+    AST_Node *root;
 
-    AST_NonterminalNode *get_most_nonterminal_node_helper(AST_NonterminalNode *node, bool leftmost, std::function<bool(const AST_NonterminalNode *)> constraint = [](const AST_NonterminalNode *)
-                                                                                                    { return true; }) const;
+    AST_Node *find_by_id(const int node_id) const;
 
 public:
     // root MUST be a nonterminal node
-    AST(AST_NonterminalNode *root, bool take_ownership = true);
+    AST(AST_Node *root, bool take_ownership = true);
 
     explicit AST(const std::string &root_value);
 
@@ -26,7 +23,7 @@ public:
     // move constructor
     AST(AST &&other);
 
-    const AST_NonterminalNode *get_root() const;
+    const AST_Node *get_root() const;
 
     ~AST();
 
@@ -49,8 +46,9 @@ public:
     // This performs the merge operation in place
     void operator+=(const AST &other);
 
-    // Leftmost _derivable_ nonterminal node
-    AST_NonterminalNode *get_leftmost_nonterminal_node() const;
+    void append_child(const int node_id, AST_Node *child);
 
-    AST_NonterminalNode *get_rightmost_nonterminal_node() const;
+    void append_children(const int node_id, const std::vector<AST_Node *> &children);
+
+    void insert_root_child(AST_Node *child);
 };

@@ -1,0 +1,222 @@
+#include "parser/ast/core/AST_Node.hpp"
+#include "utils/VectorUtils.hpp"
+
+int AST_Node::id_generator()
+{
+    static int id = 0;
+    return id++;
+}
+
+AST_Node::AST_Node(const std::string &value, const NodeType type) : id(id_generator()), value(value), type(type), parent(nullptr)
+{
+}
+
+AST_Node::AST_Node(const AST_Node &other) : id(id_generator()), value(other.value), type(other.type), parent(nullptr)
+{
+    for (const auto &child : other.children)
+    {
+        // Perform deep copy
+        // this->children.push_back(new AST_Node(*child));
+        this->add_child(new AST_Node(*child));
+    }
+}
+
+AST_Node::AST_Node(AST_Node &&other) noexcept
+    : id(id_generator()), value(std::move(other.value)), type(std::move(other.type)), parent(nullptr),
+      children(std::move(other.children))
+{
+    for (auto &child : this->children)
+    {
+        child->parent = this;
+    }
+
+    other.children.clear();
+    other.parent = nullptr;
+}
+
+// Note keeps the id of the original node
+AST_Node &AST_Node::operator=(const AST_Node &other)
+{
+    if (this != &other)
+    {
+        this->value = other.value;
+        this->type = other.type;
+
+        // Clear existing children
+        for (auto &child : this->children)
+        {
+            delete child;
+        }
+        this->children.clear();
+
+        // Perform deep copy
+        for (const auto &child : other.children)
+        {
+            this->add_child(new AST_Node(*child));
+        }
+
+        this->parent = other.parent;
+        // this->id = other.id;
+    }
+
+    return *this;
+}
+
+// Note keeps the id of the original node
+AST_Node &AST_Node::operator=(AST_Node &&other) noexcept
+{
+    if (this != &other)
+    {
+        this->value = std::move(other.value);
+        this->type = std::move(other.type);
+
+        // Clear existing children
+        for (auto &child : this->children)
+        {
+            delete child;
+        }
+        this->children.clear();
+
+        // Move children
+        this->children = std::move(other.children);
+        for (auto &child : this->children)
+        {
+            child->parent = this;
+        }
+
+        other.children.clear();
+
+        this->parent = other.parent;
+        // this->id = other.id;
+    }
+
+    return *this;
+}
+
+void AST_Node::print(std::ostream &os, int indent) const
+{
+    for (int i = 0; i < indent; i++)
+    {
+        os << "  ";
+    }
+
+    os << value << std::endl;
+
+    for (const auto &child : children)
+    {
+        child->print(os, indent + 1);
+    }
+}
+
+void AST_Node::printDot(std::ofstream &file) const
+{
+    // Print this node's label using its unique ID and value
+    file << "    " << this->id << " [label=\"" << this->value << "\"];\n";
+
+    // Print edges to children
+    for (const AST_Node *child : this->children)
+    {
+        if (child) // Avoid null pointers
+        {
+            file << "    " << this->id << " -> " << child->id << ";\n";
+            child->printDot(file); // Recursive call for children
+        }
+    }
+}
+
+void AST_Node::add_child(AST_Node *child)
+{
+    child->parent = this;
+    children.push_back(child);
+}
+
+void AST_Node::add_children(const std::vector<AST_Node *> &children)
+{
+    for (auto &child : children)
+    {
+        this->add_child(child);
+    }
+}
+
+int AST_Node::get_id() const
+{
+    return this->id;
+}
+
+AST_Node *AST_Node::find_node(const int node_id)
+{
+    if (this->id == node_id)
+    {
+        return this;
+    }
+
+    for (AST_Node *&child : this->children)
+    {
+        AST_Node *found = child->find_node(node_id);
+        if (found != nullptr)
+        {
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+
+void AST_Node::set_value(const std::string &value)
+{
+    this->value = value;
+}
+
+const std::string &AST_Node::get_value() const
+{
+    return this->value;
+}
+
+void AST_Node::clear_children(bool free_memory)
+{
+    if (free_memory)
+    {
+        for (auto &child : this->children)
+        {
+            delete child;
+        }
+        // Note: Overloaded delete operator will remove the node from the parent's children
+        // So no need to explicitly clear
+    }
+    else
+    {
+        this->children.clear();
+    }
+}
+
+void AST_Node::override_children(AST_Node *other, bool free_old)
+{
+    if (free_old)
+    {
+        this->clear_children();
+    }
+
+    this->children = other->children;
+}
+
+AST_Node::NodeType AST_Node::get_type() const
+{
+    return this->type;
+}
+
+void AST_Node::set_type(NodeType type)
+{
+    this->type = type;
+}
+
+AST_Node::~AST_Node() noexcept
+{
+
+    // it removes itself from the parent's children
+    if (this->parent == nullptr)
+        return;
+    std::vector<AST_Node *> &children = this->parent->children;
+
+    // remove this node from the parent's children
+    VectorUtils::remove_elem(children, this);
+}
