@@ -1,15 +1,18 @@
 #pragma once
 #include "parser/ast/AST.hpp"
+#include "ISemanticAction.hpp"
 #include "semantics/core/DataType.hpp"
+#include "semantics/symtable/SymbolTable.hpp"
+#include "semantics/symtable/GlobalSymbolTable.hpp"
+#include "semantics/symtable/ClassSymbolTable.hpp"
 #include <stack>
 
-class SemanticAnalyzer;
-
-class SemanticActions
+class SemanticActions : public ISemanticAction
 {
 
 protected:
-    SemanticAnalyzer &analyzer;
+    GlobalSymbolTable &global_symbol_table;
+    std::stack<SymbolTable *> local_symbol_tables;
 
     bool in_function_block;
 
@@ -23,7 +26,7 @@ protected:
     bool is_assignable(const AST &expression);
 
 public:
-    SemanticActions(SemanticAnalyzer &analyzer);
+    SemanticActions();
 
     virtual ~SemanticActions() = default;
 

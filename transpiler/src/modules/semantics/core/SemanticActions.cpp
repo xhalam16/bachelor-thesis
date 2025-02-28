@@ -1,7 +1,6 @@
 #include "semantics/core/SemanticActions.hpp"
 
-SemanticActions::SemanticActions(SemanticAnalyzer &analyzer)
-    : analyzer(analyzer)
+SemanticActions::SemanticActions() : global_symbol_table(GlobalSymbolTable::get_instance()), in_function_block(false)
 {
 }
 
