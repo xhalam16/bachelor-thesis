@@ -1,4 +1,6 @@
 #include "languages/strategies/PHPStrategy.hpp"
+#include "semantics/PHPSemanticActions.hpp"
+#include "semantics/PHPSemanticASTactions.hpp"
 #include <fstream>
 #include <iostream>
 
@@ -371,4 +373,17 @@ const PrecedenceTable PHPStrategy::get_precedence_table() const
     //     PHPTokenType::T_RPAREN, PHPTokenType::T_PLUS_ASSIGN, PHPTokenType::T_MINUS_ASSIGN, PHPTokenType::T_STAR_ASSIGN, PHPTokenType::T_SLASH_ASSIGN, PHPTokenType::T_EOF};
 
     return PrecedenceTable(rows_cols, table);
+}
+
+//*********************************SEMANTIC STRATEGY*********************************//
+
+SemanticActions *PHPStrategy::get_semantic_actions_instance() const
+{
+    return new PHPSemanticActions();
+}
+
+SemanticASTactions *PHPStrategy::get_semantic_ast_actions_instance() const
+{
+
+    return new PHPSemanticASTactions(this->get_parsing_grammar().start_nonterminal());
 }
