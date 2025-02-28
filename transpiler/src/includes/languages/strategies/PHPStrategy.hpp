@@ -2,12 +2,14 @@
 #include "preprocessor/PreprocessingStrategy.hpp"
 #include "scanner/LexAnalysisStrategy.hpp"
 #include "parser/ParsingStrategy.hpp"
+#include "semantics/SemanticStrategy.hpp"
 #include <string>
 #include <regex>
 
 class PHPStrategy : public PreprocessingStrategy,
                     public LexAnalysisStrategy<PHPTokenType>,
-                    public ParsingStrategy
+                    public ParsingStrategy,
+                    public SemanticStrategy
 {
 
     void remove_php_tags(std::string &content);
@@ -41,4 +43,8 @@ public:
     virtual const Grammar get_expression_grammar() const override final;
 
     virtual const PrecedenceTable get_precedence_table() const override final;
+
+    virtual SemanticActions *get_semantic_actions_instance() const override final;
+
+    virtual SemanticASTactions *get_semantic_ast_actions_instance() const override final;
 };

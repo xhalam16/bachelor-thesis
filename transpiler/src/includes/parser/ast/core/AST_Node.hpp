@@ -5,17 +5,74 @@
 
 class AST_Node
 {
+public:
+    // TODO: possibly generic
+    enum class NodeType
+    {
+        PROGRAM,
+        BLOCK,
+        BIN_OP,
+        UN_OP,
+        NUMBER,
+        BOOLEAN,
+        STRING,
+        IDENTIFIER,
+        VARIABLE,
+        STATEMENT,
+        EXPRESSION,
+        ACCESS_MODIFIER,
+        FUNCTION,
+        METHOD,
+
+        UNKNOWN
+    };
+
+private:
+    static int id_generator();
+
+    int id;
+    std::string value;
+
+    NodeType type;
+
+    AST_Node *parent;
+
+    std::vector<AST_Node *> children;
 
 public:
-    AST_Node() = default;
+    AST_Node(const std::string &value, const NodeType type = NodeType::UNKNOWN);
 
-    virtual bool is_terminal_node() const = 0; // (leaf node)
+    AST_Node(const AST_Node &other);
 
-    virtual void print(std::ostream &os = std::cout, int indent = 0) const = 0;
+    AST_Node(AST_Node &&other) noexcept;
 
-    virtual void printDot(std::ofstream &file, int &node_id) const = 0;
+    AST_Node &operator=(const AST_Node &other);
 
-    virtual AST_Node *clone() const = 0;
+    AST_Node &operator=(AST_Node &&other) noexcept;
 
-    virtual ~AST_Node() = default;
+    void print(std::ostream &os = std::cout, int indent = 0) const;
+
+    void printDot(std::ofstream &file) const;
+
+    ~AST_Node() noexcept;
+
+    void add_child(AST_Node *child);
+
+    void add_children(const std::vector<AST_Node *> &children);
+
+    int get_id() const;
+
+    AST_Node *find_node(const int node_id);
+
+    void set_value(const std::string &value);
+
+    const std::string &get_value() const;
+
+    void override_children(AST_Node *other, bool free_old = true);
+
+    void clear_children(bool free_memory = true);
+
+    NodeType get_type() const;
+
+    void set_type(NodeType type);
 };

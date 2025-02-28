@@ -69,13 +69,15 @@
 
 
 <FunctionBody> ::= <BracedBody>
-<FunctionDef> ::= "function" <Identifier>"("<Parameters>")" <FunctionBody>
+<FunctionDef> ::= "function" <FuncDefName>"("<Parameters>")" <FunctionBody>
+<FuncDefName> ::= <Identifier>
 <ExpressionStmt> ::= <Expression>
-<ReturnStatement> ::= "return" <ExpressionStmt>
+<ReturnStatement> ::= "return" <RetValue>
+<RetValue> ::= <ExpressionStmt> | E
 
-<Parameters> ::= <Identifier> <ParametersRest> | E
+<Parameters> ::= <Variable> <ParametersRest> | E
 
-<ParametersRest> ::= ","<Identifier> <ParametersRest> | E
+<ParametersRest> ::= ","<Variable> <ParametersRest> | E
 
 <AssignStatement> ::= <LValue> <Assign> <RValue>
 <Assign> ::= "=" | "+=" | "-=" | "*=" | "/="
@@ -155,7 +157,7 @@
 <ClassStatement> ::= <AccessModifier><ClassElement>
 <ClassElement> ::= <ClassProperty> | <Method>
 
-<ClassProperty> ::= <Variable> <DefaultValue>;
+<ClassProperty> ::= <Variable>;
 <DefaultValue> ::= "=" <ConstantExpression> | E
 
 <Method> ::= <FunctionDef>

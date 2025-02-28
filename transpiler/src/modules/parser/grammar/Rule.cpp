@@ -179,3 +179,22 @@ const std::string &Rule::get_terminal_substitution(const std::string &terminal) 
 
     return terminal;
 }
+
+const std::string Rule::key() const
+{
+    std::string key = this->lhs + "->";
+    if (this->rhs.empty())
+    {
+        key += "eps";
+        return key;
+    }
+
+    key += this->rhs.front();
+
+    for (int i = 1; i < this->rhs.size(); i++)
+    {
+        key += " " + this->rhs[i];
+    }
+
+    return key;
+}

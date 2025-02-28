@@ -55,4 +55,10 @@ public:
         // merges v2 into v1
         v1.insert(v1.end(), v2.begin(), v2.end());
     }
+
+    template <typename T>
+    static inline void remove_elem(std::vector<T> &v, const T &elem)
+    {
+        v.erase(std::remove(v.begin(), v.end(), elem), v.end());
+    }
 };

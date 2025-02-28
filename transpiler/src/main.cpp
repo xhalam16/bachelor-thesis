@@ -28,6 +28,7 @@ void action(const Language src_lang, const std::string &fpath)
     PreprocessingStrategy *preproc_strategy = static_cast<PreprocessingStrategy *>(strategy);
     LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(preproc_strategy);
     ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(preproc_strategy);
+    SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(preproc_strategy);
 
     Preprocessor p(fpath);
     p.set_strategy(preproc_strategy);
@@ -36,8 +37,10 @@ void action(const Language src_lang, const std::string &fpath)
     Scanner<T> scanner;
     scanner.set_strategy(lex_strategy);
 
+    SemanticAnalyzer semantic_analyzer(semantic_strategy);
+
     const std::string S = "Program";
-    Parser<T> parser(scanner, parsing_strategy);
+    Parser<T> parser(scanner, semantic_analyzer, parsing_strategy);
     bool result = parser.parse(processed_content);
     std::cout << "Parsing result:" << result << std::endl;
     // std::cout << parser.get_ast() << std::endl;

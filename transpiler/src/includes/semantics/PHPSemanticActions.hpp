@@ -12,7 +12,9 @@ protected:
     virtual bool is_array_element(const AST &expression) override final;
 
 public:
-    PHPSemanticActions(SemanticAnalyzer &analyzer);
+    PHPSemanticActions() = default;
+
+    virtual void perform_semantic_action(const Rule &rule) override final;
 
     virtual ~PHPSemanticActions() override = default;
 
