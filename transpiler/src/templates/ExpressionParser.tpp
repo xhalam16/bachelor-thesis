@@ -379,7 +379,6 @@ void ExpressionParser<TokenType>::apply_terminal_substitutions(std::vector<Rule>
 
     for (Rule &r : *derivation_sequence)
     {
-        std::cout << "Applying terminal substitution for rule " << r.to_string() << std::endl;
         if (k != curr_token.get_value() && k != Grammar::EOF_TERMINAL)
         {
             r.add_terminal_substitution(k, curr_token.get_value());
@@ -390,7 +389,7 @@ void ExpressionParser<TokenType>::apply_terminal_substitutions(std::vector<Rule>
 template <typename TokenType>
 bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
 {
-    std::cout << "Parsing expression" << std::endl;
+    std::cout << "Parsing expression with end marker " << exp_end_marker << std::endl;
     std::cout << "current token is " << this->parent_parser.current_token << std::endl;
     const Token<TokenType> &curr_token = this->parent_parser.current_token;
     // this->parent_parser.next_token(); // Simulate reading the next token
@@ -444,6 +443,8 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             }
 
             VectorUtils::merge<Rule>(this->leftmost_derivation_sequence, seq);
+
+            VectorUtils::merge<Rule>(*right_derivation_sequence, VectorUtils::reverse_copy(seq));
 
             stack.push(StackElement(new Symbol(this->expression_grammar.start_nonterminal()), StackElement::SymbolType::NONTERMINAL));
 
@@ -592,8 +593,18 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker)
         return false;
     }
 
-    this->expand_expression_ast(right_derivation_sequence);
-    this->expand_expression_ast(this->leftmost_derivation_sequence, Grammar::DerivationType::LEFTMOST);
+    std::vector<Rule> right_side_reversed = VectorUtils::reverse_copy(right_derivation_sequence);
+    for (const Rule &r : right_side_reversed)
+    {
+        std::cout << "final right derivation is " << r.to_string() << std::endl;
+        this->parent_parser.semantic_analyzer.semantic_build_ast(r);
+    }
+
+    // for (const Rule &r : this->leftmost_derivation_sequence)
+    // {
+    //     std::cout << "and leftmost derivation is " << r.to_string() << std::endl;
+    //     // this->parent_parser.semantic_analyzer.semantic_build_ast(r);
+    // }
     // std::cout << "leftmost sequence is " << std::endl;
     // for (const Rule &r : this->leftmost_derivation_sequence)
     // {
