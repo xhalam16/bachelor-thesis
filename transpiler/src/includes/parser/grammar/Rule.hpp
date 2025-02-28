@@ -49,4 +49,6 @@ public:
     std::vector<std::string> get_rhs_with_substitutions() const;
 
     const std::string &get_terminal_substitution(const std::string &terminal) const;
+
+    const std::string key() const;
 };
