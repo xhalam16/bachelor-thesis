@@ -1,26 +1,23 @@
 #pragma once
 #include "SemanticStrategy.hpp"
-#include "semantics/symtable/SymbolTable.hpp"
-#include "semantics/symtable/GlobalSymbolTable.hpp"
-#include "semantics/symtable/ClassSymbolTable.hpp"
+#include "semantics/core/DataType.hpp"
 
+// private inheritance because we don't want to expose the methods of these classes
 class SemanticAnalyzer
 {
 
-    GlobalSymbolTable &global_symbol_table;
-    std::stack<SymbolTable *> local_symbol_tables;
+    SemanticActions *semantic_actions;
 
-    std::vector<RuleSemanticActionMapping> rule_semantic_actions;
-
-    // Make it friend so it can access the tables
-    friend class SemanticActions;
+    SemanticASTactions *semantic_ast_actions;
 
 public:
-    DataType infer_type(const AST &expression);
+    const AST &get_ast() const;
+
+    DataType infer_type(const AST &expression) const;
 
     SemanticAnalyzer(SemanticStrategy *semantic_strategy);
 
-    bool semantic_analysis(const Rule &rule, const AST &ast);
+    void semantic_build_ast(const Rule &r);
 
-    bool add_variable(const std::string &name, bool in_class, bool in_function, const AST *rhs = nullptr);
+    bool semantic_analysis(const Rule &rule, const AST &ast);
 };
