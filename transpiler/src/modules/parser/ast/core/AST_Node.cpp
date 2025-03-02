@@ -220,3 +220,23 @@ AST_Node::~AST_Node() noexcept
     // remove this node from the parent's children
     VectorUtils::remove_elem(children, this);
 }
+
+const AST_Node *AST_Node::get_child(int index) const
+{
+    return this->children[index];
+}
+
+const AST_Node *AST_Node::get_leftmost_child() const
+{
+    return this->children.front();
+}
+
+const AST_Node *AST_Node::get_rightmost_child() const
+{
+    return this->children.back();
+}
+
+size_t AST_Node::get_children_count() const
+{
+    return this->children.size();
+}
