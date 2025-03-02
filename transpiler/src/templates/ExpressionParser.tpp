@@ -390,7 +390,6 @@ template <typename TokenType>
 bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
 {
     std::cout << "Parsing expression with end marker " << exp_end_marker << std::endl;
-    std::cout << "current token is " << this->parent_parser.current_token << std::endl;
     const Token<TokenType> &curr_token = this->parent_parser.current_token;
     // this->parent_parser.next_token(); // Simulate reading the next token
     const PrecedenceTable &prec_table = this->precedence_table;
@@ -437,10 +436,10 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 return false;
             }
 
-            for (const Rule &r : seq)
-            {
-                std::cout << "Rule is " << r.to_string() << std::endl;
-            }
+            // for (const Rule &r : seq)
+            // {
+            //     std::cout << "Rule is " << r.to_string() << std::endl;
+            // }
 
             VectorUtils::merge<Rule>(this->leftmost_derivation_sequence, seq);
 
@@ -475,11 +474,11 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
         // const Token<TokenType> current_token = this->parent_parser.current_token;
         const Token<TokenType> *current_token = new Token<TokenType>(curr_token);
-        std::cout << "current token is " << *current_token << std::endl;
+        // std::cout << "current token is " << *current_token << std::endl;
         b = this->token_to_precedence_key(*current_token); // column
         transform_b(b, exp_end_marker, opening_parenthesis_cnt);
 
-        std::cout << "a: " << a << " b: " << b << std::endl;
+        // std::cout << "a: " << a << " b: " << b << std::endl;
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
         {
             std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
@@ -487,7 +486,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             return false;
         }
         PrecedenceTableOperation op = prec_table.get_operation(a, b);
-        std::cout << "operation is " << static_cast<int>(op) << std::endl;
+        // std::cout << "operation is " << static_cast<int>(op) << std::endl;
 
         switch (op)
         {
@@ -498,7 +497,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 opening_parenthesis_cnt--;
 
             stack.push(StackElement(current_token, StackElement::SymbolType::TERMINAL));
-            print_stack(stack);
+            // print_stack(stack);
             this->parent_parser.next_token();
             break;
         }
@@ -508,7 +507,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             StackElement before = is_end_marker ? StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER) : StackElement(&nearest_top, StackElement::SymbolType::TERMINAL);
             bool b = stack.insert_before(StackElement(&shifter, StackElement::SymbolType::SHIFTER), before);
             stack.push(StackElement(current_token, StackElement::SymbolType::TERMINAL));
-            print_stack(stack);
+            // print_stack(stack);
             this->parent_parser.next_token();
             break;
         }
@@ -517,7 +516,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             try
             {
                 // if <y on top of stack, then find rule r: X -> Y, where X is the _highest_ nonterminal AND Y derives y
-                print_stack(stack);
+                // print_stack(stack);
                 std::vector<StackElement> str_on_stack = stack.elements_before_first(StackElement(&shifter, StackElement::SymbolType::SHIFTER), false);
                 // either there is no string y or there is no < on the stack
                 if (str_on_stack.size() == 0)
@@ -532,23 +531,23 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 GrammarString str = this->stack_str_to_rhs(str_on_stack);
 
                 // print GrammarString
-                std::cout << "GrammarString is ";
-                for (const std::string &s : str)
-                {
-                    std::cout << s << " ";
-                }
+                // std::cout << "GrammarString is ";
+                // for (const std::string &s : str)
+                // {
+                //     std::cout << s << " ";
+                // }
 
                 Rule topmost = this->topmost_rule(str, right_derivation_sequence);
                 this->apply_terminal_substitutions(right_derivation_sequence, nearest_top);
 
-                std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
+                // std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
 
                 // +1 because we want to remove the shifter as well
                 stack.pop(str_on_stack.size() + 1, cleanup<TokenType>);
                 // stack.push(topmost.get_lhs());
                 Symbol *lhs = new Symbol(topmost.get_lhs());
                 stack.push(StackElement(lhs, StackElement::SymbolType::NONTERMINAL));
-                print_stack(stack);
+                // print_stack(stack);
                 break;
             }
             catch (const std::runtime_error &e)
@@ -596,7 +595,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker)
     std::vector<Rule> right_side_reversed = VectorUtils::reverse_copy(right_derivation_sequence);
     for (const Rule &r : right_side_reversed)
     {
-        std::cout << "final right derivation is " << r.to_string() << std::endl;
+        // std::cout << "final right derivation is " << r.to_string() << std::endl;
         this->parent_parser.semantic_analyzer.semantic_build_ast(r);
     }
 

@@ -102,41 +102,41 @@ static inline void handle_block_end(bool &in_function, bool &in_class)
     }
 }
 
-template <typename TokenType>
-void Parser<TokenType>::fill_symtables(const std::string &N, bool &in_function, bool &in_class)
-{
-    static bool first_id_classname = false;
-    static bool dont_fill = false;
-    if (N == "CLASSDEF")
-    {
-        first_id_classname = true;
-    }
+// template <typename TokenType>
+// void Parser<TokenType>::fill_symtables(const std::string &N, bool &in_function, bool &in_class)
+// {
+//     static bool first_id_classname = false;
+//     static bool dont_fill = false;
+//     if (N == "CLASSDEF")
+//     {
+//         first_id_classname = true;
+//     }
 
-    if (N == "EXPRESSION")
-    {
-        // do not fill expressions because they require special handling
-        dont_fill = true;
-    }
+//     if (N == "EXPRESSION")
+//     {
+//         // do not fill expressions because they require special handling
+//         dont_fill = true;
+//     }
 
-    if (N == "FUNCTIONBODY")
-    {
-        in_function = true;
-    }
+//     if (N == "FUNCTIONBODY")
+//     {
+//         in_function = true;
+//     }
 
-    if (N == "CLASSB")
-    {
-        std::cout << "in class" << std::endl;
-        in_class = true;
-    }
+//     if (N == "CLASSB")
+//     {
+//         std::cout << "in class" << std::endl;
+//         in_class = true;
+//     }
 
-    if (N == "IDENTIFIER" && !dont_fill)
-    {
-        // place into symbol table
-        std::cout << "placing symbol " << this->current_token.get_value() << " into symbol table, in_class?" << in_class << "in_function?" << in_function << "class name?" << first_id_classname << std::endl;
-        first_id_classname = false;
-        dont_fill = false;
-    }
-}
+//     if (N == "IDENTIFIER" && !dont_fill)
+//     {
+//         // place into symbol table
+//         std::cout << "placing symbol " << this->current_token.get_value() << " into symbol table, in_class?" << in_class << "in_function?" << in_function << "class name?" << first_id_classname << std::endl;
+//         first_id_classname = false;
+//         dont_fill = false;
+//     }
+// }
 
 template <typename TokenType>
 bool Parser<TokenType>::predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence, bool parse_expressions)
@@ -184,7 +184,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
     {
 
         std::string &top = stack.top();
-        std::cout << "stack top is " << top << std::endl;
+        // std::cout << "stack top is " << top << std::endl;
         // std::cout << "next token is " << this->current_token << std::endl;
 
         if (g.is_non_terminal(top) && StrUtils::starts_with(top, expression_start_nonterminal))
@@ -219,7 +219,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             handle_block_end(in_function, in_class);
         }
 
-        this->fill_symtables(top, in_function, in_class);
+        // this->fill_symtables(top, in_function, in_class);
 
         if (top == end_marker)
         {
@@ -265,7 +265,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                     this->expand_ast(r_copy);
                     // TODO: Call semantic actions here
                     this->semantic_analyzer.semantic_build_ast(r_copy);
-                    std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
+                    // std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
                 }
 
 #ifdef PARSER_DEBUG
