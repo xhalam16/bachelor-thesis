@@ -2,13 +2,13 @@
 #include <iostream>
 
 PHPSemanticASTactions::PHPSemanticASTactions(const std::string &root_value) : SemanticASTactions(root_value),
-                                                                              next_IDENTIFIER_identifier_in_expression(false),
                                                                               preincrement_decrement(false),
                                                                               next_identifier_variable(false),
-                                                                              next_id_func_def_name(false),
-                                                                              next_id_parameter(false),
-                                                                              next_id_class_def_name(false),
-                                                                              next_id_class_member(false)
+                                                                              next_id_expression(false),
+                                                                              next_id_type(IDType::NONE),
+                                                                              body_count(0),
+                                                                              last_body_end_functiondef(false)
+
 {
 }
 
@@ -20,6 +20,12 @@ inline void PHPSemanticASTactions::expression_operator_expression(const std::str
     Node t = is_binary ? Node::BIN_OP : Node::UN_OP;
 
     AST_Node *operator_node = new AST_Node(op, t);
+
+    if (this->is_assign_op(op))
+    {
+        this->assign_nodes.push_back(operator_node);
+    }
+
     AST_Node *expression1 = new AST_Node("Expression", Node::EXPRESSION);
     AST_Node *expression2 = is_binary ? new AST_Node("Expression", Node::EXPRESSION) : nullptr;
 
@@ -45,7 +51,7 @@ inline void PHPSemanticASTactions::postfix_operator(const std::string &op)
 
     this->print_queue();
 
-    AST_Node *operand = this->next_IDENTIFIER_identifier_in_expression ? this->get_queue_back() : this->get_queue_front();
+    AST_Node *operand = this->next_id_expression ? this->get_queue_back() : this->get_queue_front();
 
     // std::cout << "operand type is" << static_cast<int>(operand->get_type()) << std::endl;
     // if (operand->get_type() == Node::VARIABLE)
@@ -65,6 +71,14 @@ inline bool PHPSemanticASTactions::is_expression_op_expression(const Rule &r)
     const std::vector<std::string> &rhs = r.get_rhs();
 
     return rhs.size() == 3 && rhs[0] == "EXPRESSION" && rhs[2] == "EXPRESSION";
+}
+
+inline bool PHPSemanticASTactions::is_assign_op(const std::string &op)
+{
+
+    const std::vector<std::string> assignments = {"=", "+=", "-=", "*=", "/="};
+
+    return VectorUtils::contains(assignments, op);
 }
 
 inline void PHPSemanticASTactions::append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q)
@@ -108,6 +122,36 @@ inline void PHPSemanticASTactions::add_class_member(AST_Node *member, bool add_t
     {
         this->add_to_queue(member);
     }
+}
+
+inline bool PHPSemanticASTactions::validate_assign_node(AST_Node *node)
+{
+    // Checks if the node is a valid assignment node
+    // the node MUST have variable as LEFTMOST child
+
+    const AST_Node *const leftmost = node->get_leftmost_child();
+
+    return leftmost != nullptr && leftmost->get_children_count() == 0 && leftmost->get_type() == Node::VARIABLE;
+}
+
+inline void PHPSemanticASTactions::validate_and_fill_assign_nodes()
+{
+    // Validates the assign nodes and fills the symbol tables
+
+    for (AST_Node *node : this->assign_nodes)
+    {
+        bool r = this->validate_assign_node(node);
+        std::cout << "valid assign?: " << (r ? "yes" : "no") << std::endl;
+        if (r)
+        {
+            this->fill_symtable(node->get_leftmost_child()->get_value(), IDType::ASSIGNABLE_OPERAND);
+        }
+        else
+        {
+            throw std::runtime_error("Semantic error: Invalid assignment");
+        }
+    }
+    this->assign_nodes.clear();
 }
 
 // ------------------- AST actions -------------------
@@ -164,37 +208,41 @@ inline void PHPSemanticASTactions::ast_IDENTIFIER_identifier(const std::string &
     // Do NOT pop, since there might be something after variable (like ++ or --)
     Node t = this->next_identifier_variable ? Node::VARIABLE : Node::IDENTIFIER;
 
-    if (this->next_IDENTIFIER_identifier_in_expression)
+    if (this->next_id_expression)
     {
         this->append_or_override(id_value, t, QDIR::BACK);
     }
-    else if (this->next_id_class_member)
+    else if (this->next_id_type == IDType::CLASS_VARIABLE)
     {
         this->add_class_member(id_value, t);
     }
-    else if (this->next_id_parameter)
+    else if (this->next_id_type == IDType::PARAMETER)
     {
         this->change_value_back(id_value, t);
     }
     else
     {
         // A function definition or class name
+        bool should_pop =
+            this->next_id_type == IDType::FUNC_NAME ||
+            this->next_id_type == IDType::CLASS_NAME ||
+            this->next_id_type == IDType::INHERITANCE ||
+            this->next_id_type == IDType::METHOD_NAME;
         this->change_value_front(id_value, t,
-                                 this->next_id_func_def_name || this->next_id_class_def_name);
+                                 should_pop);
     }
     this->next_identifier_variable = false;
-    this->next_id_func_def_name = false;
-    this->next_id_parameter = false;
-    this->next_id_class_def_name = false;
-    this->next_id_class_member = false;
-    // this->next_IDENTIFIER_identifier_in_expression = false;
+
+    this->fill_symtable(id_value, this->next_id_type, get_access_specifier());
+    this->next_id_type = IDType::NONE;
+
     // this->change_value_front(id_value);
 }
 
 inline void PHPSemanticASTactions::pop_identifier()
 {
     // Pops the identifier from the queue
-    if (this->next_IDENTIFIER_identifier_in_expression)
+    if (this->next_id_expression)
     {
         this->get_queue_back();
     }
@@ -366,15 +414,17 @@ inline void PHPSemanticASTactions::ast_ACCESSMODIFIER(const std::string &mod, AS
     class_body->add_child(access_mod);
 
     this->add_to_queue(access_mod);
+
+    to_access_specifier(mod); // current_access_specifier now stores the access specifier
 }
 
 inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
 {
 
     const std::string rule_key = rule.key();
-    std::cout << std::endl;
-    this->print_queue();
-    std::cout << "rule key: " << rule_key << std::endl;
+    // std::cout << std::endl;
+    // this->print_queue();
+    // std::cout << "rule key: " << rule_key << std::endl;
     static AST_Node *helper_ptr = nullptr;
     static AST_Node *block_ptr = nullptr; // Used for class body
 
@@ -390,11 +440,15 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     else if (rule_key == "CLASSNAME->IDENTIFIER")
     {
         // this->ast_CLASSNAME_IDENTIFIER();
-        this->next_id_class_def_name = true;
+        // this->next_id_class_def_name = true;
+        // Change only if it is not already inheritance
+        if (this->next_id_type != IDType::INHERITANCE)
+            this->next_id_type = IDType::CLASS_NAME;
     }
     else if (rule_key == "CLASSPROPERTY->VARIABLE ;")
     {
-        this->next_id_class_member = true;
+        // this->next_id_class_member = true;
+        this->next_id_type = IDType::CLASS_VARIABLE;
     }
     else if (rule_key == "IDENTIFIER->identifier")
     {
@@ -410,6 +464,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     {
         this->ast_INHERITANCE_extends_CLASSNAME();
         helper_ptr = nullptr; // we dont need it anymore
+        this->next_id_type = IDType::INHERITANCE;
     }
     else if (rule_key == "INHERITANCE->eps")
     {
@@ -421,6 +476,14 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     {
         const std::string &mod = rule.get_rhs()[0];
         this->ast_ACCESSMODIFIER(mod, block_ptr);
+    }
+    else if (rule_key == "CLASSBODY->eps")
+    {
+        // Reset the access specifier
+        reset_access_specifier();
+        this->current_class_symbol_table->print();
+        this->current_class_symbol_table = nullptr;
+        block_ptr = nullptr;
     }
 
     else if (is_expression_op_expression(rule))
@@ -442,7 +505,11 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     }
     else if (rule_key == "EXPRESSION->OPERAND" || rule_key == "EXPRESSIONREST->eps")
     {
-        this->next_IDENTIFIER_identifier_in_expression = false;
+        this->next_id_expression = false;
+
+        if (rule_key == "EXPRESSIONREST->eps")
+        {
+        }
     }
     else if (rule_key == "NUMBER->number")
     {
@@ -463,11 +530,15 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     }
     else if (rule_key == "FUNCDEFNAME->IDENTIFIER")
     {
-        this->next_id_func_def_name = true;
+        // this->next_id_func_def_name = true;
+        // Change only if it is not already set to method name
+        if (this->next_id_type != IDType::METHOD_NAME)
+            this->next_id_type = IDType::FUNC_NAME;
     }
     else if (rule_key == "OPERAND->VARIABLE VARIABLEOPERANDTRANSFORM")
     {
-        this->next_IDENTIFIER_identifier_in_expression = true;
+        this->next_id_expression = true;
+        // this->next_id_type = IDType::OPERAND;
     }
     else if (rule_key == "VARIABLELVALUETRANSFORM->eps")
     {
@@ -485,11 +556,23 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     {
         this->ast_COMMAND_WHILESTATEMENT();
     }
+    else if (rule_key == "BRACEDBODY->{ BODY }")
+    {
+        this->body_count++;
+    }
     else if (rule_key == "BODY->eps")
     {
         // QDIR dir = this->next_body_end_functiondef ? QDIR::FRONT : QDIR::BACK;
-        this->print_queue();
+        this->body_count--;
         this->pop(QDIR::BACK); // Pop the body node
+
+        if (this->body_count == 0 && this->last_body_end_functiondef)
+        {
+            this->last_body_end_functiondef = false;
+            this->validate_and_fill_assign_nodes();
+            this->current_function_symbol_table->print();
+            this->current_function_symbol_table = nullptr;
+        }
     }
     else if (rule_key == "COMMAND->IFSTATEMENT")
     {
@@ -512,9 +595,15 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     else if (rule_key == "STATEMENT->FUNCTIONDEF" || rule_key == "METHOD->FUNCTIONDEF")
     {
         helper_ptr = this->ast_FUNCTIONDEF();
+
+        if (rule_key == "METHOD->FUNCTIONDEF")
+        {
+            this->next_id_type = IDType::METHOD_NAME;
+        }
     }
     else if (rule_key == "FUNCTIONBODY->BRACEDBODY")
     {
+        this->last_body_end_functiondef = true;
     }
     else if (rule_key == "RETURNSTATEMENT->return RETVALUE")
     {
@@ -534,9 +623,16 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     }
     else if (rule_key == "PARAMETERS->VARIABLE PARAMETERSREST" || rule_key == "PARAMETERSREST->, VARIABLE PARAMETERSREST")
     {
-        this->next_id_parameter = true;
+        // this->next_id_parameter = true;
+        this->next_id_type = IDType::PARAMETER;
         this->ast_PARAMETER(helper_ptr);
     }
-    this->print_queue();
-    std::cout << std::endl;
+
+    if (rule.get_lhs() == "STATEMENT" || rule.get_lhs() == "SINGLELINESTATEMENT" || rule_key == "PROGRAM->EOF")
+    {
+        this->validate_and_fill_assign_nodes();
+    }
+
+    // this->print_queue();
+    // std::cout << std::endl;
 }

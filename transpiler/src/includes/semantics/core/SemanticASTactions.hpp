@@ -2,7 +2,11 @@
 
 #include "parser/ast/AST.hpp"
 #include "ISemanticAction.hpp"
+#include "semantics/symtable/SymbolTable.hpp"
+#include "semantics/symtable/GlobalSymbolTable.hpp"
+#include "semantics/symtable/ClassSymbolTable.hpp"
 #include <deque>
+#include <stack>
 
 class SemanticASTactions : public ISemanticAction
 {
@@ -13,12 +17,31 @@ protected:
         BACK
     };
 
+    enum class IDType
+    {
+        FUNC_NAME,
+        METHOD_NAME,
+        CLASS_NAME,
+        INHERITANCE,
+        PARAMETER,
+        CLASS_VARIABLE,
+        ASSIGNABLE_OPERAND,
+
+        NONE
+    };
+
 public:
     using Node = AST_Node::NodeType;
 
-private:
 protected:
     AST ast; // AST we will be building
+
+    // Tables we will be filling
+    GlobalSymbolTable &global_symbol_table;
+
+    ClassSymbolTable *current_class_symbol_table;
+
+    SymbolTable *current_function_symbol_table;
 
     std::deque<AST_Node *> nodes_queue;
 
@@ -46,6 +69,8 @@ protected:
 
     template <typename... Children>
     AST_Node *make_tree(const std::string &value, Node type, Children... children);
+
+    void fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier = AccessSpecifier::UNUSED);
 
 public:
     SemanticASTactions(const std::string &root_value);
