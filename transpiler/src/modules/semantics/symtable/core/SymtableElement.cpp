@@ -36,8 +36,11 @@ SymtableElement::SymtableElement() : symbol_type(SymbolType::SymbolTypeEnum::UNK
 {
 }
 
-SymtableElement::SymtableElement(const SymbolType &type, const DataType &data_type, const std::optional<std::string> &value)
-    : symbol_type(type), possible_data_types({data_type}), value(value)
+SymtableElement::SymtableElement(const SymbolType &type,
+                                 const DataType &data_type,
+                                 const std::optional<AccessSpecifier> access_specifier,
+                                 const std::optional<std::string> &value)
+    : symbol_type(type), possible_data_types({data_type}), value(value), access_specifier(access_specifier)
 {
 }
 
@@ -49,4 +52,62 @@ bool SymtableElement::is_defined() const
 void SymtableElement::add_data_type(const DataType &data_type)
 {
     this->possible_data_types.push_back(data_type);
+}
+
+std::ostream &operator<<(std::ostream &os, const SymtableElement &element)
+{
+    os << "Symbol type: ";
+    switch (element.symbol_type.type)
+    {
+    case SymbolType::SymbolTypeEnum::VARIABLE:
+        os << "VARIABLE";
+        break;
+    case SymbolType::SymbolTypeEnum::FUNCTION:
+        os << "FUNCTION";
+        break;
+    case SymbolType::SymbolTypeEnum::CLASS:
+        os << "CLASS";
+        break;
+    case SymbolType::SymbolTypeEnum::FUNCTION_PARAMETER:
+        os << "FUNCTION_PARAMETER";
+        break;
+    case SymbolType::SymbolTypeEnum::LITERAL:
+        os << "LITERAL";
+        break;
+    case SymbolType::SymbolTypeEnum::UNKNOWN:
+        os << "UNKNOWN";
+        break;
+    }
+
+    SymbolTypeData *data = element.symbol_type.data;
+    if (data != nullptr)
+    {
+        os << " with additional data: ";
+        data->print(os);
+    }
+    else
+    {
+        os << std::endl;
+    }
+
+    os << "Possible data types: ";
+    for (const DataType &data_type : element.possible_data_types)
+    {
+        os << data_type << " ";
+    }
+    os << std::endl;
+
+    if (element.access_specifier.has_value())
+    {
+        set_access_specifier(element.access_specifier.value());
+        os << "Access specifier: " << access_spec_to_string() << std::endl;
+        os << std::endl;
+    }
+
+    if (element.value.has_value())
+    {
+        os << "Value: " << element.value.value() << std::endl;
+    }
+
+    return os;
 }

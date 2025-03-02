@@ -47,9 +47,13 @@ struct SymtableElement
 
     SymtableElement();
 
-    SymtableElement(const SymbolType &type, const DataType &data_type, const std::optional<std::string> &value = std::nullopt);
+    SymtableElement(const SymbolType &type, const DataType &data_type,
+                    const std::optional<AccessSpecifier> access_specifier = std::nullopt,
+                    const std::optional<std::string> &value = std::nullopt);
 
     bool is_defined() const;
 
     void add_data_type(const DataType &data_type);
+
+    friend std::ostream &operator<<(std::ostream &os, const SymtableElement &element);
 };

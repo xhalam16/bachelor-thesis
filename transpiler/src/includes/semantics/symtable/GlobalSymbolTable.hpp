@@ -1,5 +1,6 @@
 #pragma once
 #include "SymbolTable.hpp"
+#include "ClassSymbolTable.hpp"
 // Singleton class for the global symbol table
 class GlobalSymbolTable : public SymbolTable
 {
@@ -17,8 +18,29 @@ class GlobalSymbolTable : public SymbolTable
 
     GlobalSymbolTable &operator=(GlobalSymbolTable &&) = delete;
 
+    // Delete address-of operator
+    GlobalSymbolTable *operator&() = delete;
+
 public:
     static GlobalSymbolTable &get_instance();
 
-    ~GlobalSymbolTable();
+    bool class_exists(const std::string &name) const;
+
+    void add_class(const std::string &class_name, ClassSymbolTable *table);
+
+    void add_class(const std::string &class_name);
+
+    void add_function(const std::string &func_name, SymbolTable *function_symbol_table);
+
+    void add_function_parameter(const std::string &func_name, const std::string &param_name);
+
+    ClassSymbolTable *get_class_symbol_table(const std::string &class_name);
+
+    // Bring the print(const std::string &fpath) method into the scope of this class
+    // It gets hidden by the method below
+    using SymbolTable::print;
+
+    virtual void print(std::ostream &os = std::cout) const override;
+
+    virtual ~GlobalSymbolTable() override;
 };
