@@ -1,6 +1,10 @@
 #include "semantics/core/SemanticASTactions.hpp"
 
-SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root_value) {}
+SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root_value),
+                                                                        global_symbol_table(GlobalSymbolTable::get_instance()),
+                                                                        current_class_symbol_table()
+{
+}
 
 const AST &SemanticASTactions::get_ast() const
 {
@@ -147,4 +151,94 @@ void SemanticASTactions::print_queue() const
 AST_Node *SemanticASTactions::get_from_queue(QDIR dir, bool pop)
 {
     return dir == QDIR::FRONT ? this->get_queue_front(pop) : this->get_queue_back(pop);
+}
+
+void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier)
+{
+    static std::string current_class_name = "";
+    static std::string current_function_name = "";
+
+    // if (id_type != IDType::NONE)
+    // {
+    //     std::cout << "Adding symbol " << id << " to symbol table" << std::endl;
+    // }
+
+    if (id_type == IDType::CLASS_NAME)
+    {
+        // add to global symbol table and create a new class symbol table
+        this->current_class_symbol_table = new ClassSymbolTable(id);
+        current_class_name = id;
+        this->global_symbol_table.add_class(id, this->current_class_symbol_table);
+    }
+    else if (id_type == IDType::INHERITANCE)
+    {
+        // Find its class symbol table and set it as the parent of the current class symbol table
+        ClassSymbolTable *parent_class_symbol_table = this->global_symbol_table.get_class_symbol_table(id);
+        if (parent_class_symbol_table == nullptr)
+        {
+            throw std::runtime_error("Semantic error: Class " + id + " has no symbol table");
+        }
+
+        this->current_class_symbol_table->set_parent(parent_class_symbol_table);
+    }
+
+    if (id_type == IDType::METHOD_NAME || id_type == IDType::FUNC_NAME)
+    {
+        this->current_function_symbol_table = new SymbolTable();
+    }
+
+    if (id_type == IDType::METHOD_NAME || id_type == IDType::CLASS_VARIABLE)
+    {
+        // Add to class symbol table
+        current_function_name = id_type == IDType::METHOD_NAME ? id : current_function_name;
+
+        if (specifier == AccessSpecifier::UNUSED)
+        {
+            throw std::runtime_error("Access specifier not set for class variable");
+        }
+        // this->current_class_symbol_table->add_class_member(id, specifier, id_type == IDType::METHOD_NAME);
+
+        id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_class_symbol_table)
+                                       : this->current_class_symbol_table->add_class_variable(id, specifier);
+
+        // this->current_class_symbol_table->print();
+    }
+
+    if (id_type == IDType::FUNC_NAME)
+    {
+        // Add to global symbol table
+        current_function_name = id;
+        this->global_symbol_table.add_function(id, this->current_function_symbol_table);
+    }
+
+    if (id_type == IDType::PARAMETER)
+    {
+        bool is_method = this->current_class_symbol_table != nullptr;
+
+        if (is_method)
+        {
+            this->current_class_symbol_table->add_method_parameter(current_function_name, id);
+        }
+        else
+        {
+            this->global_symbol_table.add_function_parameter(current_function_name, id);
+        }
+
+        this->current_function_symbol_table->add_var(id, DataType(DataType::DataTypeEnum::UNKNOWN));
+    }
+
+    if (id_type == IDType::ASSIGNABLE_OPERAND)
+    {
+        // either to local table or global table
+        // PHP has function scope -- local table per function
+        bool in_function = this->current_function_symbol_table != nullptr;
+
+        SymbolTable &table = in_function ? *this->current_function_symbol_table : this->global_symbol_table;
+
+        // In PHP, redefinition of a variable is allowed
+        if (!table.variable_exists(id))
+        {
+            table.add_var(id, DataType(DataType::DataTypeEnum::UNKNOWN));
+        }
+    }
 }

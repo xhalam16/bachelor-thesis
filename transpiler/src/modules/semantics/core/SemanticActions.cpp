@@ -1,6 +1,6 @@
 #include "semantics/core/SemanticActions.hpp"
 
-SemanticActions::SemanticActions() : global_symbol_table(GlobalSymbolTable::get_instance()), in_function_block(false)
+SemanticActions::SemanticActions() : global_symbol_table(GlobalSymbolTable::get_instance())
 {
 }
 

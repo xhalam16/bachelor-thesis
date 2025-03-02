@@ -17,7 +17,8 @@ struct DataType
         NIL,
         ARRAY,      // indexed array (or list in Python)
         DICTIONARY, // a.k.a associative array in PHP
-        UNKNOWN     // for error handling
+        UNUSED,
+        UNKNOWN // for error handling
     };
 
     DataTypeEnum type_name;
@@ -32,6 +33,8 @@ struct DataType
     DataType &operator=(const DataType &other) = default;
 
     bool operator==(const DataType &other) const;
+
+    friend std::ostream &operator<<(std::ostream &os, const DataType &dt);
 
     std::vector<std::string> get_class_hierarchy() const;
 };

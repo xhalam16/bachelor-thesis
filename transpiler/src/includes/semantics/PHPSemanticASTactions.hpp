@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/SemanticASTactions.hpp"
+#include "utils/VectorUtils.hpp"
 
 class PHPSemanticASTactions : public SemanticASTactions
 {
@@ -13,11 +14,19 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline bool is_expression_op_expression(const Rule &r);
 
+    inline bool is_assign_op(const std::string &op);
+
     inline void append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
 
     inline void add_class_member(const std::string &val, Node type, bool add_to_q = false);
 
     inline void add_class_member(AST_Node *member, bool add_to_q = false);
+
+    inline bool validate_assign_node(AST_Node *node); // This also writes into symtables
+
+    inline void validate_and_fill_assign_nodes();
+
+    // ------------------ Semantic AST actions ------------------
 
     inline void ast_STATEMENT_CLASSDEF();
 
@@ -52,19 +61,19 @@ class PHPSemanticASTactions : public SemanticASTactions
     inline void ast_ACCESSMODIFIER(const std::string &mod, AST_Node *class_body);
 
     // State variables
-    bool next_IDENTIFIER_identifier_in_expression;
-
     bool preincrement_decrement;
 
     bool next_identifier_variable;
 
-    bool next_id_func_def_name;
+    bool next_id_expression;
 
-    bool next_id_parameter;
+    IDType next_id_type;
 
-    bool next_id_class_def_name;
+    unsigned body_count;
 
-    bool next_id_class_member;
+    bool last_body_end_functiondef;
+
+    std::vector<AST_Node *> assign_nodes;
 
 public:
     PHPSemanticASTactions(const std::string &root_value);

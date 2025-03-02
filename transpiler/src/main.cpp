@@ -45,6 +45,9 @@ void action(const Language src_lang, const std::string &fpath)
     std::cout << "Parsing result:" << result << std::endl;
     // std::cout << parser.get_ast() << std::endl;
     parser.get_ast().printDot("ast.dot");
+
+    GlobalSymbolTable &gst = GlobalSymbolTable::get_instance();
+    gst.print("gst.txt");
 }
 
 int main(int argc, char *argv[])

@@ -60,3 +60,54 @@ std::vector<std::string> DataType::get_class_hierarchy() const
 
     return hierarchy;
 }
+
+std::ostream &operator<<(std::ostream &os, const DataType &dt)
+{
+    os << "DataType: ";
+    switch (dt.type_name)
+    {
+    case DataType::DataTypeEnum::INT:
+        os << "INT";
+        break;
+    case DataType::DataTypeEnum::FLOAT:
+        os << "FLOAT";
+        break;
+    case DataType::DataTypeEnum::STRING:
+        os << "STRING";
+        break;
+    case DataType::DataTypeEnum::BOOL:
+        os << "BOOL";
+        break;
+    case DataType::DataTypeEnum::VOID:
+        os << "VOID";
+        break;
+    case DataType::DataTypeEnum::CLASS_INSTANCE:
+        os << "CLASS_INSTANCE";
+        break;
+    case DataType::DataTypeEnum::NIL:
+        os << "NIL";
+        break;
+    case DataType::DataTypeEnum::ARRAY:
+        os << "ARRAY";
+        break;
+    case DataType::DataTypeEnum::DICTIONARY:
+        os << "DICTIONARY";
+        break;
+    case DataType::DataTypeEnum::UNUSED:
+        os << "UNUSED";
+        break;
+    case DataType::DataTypeEnum::UNKNOWN:
+        os << "UNKNOWN";
+        break;
+    default:
+        os << "INVALID";
+        break;
+    }
+
+    if (dt.additional_info.has_value())
+    {
+        os << " (" << dt.additional_info.value() << ")";
+    }
+
+    return os;
+}

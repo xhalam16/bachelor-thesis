@@ -61,4 +61,10 @@ public:
     {
         v.erase(std::remove(v.begin(), v.end(), elem), v.end());
     }
+
+    template <typename T>
+    static inline bool contains(const std::vector<T> &v, const T &elem)
+    {
+        return std::find(v.begin(), v.end(), elem) != v.end();
+    }
 };

@@ -1,24 +1,38 @@
 #pragma once
 #include <unordered_map>
 #include <string>
+#include <fstream>
 #include "core/SymtableElement.hpp"
 
 class SymbolTable
 {
-    std::unordered_map<std::string, SymtableElement> table;
 
+protected:
+    std::unordered_map<std::string, SymtableElement> table;
     bool entry_exists(const std::string &name) const;
 
-    bool add_symbol(const std::string &name, const SymtableElement &symbol);
+    void add_symbol(const std::string &name, const SymtableElement &symbol);
+
+    void add_func(const std::string &name, const DataType &return_type, SymbolTable *table, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
+
+    void add_func_parameter(const std::string &func_name, const std::string &param_name, bool is_method = false);
 
 public:
     SymbolTable() = default;
 
-    bool variable_exists(const std::string &name) const;
+    virtual bool variable_exists(const std::string &name) const;
 
-    bool class_exists(const std::string &name) const;
+    bool function_exists(const std::string &name) const;
 
     SymtableElement &get_symbol(const std::string &name);
 
-    bool add_variable(const std::string &name, const DataType &type);
+    const SymtableElement &get_symbol(const std::string &name) const;
+
+    virtual void add_var(const std::string &name, const DataType &type, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
+
+    virtual void print(std::ostream &os = std::cout) const;
+
+    void print(const std::string &fpath) const;
+
+    virtual ~SymbolTable() = default;
 };

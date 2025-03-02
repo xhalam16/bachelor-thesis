@@ -75,4 +75,12 @@ public:
     NodeType get_type() const;
 
     void set_type(NodeType type);
+
+    const AST_Node *get_child(int index) const;
+
+    const AST_Node *get_leftmost_child() const;
+
+    const AST_Node *get_rightmost_child() const;
+
+    size_t get_children_count() const;
 };
