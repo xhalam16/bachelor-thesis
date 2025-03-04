@@ -389,7 +389,7 @@ void ExpressionParser<TokenType>::apply_terminal_substitutions(std::vector<Rule>
 template <typename TokenType>
 bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
 {
-    std::cout << "Parsing expression with end marker " << exp_end_marker << std::endl;
+    // std::cout << "Parsing expression with end marker " << exp_end_marker << std::endl;
     const Token<TokenType> &curr_token = this->parent_parser.current_token;
     // this->parent_parser.next_token(); // Simulate reading the next token
     const PrecedenceTable &prec_table = this->precedence_table;
@@ -596,7 +596,10 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker)
     for (const Rule &r : right_side_reversed)
     {
         // std::cout << "final right derivation is " << r.to_string() << std::endl;
-        this->parent_parser.semantic_analyzer.semantic_build_ast(r);
+        if (!this->parent_parser.semantic_analyzer.semantic_analysis(r))
+        {
+            return false;
+        }
     }
 
     // for (const Rule &r : this->leftmost_derivation_sequence)
