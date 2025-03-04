@@ -30,6 +30,11 @@ bool SymbolType::is_literal() const
     return this->type == SymbolTypeEnum::LITERAL;
 }
 
+bool SymbolType::is_reference() const
+{
+    return this->type == SymbolTypeEnum::GLOBAL_REF;
+}
+
 // ------------------ SymtableElement ------------------
 
 SymtableElement::SymtableElement() : symbol_type(SymbolType::SymbolTypeEnum::UNKNOWN)
@@ -51,7 +56,24 @@ bool SymtableElement::is_defined() const
 
 void SymtableElement::add_data_type(const DataType &data_type)
 {
-    this->possible_data_types.push_back(data_type);
+    if (this->symbol_type.is_reference())
+    {
+        GlobalRefSymbolData *ref = static_cast<GlobalRefSymbolData *>(this->symbol_type.data);
+
+        ref->get_reference()->add_data_type(data_type);
+    }
+    else
+    {
+        this->possible_data_types.insert(data_type);
+    }
+}
+
+void SymtableElement::add_data_types(const std::unordered_set<DataType> &data_types)
+{
+    for (const DataType &data_type : data_types)
+    {
+        this->add_data_type(data_type);
+    }
 }
 
 std::ostream &operator<<(std::ostream &os, const SymtableElement &element)
@@ -73,6 +95,9 @@ std::ostream &operator<<(std::ostream &os, const SymtableElement &element)
         break;
     case SymbolType::SymbolTypeEnum::LITERAL:
         os << "LITERAL";
+        break;
+    case SymbolType::SymbolTypeEnum::GLOBAL_REF:
+        os << "GLOBAL_REF";
         break;
     case SymbolType::SymbolTypeEnum::UNKNOWN:
         os << "UNKNOWN";
@@ -110,4 +135,14 @@ std::ostream &operator<<(std::ostream &os, const SymtableElement &element)
     }
 
     return os;
+}
+
+bool SymtableElement::has_unambiguous_data_type() const
+{
+    return this->possible_data_types.size() == 1;
+}
+
+void SymtableElement::set_data_types(const std::unordered_set<DataType> &data_types)
+{
+    this->possible_data_types = data_types;
 }
