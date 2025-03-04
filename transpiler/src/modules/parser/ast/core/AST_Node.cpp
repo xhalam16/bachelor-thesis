@@ -240,3 +240,68 @@ size_t AST_Node::get_children_count() const
 {
     return this->children.size();
 }
+
+AST_Node *AST_Node::get_furthest_parent()
+{
+    AST_Node *parent = this->parent;
+    while (parent->parent != nullptr)
+    {
+        parent = parent->parent;
+    }
+    return parent;
+}
+
+void AST_Node::foreach_child(const std::function<void(const AST_Node *)> &callback) const
+{
+    for (const auto &child : this->children)
+    {
+        callback(child);
+    }
+}
+
+void AST_Node::inorder_traversal(const std::function<void(const AST_Node *)> &callback) const
+{
+    for (const auto &child : this->children)
+    {
+        child->inorder_traversal(callback);
+    }
+
+    callback(this);
+}
+
+const AST_Node *AST_Node::get_parent() const
+{
+    return this->parent;
+}
+
+bool AST_Node::operator==(const AST_Node &other) const
+{
+    return this->id == other.id;
+}
+
+size_t AST_Node::child_index(const AST_Node *child) const
+{
+    for (size_t i = 0; i < this->children.size(); i++)
+    {
+        if (this->children[i] == child)
+        {
+            return i;
+        }
+    }
+
+    throw std::runtime_error("Child not found in parent");
+}
+
+const std::vector<AST_Node *> &AST_Node::get_children() const
+{
+    return this->children;
+}
+
+bool AST_Node::eq(const AST_Node *other) const
+{
+    bool condition = this->value == other->value &&
+                     this->type == other->type &&
+                     this->children.size() == other->children.size();
+
+    return condition;
+}

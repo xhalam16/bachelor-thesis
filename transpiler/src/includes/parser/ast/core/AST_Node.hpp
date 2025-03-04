@@ -13,6 +13,7 @@ public:
         BLOCK,
         BIN_OP,
         UN_OP,
+        ASSIGN,
         NUMBER,
         BOOLEAN,
         STRING,
@@ -50,6 +51,8 @@ public:
 
     AST_Node &operator=(AST_Node &&other) noexcept;
 
+    bool operator==(const AST_Node &other) const;
+
     void print(std::ostream &os = std::cout, int indent = 0) const;
 
     void printDot(std::ofstream &file) const;
@@ -63,6 +66,8 @@ public:
     int get_id() const;
 
     AST_Node *find_node(const int node_id);
+
+    AST_Node *get_furthest_parent();
 
     void set_value(const std::string &value);
 
@@ -82,5 +87,18 @@ public:
 
     const AST_Node *get_rightmost_child() const;
 
+    // The callback does NOT modify children
+    void foreach_child(const std::function<void(const AST_Node *)> &callback) const;
+
+    void inorder_traversal(const std::function<void(const AST_Node *)> &callback) const;
+
     size_t get_children_count() const;
+
+    const AST_Node *get_parent() const;
+
+    size_t child_index(const AST_Node *child) const;
+
+    const std::vector<AST_Node *> &get_children() const;
+
+    bool eq(const AST_Node *other) const;
 };
