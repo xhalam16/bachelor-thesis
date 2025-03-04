@@ -1,5 +1,6 @@
 #include "semantics/PHPSemanticASTactions.hpp"
 #include <iostream>
+#include "utils/StrUtils.hpp"
 
 PHPSemanticASTactions::PHPSemanticASTactions(const std::string &root_value) : SemanticASTactions(root_value),
                                                                               preincrement_decrement(false),
@@ -18,6 +19,11 @@ inline void PHPSemanticASTactions::expression_operator_expression(const std::str
     // Changes the value of the front node in the queue to the operator
 
     Node t = is_binary ? Node::BIN_OP : Node::UN_OP;
+
+    if (this->is_assign_op(op))
+    {
+        t = Node::ASSIGN;
+    }
 
     AST_Node *operator_node = new AST_Node(op, t);
 
@@ -49,8 +55,6 @@ inline void PHPSemanticASTactions::postfix_operator(const std::string &op)
 
     AST_Node *operator_node = new AST_Node(op, Node::UN_OP);
 
-    this->print_queue();
-
     AST_Node *operand = this->next_id_expression ? this->get_queue_back() : this->get_queue_front();
 
     // std::cout << "operand type is" << static_cast<int>(operand->get_type()) << std::endl;
@@ -81,6 +85,7 @@ inline bool PHPSemanticASTactions::is_assign_op(const std::string &op)
     return VectorUtils::contains(assignments, op);
 }
 
+// Note: If appending, does POP only if it is not a block
 inline void PHPSemanticASTactions::append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q)
 {
     bool q_empty = this->nodes_queue.empty();
@@ -101,16 +106,38 @@ inline void PHPSemanticASTactions::append_or_override(const std::string &val, No
     }
 }
 
-inline void PHPSemanticASTactions::add_class_member(const std::string &val, Node type, bool add_to_q)
+// Note: Does NOT pop ever, always appends
+inline void PHPSemanticASTactions::append_no_pop(const std::string &val, Node type, QDIR dir, bool add_to_q)
 {
-    AST_Node *access_mod = this->get_queue_back();
-    AST_Node *class_member = new AST_Node(val, type);
-    access_mod->add_child(class_member);
+    AST_Node *new_node = new AST_Node(val, type);
+
+    AST_Node *top = this->get_from_queue(dir, false);
+
+    if (top == nullptr)
+    {
+        // Appending to root
+        this->ast.insert_root_child(new_node);
+    }
+    else
+    {
+        top->add_child(new_node);
+    }
 
     if (add_to_q)
-    {
-        this->add_to_queue(class_member);
-    }
+        this->add_to_queue(new_node);
+}
+
+inline void PHPSemanticASTactions::add_class_member(const std::string &val, Node type, bool add_to_q)
+{
+    // AST_Node *access_mod = this->get_queue_back();
+    // AST_Node *class_member = new AST_Node(val, type);
+    // access_mod->add_child(class_member);
+
+    // if (add_to_q)
+    // {
+    //     this->add_to_queue(class_member);
+    // }
+    this->add_class_member(new AST_Node(val, type), add_to_q);
 }
 
 inline void PHPSemanticASTactions::add_class_member(AST_Node *member, bool add_to_q)
@@ -138,20 +165,32 @@ inline void PHPSemanticASTactions::validate_and_fill_assign_nodes()
 {
     // Validates the assign nodes and fills the symbol tables
 
+    // std::cout << "assign nodes count: " << this->assign_nodes.size() << std::endl;
+
     for (AST_Node *node : this->assign_nodes)
     {
         bool r = this->validate_assign_node(node);
-        std::cout << "valid assign?: " << (r ? "yes" : "no") << std::endl;
         if (r)
         {
             this->fill_symtable(node->get_leftmost_child()->get_value(), IDType::ASSIGNABLE_OPERAND);
         }
-        else
-        {
-            throw std::runtime_error("Semantic error: Invalid assignment");
-        }
+        // else
+        // {
+        //     throw std::runtime_error("Semantic error: Invalid assignment");
+        // }
     }
+
     this->assign_nodes.clear();
+}
+
+inline bool PHPSemanticASTactions::is_statement_end(const Rule &r) const
+{
+    // Checks if the rule is a statement end rule
+    // A statement end rule is a rule that ends a statement
+    // For example, a rule that ends with a semicolon
+
+    return r.get_lhs() == "STATEMENT" || r.key() == "PROGRAM->EOF";
+    // return StrUtils::ends_with(r.key(), ";") || r.get_lhs() == "COMMAND";
 }
 
 // ------------------- AST actions -------------------
@@ -206,7 +245,9 @@ inline void PHPSemanticASTactions::ast_IDENTIFIER_identifier(const std::string &
     // Associated with rule IDENTIFIER -> identifier
 
     // Do NOT pop, since there might be something after variable (like ++ or --)
-    Node t = this->next_identifier_variable ? Node::VARIABLE : Node::IDENTIFIER;
+    Node t = this->next_identifier_variable
+                 ? Node::VARIABLE
+                 : Node::IDENTIFIER;
 
     if (this->next_id_expression)
     {
@@ -219,6 +260,10 @@ inline void PHPSemanticASTactions::ast_IDENTIFIER_identifier(const std::string &
     else if (this->next_id_type == IDType::PARAMETER)
     {
         this->change_value_back(id_value, t);
+    }
+    else if (this->next_id_type == IDType::GLOBAL)
+    {
+        this->append_no_pop(id_value, t, QDIR::BACK, false);
     }
     else
     {
@@ -418,15 +463,35 @@ inline void PHPSemanticASTactions::ast_ACCESSMODIFIER(const std::string &mod, AS
     to_access_specifier(mod); // current_access_specifier now stores the access specifier
 }
 
-inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
+inline void PHPSemanticASTactions::ast_GLOBAL()
+{
+    // Associated with rule global VARIABLE GLOBALSTATEMENTREST
+    // Creates new AST node Global
+    // Returns the new AST node
+
+    AST_Node *global = new AST_Node("global", Node::STATEMENT);
+
+    this->append_tree_node(global);
+
+    this->add_to_queue(global);
+}
+
+inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determinant)
 {
 
+    const Rule &rule = determinant;
     const std::string rule_key = rule.key();
     // std::cout << std::endl;
     // this->print_queue();
     // std::cout << "rule key: " << rule_key << std::endl;
     static AST_Node *helper_ptr = nullptr;
     static AST_Node *block_ptr = nullptr; // Used for class body
+    static size_t child_index = 0;
+
+    if (rule.get_lhs() == "STATEMENT" || rule.get_lhs() == "SINGLELINESTATEMENT" || rule_key == "PROGRAM->EOF")
+    {
+        // this->validate_and_fill_assign_nodes();
+    }
 
     if (rule_key == "STATEMENT->CLASSDEF")
     {
@@ -481,7 +546,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     {
         // Reset the access specifier
         reset_access_specifier();
-        this->current_class_symbol_table->print();
+        // this->current_class_symbol_table->print();
         this->current_class_symbol_table = nullptr;
         block_ptr = nullptr;
     }
@@ -524,6 +589,12 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
     {
         this->ast_LITERAL_literal("false", Node::BOOLEAN);
     }
+    else if (rule_key == "STRING->String")
+    {
+        const std::string &string_value = rule.get_terminal_substitution("string");
+        this->ast_LITERAL_literal(string_value, Node::STRING);
+    }
+
     else if (rule_key == "VARIABLE->$ IDENTIFIER")
     {
         this->next_identifier_variable = true;
@@ -569,8 +640,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
         if (this->body_count == 0 && this->last_body_end_functiondef)
         {
             this->last_body_end_functiondef = false;
-            this->validate_and_fill_assign_nodes();
-            this->current_function_symbol_table->print();
+            // this->validate_and_fill_assign_nodes();
+            // this->current_function_symbol_table->print();
             this->current_function_symbol_table = nullptr;
         }
     }
@@ -627,10 +698,19 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &rule)
         this->next_id_type = IDType::PARAMETER;
         this->ast_PARAMETER(helper_ptr);
     }
-
-    if (rule.get_lhs() == "STATEMENT" || rule.get_lhs() == "SINGLELINESTATEMENT" || rule_key == "PROGRAM->EOF")
+    else if (rule_key == "GLOBALSTATEMENT->global VARIABLE GLOBALSTATEMENTREST")
     {
-        this->validate_and_fill_assign_nodes();
+
+        ast_GLOBAL();
+        this->next_id_type = IDType::GLOBAL;
+    }
+    else if (rule_key == "GLOBALSTATEMENTREST->, VARIABLE GLOBALSTATEMENTREST")
+    {
+        this->next_id_type = IDType::GLOBAL;
+    }
+    else if (rule_key == "GLOBALSTATEMENTREST->eps")
+    {
+        this->pop(QDIR::BACK);
     }
 
     // this->print_queue();

@@ -18,6 +18,8 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
 
+    inline void append_no_pop(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
+
     inline void add_class_member(const std::string &val, Node type, bool add_to_q = false);
 
     inline void add_class_member(AST_Node *member, bool add_to_q = false);
@@ -60,6 +62,8 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void ast_ACCESSMODIFIER(const std::string &mod, AST_Node *class_body);
 
+    inline void ast_GLOBAL();
+
     // State variables
     bool preincrement_decrement;
 
@@ -80,5 +84,7 @@ public:
 
     virtual inline void perform_semantic_action(const Rule &rule) override final;
 
-    ~PHPSemanticASTactions() = default;
+    virtual inline bool is_statement_end(const Rule &r) const override final;
+
+    virtual ~PHPSemanticASTactions() override = default;
 };

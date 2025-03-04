@@ -5,10 +5,11 @@
 #include "semantics/symtable/SymbolTable.hpp"
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 #include "semantics/symtable/ClassSymbolTable.hpp"
+#include "parser/grammar/Rule.hpp"
 #include <deque>
 #include <stack>
 
-class SemanticASTactions : public ISemanticAction
+class SemanticASTactions : public ISemanticAction<Rule>
 {
 protected:
     enum class QDIR
@@ -26,6 +27,7 @@ protected:
         PARAMETER,
         CLASS_VARIABLE,
         ASSIGNABLE_OPERAND,
+        GLOBAL,
 
         NONE
     };
@@ -63,7 +65,7 @@ protected:
 
     void change_value_back(const std::string &new_value, Node node_type, bool pop = true);
 
-    void append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT);
+    void append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT, bool pop_when_not_block = true);
 
     void print_queue() const;
 
@@ -75,9 +77,11 @@ protected:
 public:
     SemanticASTactions(const std::string &root_value);
 
+    virtual bool is_statement_end(const Rule &r) const = 0;
+
     const AST &get_ast() const;
 
-    ~SemanticASTactions();
+    virtual ~SemanticASTactions();
 };
 
 #include "../templates/SemanticASTactions.tpp"

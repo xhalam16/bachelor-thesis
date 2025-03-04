@@ -1,11 +1,12 @@
 #pragma once
-#include "parser/grammar/Rule.hpp"
 
+// T specifies the type of the data that the semantic action will be perfomed based on
+template <typename T>
 class ISemanticAction
 {
 
 public:
-    virtual void perform_semantic_action(const Rule &rule) = 0;
+    virtual void perform_semantic_action(const T &determinant) = 0;
 
     virtual ~ISemanticAction() = default;
 };
