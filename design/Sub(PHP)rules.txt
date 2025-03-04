@@ -3,7 +3,7 @@
 <Program> ::= "EOF"
 
 # TODO: Add <TryCatchStatement>
-<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";"
+<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";" | <GlobalStatement> ";"
 
 #<ExpressionOrAssign> ::= <Variable> | <FunctionCall>
 #<ExpressionRV> ::= <ImmediateValue> | <FunctionCall>
@@ -11,6 +11,10 @@
 #<LVR> ::= <Assign> <Expression> | <ExpressionRest>
 
 <Statement> ::= <FunctionDef> | <ClassDef> | <Command>
+
+
+<GlobalStatement> ::= "global" <Variable> <GlobalStatementRest>
+<GlobalStatementRest> ::= "," <Variable> <GlobalStatementRest> | E
 
 <ConditionIfWhile> ::= <ExpressionControlStructure>
 <ExpressionControlStructure> ::= <Expression>
