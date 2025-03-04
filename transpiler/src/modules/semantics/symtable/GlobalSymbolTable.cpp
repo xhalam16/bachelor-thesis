@@ -80,6 +80,30 @@ ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &c
     return class_data->get_class_symbol_table();
 }
 
+SymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name)
+{
+    if (!this->function_exists(func_name))
+    {
+        throw std::runtime_error("Semantic error: Function " + func_name + " does not exist");
+    }
+
+    SymtableElement &elem = this->get_symbol(func_name);
+
+    if (!elem.symbol_type.is_function())
+    {
+        throw std::runtime_error("Semantic error: " + func_name + " is not a function");
+    }
+
+    FunctionSymbolData *func_data = static_cast<FunctionSymbolData *>(elem.symbol_type.data);
+
+    if (func_data == nullptr)
+    {
+        throw std::runtime_error("Semantic error: Function " + func_name + " has no data");
+    }
+
+    return func_data->get_function_symbol_table();
+}
+
 void GlobalSymbolTable::print(std::ostream &os) const
 {
     os << "------------------ Global Symbol Table ------------------" << std::endl;
@@ -95,4 +119,9 @@ void GlobalSymbolTable::print(std::ostream &os) const
 void GlobalSymbolTable::add_function_parameter(const std::string &func_name, const std::string &param_name)
 {
     this->add_func_parameter(func_name, param_name);
+}
+
+SymbolTable::Type GlobalSymbolTable::get_type() const
+{
+    return SymbolTable::Type::GLOBAL;
 }

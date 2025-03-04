@@ -7,7 +7,7 @@ bool SymbolTable::entry_exists(const std::string &name) const
 
 bool SymbolTable::variable_exists(const std::string &name) const
 {
-    return this->entry_exists(name) && this->table.at(name).symbol_type.is_variable();
+    return this->entry_exists(name) && (this->table.at(name).symbol_type.is_variable() || this->table.at(name).symbol_type.is_reference());
 }
 
 SymtableElement &SymbolTable::get_symbol(const std::string &name)
@@ -86,6 +86,14 @@ void SymbolTable::add_var(const std::string &name, const DataType &type, AccessS
     this->add_symbol(name, elem);
 }
 
+void SymbolTable::add_var(const std::string &name, const std::unordered_set<DataType> &types, AccessSpecifier access_spec)
+{
+    this->add_var(name, DataType(types.begin()->type_name), access_spec);
+
+    SymtableElement &elem = this->get_symbol(name);
+    elem.add_data_types(types);
+}
+
 void SymbolTable::add_func_parameter(const std::string &func_name, const std::string &param_name, bool is_method)
 {
     const std::string subject = is_method ? "Method" : "Function";
@@ -110,4 +118,16 @@ void SymbolTable::add_func_parameter(const std::string &func_name, const std::st
     {
         throw std::runtime_error("Parameter " + param_name + " already exists in " + subject + " " + func_name);
     }
+}
+
+void SymbolTable::add_reference(const std::string &name, SymtableElement *reference)
+{
+    SymbolType symbolType(SymbolType::SymbolTypeEnum::GLOBAL_REF, new GlobalRefSymbolData(reference));
+    SymtableElement elem(symbolType, DataType(DataType::DataTypeEnum::UNUSED));
+    this->add_symbol(name, elem);
+}
+
+SymbolTable::Type SymbolTable::get_type() const
+{
+    return SymbolTable::Type::LOCAL;
 }

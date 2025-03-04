@@ -28,5 +28,7 @@ public:
 
     virtual void print(std::ostream &os = std::cout) const override;
 
+    virtual Type get_type() const override;
+
     virtual ~ClassSymbolTable() override = default;
 };

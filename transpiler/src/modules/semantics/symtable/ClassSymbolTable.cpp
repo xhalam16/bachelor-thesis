@@ -67,3 +67,8 @@ void ClassSymbolTable::print(std::ostream &os) const
     os << "-------------------------------------------------" << std::endl;
     os << std::endl;
 }
+
+SymbolTable::Type ClassSymbolTable::get_type() const
+{
+    return SymbolTable::Type::CLASS;
+}
