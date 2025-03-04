@@ -6,6 +6,7 @@
 
 class ClassSymbolTable;
 class SymbolTable;
+struct SymtableElement;
 
 // Empty class to be used as a base class for all SymbolData classes
 class SymbolTypeData
@@ -57,6 +58,18 @@ public:
     ClassSymbolTable *get_class_symbol_table();
 
     void set_class_symbol_table(ClassSymbolTable *class_symbol_table);
+
+    virtual void print(std::ostream &os = std::cout) const override;
+};
+
+class GlobalRefSymbolData : public SymbolTypeData
+{
+    SymtableElement *reference;
+
+public:
+    GlobalRefSymbolData(SymtableElement *reference);
+
+    SymtableElement *get_reference();
 
     virtual void print(std::ostream &os = std::cout) const override;
 };
