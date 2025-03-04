@@ -38,3 +38,16 @@ struct DataType
 
     std::vector<std::string> get_class_hierarchy() const;
 };
+
+// Hash function for DataType
+namespace std
+{
+    template <>
+    struct hash<DataType>
+    {
+        std::size_t operator()(const DataType &dt) const
+        {
+            return std::hash<int>()(static_cast<int>(dt.type_name));
+        }
+    };
+}
