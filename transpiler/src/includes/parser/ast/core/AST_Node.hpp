@@ -17,13 +17,17 @@ public:
         NUMBER,
         BOOLEAN,
         STRING,
+        NIL,
         IDENTIFIER,
         VARIABLE,
         STATEMENT,
         EXPRESSION,
         ACCESS_MODIFIER,
         FUNCTION,
+        CLASSDEF,
         METHOD,
+        DATATYPE,
+        DATATYPE_CLASS,
 
         UNKNOWN
     };
@@ -86,6 +90,8 @@ public:
     const AST_Node *get_leftmost_child() const;
 
     const AST_Node *get_rightmost_child() const;
+
+    const AST_Node *get_furthest_right_child() const;
 
     // The callback does NOT modify children
     void foreach_child(const std::function<void(const AST_Node *)> &callback) const;

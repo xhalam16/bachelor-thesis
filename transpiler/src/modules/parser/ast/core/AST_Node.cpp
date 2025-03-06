@@ -228,11 +228,21 @@ const AST_Node *AST_Node::get_child(int index) const
 
 const AST_Node *AST_Node::get_leftmost_child() const
 {
+    if (this->children.empty())
+    {
+        return nullptr;
+    }
+
     return this->children.front();
 }
 
 const AST_Node *AST_Node::get_rightmost_child() const
 {
+    if (this->children.empty())
+    {
+        return nullptr;
+    }
+
     return this->children.back();
 }
 
@@ -249,6 +259,26 @@ AST_Node *AST_Node::get_furthest_parent()
         parent = parent->parent;
     }
     return parent;
+}
+
+const AST_Node *AST_Node::get_furthest_right_child() const
+{
+    if (this->children.empty())
+    {
+        return nullptr;
+    }
+
+    std::function<const AST_Node *(const AST_Node *)> get_rightmost_child = [&get_rightmost_child](const AST_Node *node)
+    {
+        if (node->children.empty())
+        {
+            return node;
+        }
+
+        return get_rightmost_child(node->get_rightmost_child());
+    };
+
+    return get_rightmost_child(this);
 }
 
 void AST_Node::foreach_child(const std::function<void(const AST_Node *)> &callback) const
