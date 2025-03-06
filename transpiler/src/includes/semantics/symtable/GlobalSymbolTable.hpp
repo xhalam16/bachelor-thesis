@@ -19,7 +19,7 @@ class GlobalSymbolTable : public SymbolTable
     GlobalSymbolTable &operator=(GlobalSymbolTable &&) = delete;
 
     // Delete address-of operator
-    GlobalSymbolTable *operator&() = delete;
+    // GlobalSymbolTable *operator&() = delete;
 
 public:
     static GlobalSymbolTable &get_instance();
@@ -36,11 +36,15 @@ public:
 
     ClassSymbolTable *get_class_symbol_table(const std::string &class_name);
 
+    SymbolTable *get_function_symbol_table(const std::string &func_name);
+
     // Bring the print(const std::string &fpath) method into the scope of this class
     // It gets hidden by the method below
     using SymbolTable::print;
 
     virtual void print(std::ostream &os = std::cout) const override;
+
+    virtual Type get_type() const override;
 
     virtual ~GlobalSymbolTable() override;
 };

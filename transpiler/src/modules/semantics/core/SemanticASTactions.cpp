@@ -6,14 +6,25 @@ SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root
 {
 }
 
-const AST &SemanticASTactions::get_ast() const
+// protected
+AST &SemanticASTactions::get_ast()
 {
     return this->ast;
 }
 
-SemanticASTactions::~SemanticASTactions()
+const std::deque<AST_Node *> &SemanticASTactions::get_queue() const
 {
-    this->ast.clear();
+    return this->nodes_queue;
+}
+
+void SemanticASTactions::set_current_class_symbol_table(ClassSymbolTable *table)
+{
+    this->current_class_symbol_table = table;
+}
+
+void SemanticASTactions::set_current_function_symbol_table(SymbolTable *table)
+{
+    this->current_function_symbol_table = table;
 }
 
 AST_Node *SemanticASTactions::get_queue_front(bool pop)
@@ -105,7 +116,7 @@ void SemanticASTactions::pop(SemanticASTactions::QDIR dir)
     }
 }
 
-void SemanticASTactions::append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir)
+void SemanticASTactions::append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir, bool pop_when_not_block)
 {
     // Appends a new node to the front or back of the queue
     // If front_queue is true, the node is appended to the front
@@ -117,7 +128,8 @@ void SemanticASTactions::append_tree_node(AST_Node *node, SemanticASTactions::QD
         if (parent->get_type() != Node::BLOCK)
         {
             // Pop it
-            this->pop(dir);
+            if (pop_when_not_block)
+                this->pop(dir);
             parent->set_value(node->get_value());
             parent->set_type(node->get_type());
             parent->override_children(node);
@@ -157,11 +169,17 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 {
     static std::string current_class_name = "";
     static std::string current_function_name = "";
+    static std::string next_data_type_str = "";
 
     // if (id_type != IDType::NONE)
     // {
     //     std::cout << "Adding symbol " << id << " to symbol table" << std::endl;
     // }
+
+    if (id_type == IDType::DATATYPE)
+    {
+        next_data_type_str = id;
+    }
 
     if (id_type == IDType::CLASS_NAME)
     {
@@ -176,7 +194,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         ClassSymbolTable *parent_class_symbol_table = this->global_symbol_table.get_class_symbol_table(id);
         if (parent_class_symbol_table == nullptr)
         {
-            throw std::runtime_error("Semantic error: Class " + id + " has no symbol table");
+            throw std::runtime_error("Class " + id + " has no symbol table");
         }
 
         this->current_class_symbol_table->set_parent(parent_class_symbol_table);
@@ -198,9 +216,12 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         }
         // this->current_class_symbol_table->add_class_member(id, specifier, id_type == IDType::METHOD_NAME);
 
-        id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_class_symbol_table)
-                                       : this->current_class_symbol_table->add_class_variable(id, specifier);
+        std::unordered_set<DataType> data_types = this->types_from_string(next_data_type_str);
 
+        id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table)
+                                       : this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
+
+        next_data_type_str = ""; // Reset
         // this->current_class_symbol_table->print();
     }
 
@@ -226,19 +247,15 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
         this->current_function_symbol_table->add_var(id, DataType(DataType::DataTypeEnum::UNKNOWN));
     }
+}
 
-    if (id_type == IDType::ASSIGNABLE_OPERAND)
-    {
-        // either to local table or global table
-        // PHP has function scope -- local table per function
-        bool in_function = this->current_function_symbol_table != nullptr;
+// public
+const AST &SemanticASTactions::get_ast() const
+{
+    return this->ast;
+}
 
-        SymbolTable &table = in_function ? *this->current_function_symbol_table : this->global_symbol_table;
-
-        // In PHP, redefinition of a variable is allowed
-        if (!table.variable_exists(id))
-        {
-            table.add_var(id, DataType(DataType::DataTypeEnum::UNKNOWN));
-        }
-    }
+SemanticASTactions::~SemanticASTactions()
+{
+    this->ast.clear();
 }

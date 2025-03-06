@@ -5,11 +5,24 @@
 #include "semantics/symtable/SymbolTable.hpp"
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 #include "semantics/symtable/ClassSymbolTable.hpp"
+#include "parser/grammar/Rule.hpp"
 #include <deque>
 #include <stack>
 
-class SemanticASTactions : public ISemanticAction
+class SemanticASTactions : public ISemanticAction<Rule>
 {
+
+    AST ast; // AST we will be building
+
+    // Tables we will be filling
+    GlobalSymbolTable &global_symbol_table;
+
+    ClassSymbolTable *current_class_symbol_table;
+
+    SymbolTable *current_function_symbol_table;
+
+    std::deque<AST_Node *> nodes_queue;
+
 protected:
     enum class QDIR
     {
@@ -26,6 +39,9 @@ protected:
         PARAMETER,
         CLASS_VARIABLE,
         ASSIGNABLE_OPERAND,
+        GLOBAL,
+        OBJECT_PROPERTY,
+        DATATYPE,
 
         NONE
     };
@@ -34,16 +50,13 @@ public:
     using Node = AST_Node::NodeType;
 
 protected:
-    AST ast; // AST we will be building
+    AST &get_ast();
 
-    // Tables we will be filling
-    GlobalSymbolTable &global_symbol_table;
+    const std::deque<AST_Node *> &get_queue() const;
 
-    ClassSymbolTable *current_class_symbol_table;
+    void set_current_class_symbol_table(ClassSymbolTable *table);
 
-    SymbolTable *current_function_symbol_table;
-
-    std::deque<AST_Node *> nodes_queue;
+    void set_current_function_symbol_table(SymbolTable *table);
 
     void add_to_queue(AST_Node *node);
 
@@ -63,7 +76,7 @@ protected:
 
     void change_value_back(const std::string &new_value, Node node_type, bool pop = true);
 
-    void append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT);
+    void append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT, bool pop_when_not_block = true);
 
     void print_queue() const;
 
@@ -72,12 +85,16 @@ protected:
 
     void fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier = AccessSpecifier::UNUSED);
 
+    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const = 0;
+
 public:
     SemanticASTactions(const std::string &root_value);
 
+    virtual bool is_statement_end(const Rule &r) const = 0;
+
     const AST &get_ast() const;
 
-    ~SemanticASTactions();
+    virtual ~SemanticASTactions();
 };
 
 #include "../templates/SemanticASTactions.tpp"

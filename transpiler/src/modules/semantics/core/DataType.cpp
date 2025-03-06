@@ -1,6 +1,7 @@
 #include "semantics/core/DataType.hpp"
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 #include "semantics/symtable/ClassSymbolTable.hpp"
+#include "utils/VectorUtils.hpp"
 
 DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info) : type_name(type), additional_info(additional_info)
 {
@@ -110,4 +111,24 @@ std::ostream &operator<<(std::ostream &os, const DataType &dt)
     }
 
     return os;
+}
+
+bool DataType::is_polymorphic_assignable(const DataType &other) const
+{
+    if (other.type_name != DataTypeEnum::CLASS_INSTANCE)
+    {
+        throw std::runtime_error("is_polymorphic_assignable() called on non-class DataType");
+    }
+
+    const std::string &left_side_classname = this->additional_info.value();
+    const std::string &right_side_classname = other.additional_info.value();
+
+    if (left_side_classname == right_side_classname)
+    {
+        return true;
+    }
+
+    std::vector<std::string> left_hierarchy = this->get_class_hierarchy();
+
+    return VectorUtils::contains(left_hierarchy, right_side_classname);
 }

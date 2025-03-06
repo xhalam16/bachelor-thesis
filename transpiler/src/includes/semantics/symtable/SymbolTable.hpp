@@ -6,6 +6,13 @@
 
 class SymbolTable
 {
+public:
+    enum class Type
+    {
+        GLOBAL,
+        LOCAL,
+        CLASS
+    };
 
 protected:
     std::unordered_map<std::string, SymtableElement> table;
@@ -24,13 +31,19 @@ public:
 
     bool function_exists(const std::string &name) const;
 
-    SymtableElement &get_symbol(const std::string &name);
+    virtual SymtableElement &get_symbol(const std::string &name);
 
-    const SymtableElement &get_symbol(const std::string &name) const;
+    virtual const SymtableElement &get_symbol(const std::string &name) const;
 
-    virtual void add_var(const std::string &name, const DataType &type, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
+    void add_var(const std::string &name, const DataType &type, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
+
+    void add_var(const std::string &name, const std::unordered_set<DataType> &types, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
+
+    void add_reference(const std::string &name, SymtableElement *reference);
 
     virtual void print(std::ostream &os = std::cout) const;
+
+    virtual Type get_type() const;
 
     void print(const std::string &fpath) const;
 

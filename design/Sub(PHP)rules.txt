@@ -3,7 +3,7 @@
 <Program> ::= "EOF"
 
 # TODO: Add <TryCatchStatement>
-<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";"
+<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";" | <GlobalStatement> ";"
 
 #<ExpressionOrAssign> ::= <Variable> | <FunctionCall>
 #<ExpressionRV> ::= <ImmediateValue> | <FunctionCall>
@@ -11,6 +11,10 @@
 #<LVR> ::= <Assign> <Expression> | <ExpressionRest>
 
 <Statement> ::= <FunctionDef> | <ClassDef> | <Command>
+
+
+<GlobalStatement> ::= "global" <Variable> <GlobalStatementRest>
+<GlobalStatementRest> ::= "," <Variable> <GlobalStatementRest> | E
 
 <ConditionIfWhile> ::= <ExpressionControlStructure>
 <ExpressionControlStructure> ::= <Expression>
@@ -44,9 +48,10 @@
 <Expression> ::= <Operand> <ExpressionRest>
 <ExpressionRest> ::= <BinOperator> <Operand> <ExpressionRest> | E
 
-<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable>  | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation> | <Variable> <VariableOperandTransform>
+<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable> <VariableLValueTransform> | <Variable> <VariableLValueTransform> <PostIncDec> | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation> 
 
 <VariableOperandTransform> ::= <IncrementDecrement> | <VariableLValueTransform>
+<PostIncDec> ::= <IncrementDecrement> | E
 
 <BinOperator> ::= "+" | "-" | "*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "." | "??" | <Assign>
 <UnaryOperator> ::= "!" | "-" | "+"
@@ -54,12 +59,16 @@
 <RV> ::= <ImmediateValue> | <FunctionCall>
 # END OF SECTION NOT HANDLED BY LL(1) PARSER
 
+<VariableLValueTransform> ::= <ObjectPropertySelect> | E
+<ObjectPropertySelect> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest>
+<CallOrAccess> ::= "(" <Arguments> ")" | E
+<ObjectAccessRest> ::= "->"<Identifier><ObjectAccessRest> | E
+
 <Variable> ::= "$"<Identifier>
 <LValue> ::= <Variable> <VariableLValueTransform>
 
 # TODO: Indexing
 
-<VariableLValueTransform> ::= <ObjectPropertySelect> | E
 
 <ExpressionArgs> ::= <Expression>
 
@@ -96,8 +105,7 @@
 <KeyValuePair> ::= <Key> "=>" <ExpressionArgs>
 <Key> ::= "String"
 
-<ObjectAccess> ::= <Variable><ObjectPropertySelect>
-<ObjectPropertySelect> ::= "->"<Identifier>
+
 <ObjectCreation> ::= "new" <FunctionCall>
 
 <Identifier> ::= "identifier"
@@ -157,7 +165,10 @@
 <ClassStatement> ::= <AccessModifier><ClassElement>
 <ClassElement> ::= <ClassProperty> | <Method>
 
-<ClassProperty> ::= <Variable>;
+<ClassProperty> ::= <DataType><Variable>;
+<DataType> ::= "?"<TypeName> | "null" | <TypeName>
+<TypeName> ::= "int" | "float" | "string" | "bool" | "array" | <ClassName>
+
 <DefaultValue> ::= "=" <ConstantExpression> | E
 
 <Method> ::= <FunctionDef>

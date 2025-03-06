@@ -206,7 +206,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                 return false;
             }
             stack.pop();
-            std::cout << "Expression parsed" << std::endl;
+            // std::cout << "Expression parsed" << std::endl;
             expression_end_marker = ";";
             // TODO: fill symbol tables
             // this->fill_symtables(expr_ast, in_function, in_class);
@@ -264,7 +264,10 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                 {
                     this->expand_ast(r_copy);
                     // TODO: Call semantic actions here
-                    this->semantic_analyzer.semantic_build_ast(r_copy);
+                    if (!this->semantic_analyzer.semantic_analysis(r_copy))
+                    {
+                        return false;
+                    }
                     // std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
                 }
 

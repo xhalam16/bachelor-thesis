@@ -79,3 +79,19 @@ void ClassSymbolData::print(std::ostream &os) const
 {
     os << "Class symbol table: " << this->class_symbol_table << std::endl;
 }
+
+// ---------------------------- GlobalRefSymbolData ----------------------------
+GlobalRefSymbolData::GlobalRefSymbolData(SymtableElement *reference)
+    : reference(reference)
+{
+}
+
+SymtableElement *GlobalRefSymbolData::get_reference()
+{
+    return reference;
+}
+
+void GlobalRefSymbolData::print(std::ostream &os) const
+{
+    os << "Global reference: " << this->reference << std::endl;
+}

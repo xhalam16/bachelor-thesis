@@ -2,6 +2,7 @@
 #include <string>
 #include <forward_list>
 #include <optional>
+#include <unordered_set>
 #include "semantics/core/DataType.hpp"
 #include "SymbolTypeData.hpp"
 #include "semantics/core/AccessSpecifier.hpp"
@@ -15,12 +16,14 @@ struct SymbolType
         CLASS,
         FUNCTION_PARAMETER,
         LITERAL,
-        UNKNOWN // for error handling
+        GLOBAL_REF, // for global keyword
+        UNKNOWN     // for error handling
     };
 
     SymbolTypeEnum type;
 
-    SymbolTypeData *data; // typically nullptr except for FUNCTION (contains SLL of parameters) and CLASS (contains ptr to class symbol table)
+    // Typically nullptr, except for FUNCTION, CLASS and GLOBAL_REF
+    SymbolTypeData *data;
 
     SymbolType(SymbolTypeEnum type, SymbolTypeData *data = nullptr);
 
@@ -33,13 +36,15 @@ struct SymbolType
     bool is_function_parameter() const;
 
     bool is_literal() const;
+
+    bool is_reference() const;
 };
 
 struct SymtableElement
 {
     SymbolType symbol_type;
 
-    std::vector<DataType> possible_data_types;
+    std::unordered_set<DataType> possible_data_types;
 
     std::optional<std::string> value; // Possibly useless
 
@@ -54,6 +59,12 @@ struct SymtableElement
     bool is_defined() const;
 
     void add_data_type(const DataType &data_type);
+
+    void add_data_types(const std::unordered_set<DataType> &data_types);
+
+    void set_data_types(const std::unordered_set<DataType> &data_types);
+
+    bool has_unambiguous_data_type() const;
 
     friend std::ostream &operator<<(std::ostream &os, const SymtableElement &element);
 };
