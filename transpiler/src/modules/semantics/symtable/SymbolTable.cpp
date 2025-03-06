@@ -88,9 +88,11 @@ void SymbolTable::add_var(const std::string &name, const DataType &type, AccessS
 
 void SymbolTable::add_var(const std::string &name, const std::unordered_set<DataType> &types, AccessSpecifier access_spec)
 {
-    this->add_var(name, DataType(types.begin()->type_name), access_spec);
+    const DataType &first = *types.begin();
+    this->add_var(name, DataType(first), access_spec);
 
     SymtableElement &elem = this->get_symbol(name);
+
     elem.add_data_types(types);
 }
 

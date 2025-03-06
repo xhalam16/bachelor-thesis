@@ -31,9 +31,9 @@ public:
 
     bool function_exists(const std::string &name) const;
 
-    SymtableElement &get_symbol(const std::string &name);
+    virtual SymtableElement &get_symbol(const std::string &name);
 
-    const SymtableElement &get_symbol(const std::string &name) const;
+    virtual const SymtableElement &get_symbol(const std::string &name) const;
 
     void add_var(const std::string &name, const DataType &type, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
 

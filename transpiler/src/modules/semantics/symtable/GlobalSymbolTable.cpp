@@ -63,7 +63,7 @@ ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &c
         throw std::runtime_error("Semantic error: Class " + class_name + " does not exist");
     }
 
-    SymtableElement &elem = this->get_symbol(class_name);
+    const SymtableElement &elem = this->get_symbol(class_name);
 
     if (!elem.symbol_type.is_class())
     {
