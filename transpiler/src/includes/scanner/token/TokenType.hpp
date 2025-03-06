@@ -97,10 +97,14 @@ enum class PHPTokenType
     T_EOF, // End of file
     T_EOL, // End of line
 
-    // Error
-    T_UNKNOWN, // Unknown token => Lexer error
-
     // TODO: Data types ?
+    T_DTYPE_INT,
+    T_DTYPE_FLOAT,
+    T_DTYPE_STRING,
+    T_DTYPE_BOOL,
+    T_NULLABLE,
+
+    T_UNKNOWN, // Unknown token => Lexer error
 
 };
 
@@ -268,6 +272,16 @@ inline std::string token_type_to_string(PHPTokenType type)
         return "T_AS";
     case PHPTokenType::T_ARRAY_KW:
         return "T_ARRAY";
+    case PHPTokenType::T_DTYPE_INT:
+        return "T_DTYPE_INT";
+    case PHPTokenType::T_DTYPE_FLOAT:
+        return "T_DTYPE_FLOAT";
+    case PHPTokenType::T_DTYPE_STRING:
+        return "T_DTYPE_STRING";
+    case PHPTokenType::T_DTYPE_BOOL:
+        return "T_DTYPE_BOOL";
+    case PHPTokenType::T_NULLABLE:
+        return "T_NULLABLE";
     default:
         return "Unknown token";
     }
