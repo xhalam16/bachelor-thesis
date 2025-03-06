@@ -18,11 +18,21 @@ public:
 
     const std::string &get_class_name() const;
 
-    void add_class_variable(const std::string &var_name, AccessSpecifier access_specifier);
+    void add_class_variable(const std::string &var_name, AccessSpecifier access_specifier, const std::unordered_set<DataType> &data_types);
 
     void add_method(const std::string &method_name, AccessSpecifier access_spec, SymbolTable *function_symbol_table);
 
     void add_method_parameter(const std::string &method_name, const std::string &param_name);
+
+    SymbolTable *get_method_symbol_table(const std::string &method_name) const;
+
+    virtual bool variable_exists(const std::string &name) const override;
+
+    virtual SymtableElement &get_symbol(const std::string &name) override;
+
+    virtual const SymtableElement &get_symbol(const std::string &name) const override;
+
+    bool member_accessible(const std::string &name, bool call_within_class) const;
 
     using SymbolTable::print;
 

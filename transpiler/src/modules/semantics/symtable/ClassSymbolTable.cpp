@@ -20,11 +20,11 @@ void ClassSymbolTable::set_parent(ClassSymbolTable *parent)
     this->parent = parent;
 }
 
-void ClassSymbolTable::add_class_variable(const std::string &var_name, AccessSpecifier access_specifier)
+void ClassSymbolTable::add_class_variable(const std::string &var_name, AccessSpecifier access_specifier, const std::unordered_set<DataType> &data_types)
 {
     try
     {
-        this->add_var(var_name, DataType(DataType::DataTypeEnum::UNKNOWN), access_specifier);
+        this->add_var(var_name, data_types, access_specifier);
     }
     catch (...)
     {
@@ -71,4 +71,68 @@ void ClassSymbolTable::print(std::ostream &os) const
 SymbolTable::Type ClassSymbolTable::get_type() const
 {
     return SymbolTable::Type::CLASS;
+}
+
+SymbolTable *ClassSymbolTable::get_method_symbol_table(const std::string &method_name) const
+{
+    const SymtableElement &method = this->get_symbol(method_name);
+
+    if (!method.symbol_type.is_function())
+    {
+        throw std::runtime_error("Symbol " + method_name + " in class " + this->class_name + " is not a method");
+    }
+
+    FunctionSymbolData *data = static_cast<FunctionSymbolData *>(method.symbol_type.data);
+
+    return data->get_function_symbol_table();
+}
+
+bool ClassSymbolTable::variable_exists(const std::string &name) const
+{
+    if (this->entry_exists(name))
+    {
+        return true;
+    }
+
+    if (this->parent != nullptr)
+    {
+        return this->parent->variable_exists(name);
+    }
+
+    return false;
+}
+
+SymtableElement &ClassSymbolTable::get_symbol(const std::string &name)
+{
+    if (this->entry_exists(name))
+    {
+        return this->table[name];
+    }
+
+    if (this->parent != nullptr)
+    {
+        return this->parent->get_symbol(name);
+    }
+
+    throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
+}
+
+const SymtableElement &ClassSymbolTable::get_symbol(const std::string &name) const
+{
+    if (this->entry_exists(name))
+    {
+        return this->table.at(name);
+    }
+
+    if (this->parent != nullptr)
+    {
+        return this->parent->get_symbol(name);
+    }
+
+    throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
+}
+
+bool ClassSymbolTable::member_accessible(const std::string &name, bool call_within_class) const
+{
+    return this->variable_exists(name) && (call_within_class || this->get_symbol(name).access_specifier == AccessSpecifier::PUBLIC);
 }
