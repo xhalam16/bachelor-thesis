@@ -373,6 +373,16 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType left, DataTyp
         {
             return right_type;
         }
+        if (left_type == DType::CLASS_INSTANCE && right_type == DType::CLASS_INSTANCE)
+        {
+            // Check and potential polymorphism
+            if (right.is_polymorphic_assignable(left))
+            {
+                return right_type;
+            }
+
+            return DType::UNKNOWN;
+        }
 
         if (left_type == right_type)
         {

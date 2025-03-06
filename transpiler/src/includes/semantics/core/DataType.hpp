@@ -37,6 +37,9 @@ struct DataType
     friend std::ostream &operator<<(std::ostream &os, const DataType &dt);
 
     std::vector<std::string> get_class_hierarchy() const;
+
+    // 'this' is the right side, so other = this
+    bool is_polymorphic_assignable(const DataType &other) const;
 };
 
 // Hash function for DataType
