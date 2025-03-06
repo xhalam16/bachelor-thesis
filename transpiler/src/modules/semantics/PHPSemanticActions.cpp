@@ -1,10 +1,30 @@
 #include "semantics/PHPSemanticActions.hpp"
 #include <vector>
+#include <functional>
 
-bool PHPSemanticActions::is_object_property(const AST_Node *expression)
+bool PHPSemanticActions::is_object_property(const AST_Node *expression) const
 {
-    // TODO: Implement this
-    return false;
+    std::function<bool(const AST_Node *)> only_object_property_chain = [&only_object_property_chain](const AST_Node *expr)
+    {
+        if (expr == nullptr)
+        {
+            return false;
+        }
+
+        if (expr->get_type() != AST_Node::NodeType::IDENTIFIER)
+        {
+            return false;
+        }
+
+        if (expr->get_children_count() == 0)
+        {
+            return true;
+        }
+
+        return only_object_property_chain(expr->get_leftmost_child());
+    };
+
+    return expression->get_type() == AST_Node::NodeType::VARIABLE && only_object_property_chain(expression->get_leftmost_child());
 }
 
 bool PHPSemanticActions::is_array_element(const AST_Node *expression)
@@ -46,6 +66,119 @@ bool PHPSemanticActions::has_previous_sibling_of_lhs(const AST_Node *expression)
     return false;
 }
 
+// returns the set of datatypes the LAST object in the chain can have
+// Ex: $this->a->b->c, returns possible datatypes of c
+std::unordered_set<DataType> PHPSemanticActions::validate_object_chain(const AST_Node *object_chain)
+{
+    // Current table contains either global or function symbol table
+    // Backup class table contains class symbol table or nullptr (if outside class)
+
+    // object_chain->print();
+
+    const AST_Node *lead_obj = object_chain;
+    std::unordered_set<DataType> lead_obj_types = {};
+
+    bool previous_this = false;
+    if (this->is_this(lead_obj))
+    {
+        if (this->backup_table() == nullptr)
+        {
+            throw std::runtime_error("Cannot use $this outside of class");
+        }
+
+        lead_obj_types = {DataType(DType::CLASS_INSTANCE, this->backup_table()->get_class_name())};
+        previous_this = true;
+    }
+    else
+    {
+
+        lead_obj_types = this->current_table()->get_symbol(lead_obj->get_value()).possible_data_types;
+    }
+
+    if (lead_obj_types.size() == 0)
+    {
+        throw std::runtime_error("Object " + lead_obj->get_value() + " has no data types");
+    }
+
+    do
+    {
+        std::unordered_set<DataType> new_types = {};
+        // Lead object types has maximum of 2 elements
+
+        // std::cout << "checking data types of object " << lead_obj->get_value() << std::endl;
+
+        if (lead_obj->get_rightmost_child()->get_type() != AST_Node::NodeType::IDENTIFIER)
+        {
+            break;
+        }
+
+        bool no_class_instance = true;
+        bool possibly_null = false;
+
+        for (const DataType &dt : lead_obj_types)
+        {
+            if (dt.type_name != DType::CLASS_INSTANCE)
+            {
+                if (dt.type_name == DType::NIL)
+                {
+                    possibly_null = true;
+                }
+                continue;
+            }
+            no_class_instance = false;
+
+            const std::string &instance_of = dt.additional_info.value();
+
+            ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(instance_of);
+
+            if (class_table == nullptr)
+            {
+                throw std::runtime_error("Class " + instance_of + " not found");
+            }
+
+            const AST_Node *prop = lead_obj->get_rightmost_child();
+
+            if (!class_table->variable_exists(prop->get_value()))
+            {
+                throw std::runtime_error("Property " + prop->get_value() + " not found in class " + instance_of);
+            }
+
+            if (!class_table->member_accessible(prop->get_value(), previous_this))
+            {
+                throw std::runtime_error("Property " + prop->get_value() + " is not accessible");
+            }
+
+            const SymtableElement &elem = class_table->get_symbol(prop->get_value());
+
+            new_types.insert(elem.possible_data_types.begin(), elem.possible_data_types.end());
+        }
+
+        lead_obj_types = new_types;
+
+        if (no_class_instance)
+        {
+            throw std::runtime_error("Object " + lead_obj->get_value() + " is NOT a class instance");
+        }
+        else if (possibly_null)
+        {
+            // Warning
+            std::cout << "Warning: Object " << lead_obj->get_value() << " is possibly null" << std::endl;
+        }
+
+        lead_obj = lead_obj->get_rightmost_child();
+
+        previous_this = false;
+
+    } while (lead_obj->get_children_count() > 0);
+
+    // for (const DataType &dt : lead_obj_types)
+    // {
+    //     std::cout << "final types are " << dt << std::endl;
+    // }
+
+    return lead_obj_types;
+}
+
 void PHPSemanticActions::semantic_assign(const AST_Node *expression)
 {
     // Logic for semantic assign
@@ -63,6 +196,12 @@ void PHPSemanticActions::semantic_assign(const AST_Node *expression)
         throw std::runtime_error("Left side " + left_side->get_value() + " is not assignable");
     }
 
+    if (this->is_object_property(left_side))
+    {
+        // We need to check if the object property exists
+        this->validate_object_chain(left_side);
+    }
+
     if (right_side->get_type() == Node::ASSIGN)
     {
         // another assignment - recursion
@@ -72,13 +211,24 @@ void PHPSemanticActions::semantic_assign(const AST_Node *expression)
     // std::cout << "looking in table" << std::endl;
     // this->current_symbol_table->print();
     this->variables_exist(right_side);
+    // Check for potential object properties on the right side and do the same for them
 
-    // TODO: Implement type inference
     std::unordered_set<DataType> right_side_types = this->infer_type(expression);
+
+    // disallow things like this->a = "3", where private ?int $a is defined in class
+    if (this->is_static_typed(left_side))
+    {
+        std::unordered_set<DataType> left_side_types = this->infer_type(left_side);
+        std::unordered_set<DataType> compatible = this->determine_compatible_set(left_side_types, right_side_types, "=", true);
+
+        if (compatible.size() == 0)
+        {
+            throw std::runtime_error("Type incompatibility detected in assign");
+        }
+    }
 
     if (right_side_types.size() == 0)
     {
-        // TODO: Better error message reporting
         throw std::runtime_error("Type incompatibility detected");
     }
     const std::string &id_name = left_side->get_value();
@@ -113,6 +263,13 @@ void PHPSemanticActions::ensure_only_in_function()
     {
         throw std::runtime_error("Return statement outside of function");
     }
+}
+
+bool PHPSemanticActions::is_static_typed(const AST_Node *leftside) const
+{
+    // Logic for checking if leftside of assignment is statically typed
+    // TODO: add more
+    return is_object_property(leftside);
 }
 
 void PHPSemanticActions::semantic_return(const AST_Node *return_stmt)
@@ -167,6 +324,20 @@ void PHPSemanticActions::semantic_function_def(const AST_Node *definition)
     this->set_current_table(&this->global_table());
 }
 
+void PHPSemanticActions::semantic_method_def(const AST_Node *definition)
+{
+    // Logic for semantic method definition
+    // We need to check:
+
+    const AST_Node *methodBody = definition->get_rightmost_child();
+    const std::string &name = definition->get_leftmost_child()->get_value();
+
+    // this->current_symbol_table = this->global_symbol_table.get_function_symbol_table(name);
+    this->set_current_table(this->backup_table()->get_method_symbol_table(name));
+    this->perform_semantic_action(methodBody);
+    this->set_current_table(&this->global_table());
+}
+
 bool PHPSemanticActions::is_assign_op(const std::string &op) const
 {
     // Logic for checking if operator is an assignment operator
@@ -185,7 +356,7 @@ bool PHPSemanticActions::is_logical_op(const std::string &op) const
     return op == "&&" || op == "||";
 }
 
-DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType left, DataType right, const std::string &op) const
+DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType left, DataType right, const std::string &op, bool strict_assign) const
 {
     // Logic for determining type of binary operation
     // We need to check:
@@ -198,7 +369,22 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType left, DataTyp
 
     if (op == "=")
     {
-        return right_type;
+        if (!strict_assign)
+        {
+            return right_type;
+        }
+
+        if (left_type == right_type)
+        {
+            return left_type;
+        }
+
+        if (left_type == DType::FLOAT && right_type == DType::INT)
+        {
+            return DType::FLOAT; // Allow implicit promotion from INT to FLOAT
+        }
+
+        return DType::UNKNOWN;
     }
     else if (is_assign_op(op))
     {
@@ -246,8 +432,38 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType operand, cons
     {
         return DType::BOOL;
     }
+    else if (op == "++" || op == "--")
+    {
+        return this->determine_type(operand, DataType(DType::INT), op.substr(0, 1));
+    }
 
     return DType::UNKNOWN;
+}
+
+void PHPSemanticActions::semantic_class_def(const AST_Node *class_def)
+{
+
+    const AST_Node *classBody = class_def->get_rightmost_child();
+    const AST_Node *name = class_def->get_leftmost_child();
+    ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(name->get_value());
+
+    this->set_backup_table(class_table);
+    for (const AST_Node *child : classBody->get_children())
+    {
+        const AST_Node *rightmost = child->get_rightmost_child();
+        if (rightmost != nullptr && rightmost->get_type() == Node::METHOD)
+        {
+            // Run semantic analysis on FunctionBody
+            this->semantic_method_def(rightmost);
+        }
+    }
+    this->set_backup_table(nullptr);
+}
+
+bool PHPSemanticActions::is_this(const AST_Node *expression) const
+{
+    // Logic for checking if expression is 'this'
+    return expression != nullptr && expression->get_type() == Node::VARIABLE && expression->get_value() == "this";
 }
 
 void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
@@ -277,6 +493,10 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
         break;
     }
     case Node::VARIABLE:
+    {
+        this->infer_type(ast);
+        break;
+    }
     case Node::EXPRESSION:
     {
         this->variables_exist(ast);
@@ -285,7 +505,8 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
     case Node::BIN_OP:
     case Node::UN_OP:
     {
-        this->variables_exist(ast);
+        // this->variables_exist(ast);
+        this->infer_type(ast);
         break;
     }
     case Node::FUNCTION:
@@ -293,6 +514,12 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
         this->semantic_function_def(ast);
         break;
     }
+    case Node::METHOD:
+    {
+        this->semantic_method_def(ast);
+        break;
+    }
+
     case Node::BLOCK:
     {
         for (size_t i = 0; i < ast->get_children_count(); i++)
@@ -312,6 +539,11 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
         {
             this->semantic_global(ast);
         }
+        break;
+    }
+    case Node::CLASSDEF:
+    {
+        this->semantic_class_def(ast);
         break;
     }
 

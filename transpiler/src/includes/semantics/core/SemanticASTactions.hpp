@@ -11,6 +11,18 @@
 
 class SemanticASTactions : public ISemanticAction<Rule>
 {
+
+    AST ast; // AST we will be building
+
+    // Tables we will be filling
+    GlobalSymbolTable &global_symbol_table;
+
+    ClassSymbolTable *current_class_symbol_table;
+
+    SymbolTable *current_function_symbol_table;
+
+    std::deque<AST_Node *> nodes_queue;
+
 protected:
     enum class QDIR
     {
@@ -28,6 +40,8 @@ protected:
         CLASS_VARIABLE,
         ASSIGNABLE_OPERAND,
         GLOBAL,
+        OBJECT_PROPERTY,
+        DATATYPE,
 
         NONE
     };
@@ -36,16 +50,13 @@ public:
     using Node = AST_Node::NodeType;
 
 protected:
-    AST ast; // AST we will be building
+    AST &get_ast();
 
-    // Tables we will be filling
-    GlobalSymbolTable &global_symbol_table;
+    const std::deque<AST_Node *> &get_queue() const;
 
-    ClassSymbolTable *current_class_symbol_table;
+    void set_current_class_symbol_table(ClassSymbolTable *table);
 
-    SymbolTable *current_function_symbol_table;
-
-    std::deque<AST_Node *> nodes_queue;
+    void set_current_function_symbol_table(SymbolTable *table);
 
     void add_to_queue(AST_Node *node);
 
@@ -73,6 +84,8 @@ protected:
     AST_Node *make_tree(const std::string &value, Node type, Children... children);
 
     void fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier = AccessSpecifier::UNUSED);
+
+    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const = 0;
 
 public:
     SemanticASTactions(const std::string &root_value);

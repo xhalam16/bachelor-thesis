@@ -12,6 +12,8 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void postfix_operator(const std::string &op);
 
+    inline void object_property(const std::string &prop_name);
+
     inline bool is_expression_op_expression(const Rule &r);
 
     inline bool is_assign_op(const std::string &op);
@@ -20,13 +22,9 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void append_no_pop(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
 
-    inline void add_class_member(const std::string &val, Node type, bool add_to_q = false);
+    inline void add_class_member(const std::string &val, Node type, bool pop = true, bool add_to_q = false);
 
-    inline void add_class_member(AST_Node *member, bool add_to_q = false);
-
-    inline bool validate_assign_node(AST_Node *node); // This also writes into symtables
-
-    inline void validate_and_fill_assign_nodes();
+    inline void add_class_member(AST_Node *member, bool pop = true, bool add_to_q = false);
 
     // ------------------ Semantic AST actions ------------------
 
@@ -64,6 +62,8 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void ast_GLOBAL();
 
+    inline void ast_DATATYPE(const std::string &type_str);
+
     // State variables
     bool preincrement_decrement;
 
@@ -71,13 +71,16 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     bool next_id_expression;
 
+    bool next_datatype_nullable;
+
     IDType next_id_type;
 
     unsigned body_count;
 
     bool last_body_end_functiondef;
 
-    std::vector<AST_Node *> assign_nodes;
+protected:
+    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const override final;
 
 public:
     PHPSemanticASTactions(const std::string &root_value);
