@@ -2,6 +2,17 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <unordered_set>
+#include "languages/Language.hpp"
+#include "utils/StrUtils.hpp"
+
+// Forward declaration for hash function
+struct DataType;
+namespace std
+{
+    template <>
+    struct hash<DataType>;
+}
 
 struct DataType
 {
@@ -25,6 +36,10 @@ struct DataType
 
     std::optional<std::string> additional_info;
 
+    std::unordered_set<DataType> *array_types;
+
+    DataType();
+
     DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info = std::nullopt);
 
     // copy ctor because of const members
@@ -40,6 +55,16 @@ struct DataType
 
     // 'this' is the right side, so other = this
     bool is_polymorphic_assignable(const DataType &other) const;
+
+    bool is_instance_of(const std::string &class_name) const;
+
+    static std::unordered_set<DataType> from_string(const std::string &type_str, Language src_lang);
+
+    const std::unordered_set<DataType> &get_array_types() const;
+
+    void set_array_types(const std::unordered_set<DataType> &array_types);
+
+    ~DataType();
 };
 
 // Hash function for DataType

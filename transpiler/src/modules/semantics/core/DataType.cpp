@@ -3,11 +3,15 @@
 #include "semantics/symtable/ClassSymbolTable.hpp"
 #include "utils/VectorUtils.hpp"
 
-DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info) : type_name(type), additional_info(additional_info)
+DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info) : type_name(type), additional_info(additional_info), array_types(nullptr)
 {
 }
 
-DataType::DataType(const DataType &other) : type_name(other.type_name), additional_info(other.additional_info)
+DataType::DataType(const DataType &other) : type_name(other.type_name), additional_info(other.additional_info), array_types(other.array_types)
+{
+}
+
+DataType::DataType() : type_name(DataTypeEnum::UNKNOWN)
 {
 }
 
@@ -110,12 +114,22 @@ std::ostream &operator<<(std::ostream &os, const DataType &dt)
         os << " (" << dt.additional_info.value() << ")";
     }
 
+    if (dt.array_types != nullptr)
+    {
+        os << " [";
+        for (const DataType &array_type : *dt.array_types)
+        {
+            os << array_type << ", ";
+        }
+        os << "]";
+    }
+
     return os;
 }
 
 bool DataType::is_polymorphic_assignable(const DataType &other) const
 {
-    if (other.type_name != DataTypeEnum::CLASS_INSTANCE)
+    if (other.type_name != DataTypeEnum::CLASS_INSTANCE || this->type_name != DataTypeEnum::CLASS_INSTANCE)
     {
         throw std::runtime_error("is_polymorphic_assignable() called on non-class DataType");
     }
@@ -131,4 +145,97 @@ bool DataType::is_polymorphic_assignable(const DataType &other) const
     std::vector<std::string> left_hierarchy = this->get_class_hierarchy();
 
     return VectorUtils::contains(left_hierarchy, right_side_classname);
+}
+
+std::unordered_set<DataType> DataType::from_string(const std::string &type_str, Language src_lang)
+{
+    if (type_str.empty())
+    {
+        return {};
+    }
+
+    std::unordered_set<DataType> types;
+    std::vector<std::pair<std::string, DataType::DataTypeEnum>> mapping;
+    std::string type_name = type_str;
+    if (src_lang == Language::PHP)
+    {
+        if (StrUtils::starts_with(type_name, "?"))
+        {
+            types.insert(DataType(DataType::DataTypeEnum::NIL));
+            type_name = type_name.substr(1);
+        }
+
+        mapping =
+            {
+                {"int", DataType::DataTypeEnum::INT},
+                {"float", DataType::DataTypeEnum::FLOAT},
+                {"string", DataType::DataTypeEnum::STRING},
+                {"bool", DataType::DataTypeEnum::BOOL},
+                {"array", DataType::DataTypeEnum::ARRAY},
+                {"null", DataType::DataTypeEnum::NIL},
+                {"void", DataType::DataTypeEnum::VOID}};
+    }
+    else
+    {
+        // TODO: Implement
+    }
+
+    bool found = false;
+
+    for (const auto &pair : mapping)
+    {
+        if (type_name == pair.first)
+        {
+            types.insert(DataType(pair.second));
+            found = true;
+            break;
+        }
+    }
+
+    if (!found)
+    {
+        if (GlobalSymbolTable::get_instance().class_exists(type_name))
+        {
+            types.insert(DataType(DataType::DataTypeEnum::CLASS_INSTANCE, type_name));
+        }
+        else
+        {
+            throw std::runtime_error("Unknown data type: " + type_name);
+        }
+    }
+
+    return types;
+}
+
+bool DataType::is_instance_of(const std::string &class_name) const
+{
+    DataType class_instance(DataType::DataTypeEnum::CLASS_INSTANCE, class_name);
+
+    if (this->type_name != DataTypeEnum::CLASS_INSTANCE)
+    {
+        return false;
+    }
+
+    return this->is_polymorphic_assignable(class_instance);
+}
+
+const std::unordered_set<DataType> &DataType::get_array_types() const
+{
+    if (this->array_types == nullptr)
+    {
+        throw std::runtime_error("Array types not set");
+    }
+
+    return *array_types;
+}
+
+void DataType::set_array_types(const std::unordered_set<DataType> &array_types)
+{
+    this->array_types = new std::unordered_set<DataType>(array_types);
+}
+
+DataType::~DataType()
+{
+
+    // delete this->array_types;
 }

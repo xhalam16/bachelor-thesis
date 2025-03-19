@@ -2,9 +2,10 @@
 
 #include "parser/ast/AST.hpp"
 #include "ISemanticAction.hpp"
-#include "semantics/symtable/SymbolTable.hpp"
+#include "semantics/symtable/core/SymbolTable.hpp"
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 #include "semantics/symtable/ClassSymbolTable.hpp"
+#include "semantics/symtable/FunctionSymbolTable.hpp"
 #include "parser/grammar/Rule.hpp"
 #include <deque>
 #include <stack>
@@ -19,7 +20,7 @@ class SemanticASTactions : public ISemanticAction<Rule>
 
     ClassSymbolTable *current_class_symbol_table;
 
-    SymbolTable *current_function_symbol_table;
+    FunctionSymbolTable *current_function_symbol_table;
 
     std::deque<AST_Node *> nodes_queue;
 
@@ -33,6 +34,7 @@ protected:
     enum class IDType
     {
         FUNC_NAME,
+        FUNC_CALL,
         METHOD_NAME,
         CLASS_NAME,
         INHERITANCE,
@@ -42,6 +44,11 @@ protected:
         GLOBAL,
         OBJECT_PROPERTY,
         DATATYPE,
+        CATCH_PARAM,
+        FOEACH_ARRAY,
+        FOREACH_VARIABLE,
+        FOREACH_KEY,
+        FOREACH_KEY_TO_VAL,
 
         NONE
     };
@@ -56,7 +63,7 @@ protected:
 
     void set_current_class_symbol_table(ClassSymbolTable *table);
 
-    void set_current_function_symbol_table(SymbolTable *table);
+    void set_current_function_symbol_table(FunctionSymbolTable *table);
 
     void add_to_queue(AST_Node *node);
 
@@ -76,7 +83,7 @@ protected:
 
     void change_value_back(const std::string &new_value, Node node_type, bool pop = true);
 
-    void append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT, bool pop_when_not_block = true);
+    void add_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT, bool pop_when_not_block = true);
 
     void print_queue() const;
 
@@ -94,7 +101,7 @@ public:
 
     const AST &get_ast() const;
 
-    virtual ~SemanticASTactions();
+    virtual ~SemanticASTactions() = default;
 };
 
 #include "../templates/SemanticASTactions.tpp"

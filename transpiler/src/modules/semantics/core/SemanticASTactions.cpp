@@ -22,7 +22,7 @@ void SemanticASTactions::set_current_class_symbol_table(ClassSymbolTable *table)
     this->current_class_symbol_table = table;
 }
 
-void SemanticASTactions::set_current_function_symbol_table(SymbolTable *table)
+void SemanticASTactions::set_current_function_symbol_table(FunctionSymbolTable *table)
 {
     this->current_function_symbol_table = table;
 }
@@ -116,7 +116,7 @@ void SemanticASTactions::pop(SemanticASTactions::QDIR dir)
     }
 }
 
-void SemanticASTactions::append_tree_node(AST_Node *node, SemanticASTactions::QDIR dir, bool pop_when_not_block)
+void SemanticASTactions::add_tree_node(AST_Node *node, SemanticASTactions::QDIR dir, bool pop_when_not_block)
 {
     // Appends a new node to the front or back of the queue
     // If front_queue is true, the node is appended to the front
@@ -125,6 +125,13 @@ void SemanticASTactions::append_tree_node(AST_Node *node, SemanticASTactions::QD
     if (this->nodes_queue.size() > 0)
     {
         AST_Node *parent = dir == SemanticASTactions::QDIR::FRONT ? this->get_queue_front(false) : this->get_queue_back(false);
+        if (parent->get_type() == Node::CONDITION)
+        {
+            parent->add_child(node);
+            this->pop(dir);
+            return;
+        }
+
         if (parent->get_type() != Node::BLOCK)
         {
             // Pop it
@@ -170,6 +177,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
     static std::string current_class_name = "";
     static std::string current_function_name = "";
     static std::string next_data_type_str = "";
+    static std::string foeach_array_name = "";
 
     // if (id_type != IDType::NONE)
     // {
@@ -179,6 +187,27 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
     if (id_type == IDType::DATATYPE)
     {
         next_data_type_str = id;
+
+        // Update the data type of the current function or method
+
+        if (this->current_function_symbol_table != nullptr)
+        {
+            SymbolTable *symbol_table = &this->global_symbol_table;
+
+            if (this->current_class_symbol_table != nullptr)
+            {
+                symbol_table = this->current_class_symbol_table;
+
+                // if (current_function_name == "__construct")
+                // {
+                //     throw std::runtime_error("Constructor cannot have a return type");
+                //     return;
+                // }
+            }
+
+            symbol_table->get_symbol(current_function_name).set_data_types(this->types_from_string(id));
+            symbol_table->print();
+        }
     }
 
     if (id_type == IDType::CLASS_NAME)
@@ -202,7 +231,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
     if (id_type == IDType::METHOD_NAME || id_type == IDType::FUNC_NAME)
     {
-        this->current_function_symbol_table = new SymbolTable();
+        this->current_function_symbol_table = new FunctionSymbolTable(id, this->current_class_symbol_table);
     }
 
     if (id_type == IDType::METHOD_NAME || id_type == IDType::CLASS_VARIABLE)
@@ -234,28 +263,134 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
     if (id_type == IDType::PARAMETER)
     {
+        std::cout << "datatype string: " << next_data_type_str << std::endl;
         bool is_method = this->current_class_symbol_table != nullptr;
+
+        std::unordered_set<DataType> param_tpes = this->types_from_string(next_data_type_str);
 
         if (is_method)
         {
-            this->current_class_symbol_table->add_method_parameter(current_function_name, id);
+            this->current_class_symbol_table->add_method_parameter(current_function_name, id, param_tpes);
         }
         else
         {
-            this->global_symbol_table.add_function_parameter(current_function_name, id);
+            this->global_symbol_table.add_function_parameter(current_function_name, id, param_tpes);
         }
 
-        this->current_function_symbol_table->add_var(id, DataType(DataType::DataTypeEnum::UNKNOWN));
+        // this->current_function_symbol_table->add_parameter(id, param_tpes); // Adds param as a variable straight into the table
+        next_data_type_str = ""; // Reset
     }
+
+    if (id_type == IDType::CATCH_PARAM)
+    {
+        // this->current_catch_symbol_table->add_var(id, this->types_from_string(next_data_type_str));
+        SymbolTable *current_table = &global_symbol_table;
+        if (this->current_class_symbol_table != nullptr)
+        {
+            current_table = this->current_class_symbol_table;
+        }
+
+        current_table->add_var(id, this->types_from_string(next_data_type_str), AccessSpecifier::UNUSED, true);
+        next_data_type_str = ""; // Reset
+    }
+
+    if (id_type == IDType::FOEACH_ARRAY)
+    {
+        foeach_array_name = id;
+    }
+
+    static std::string last_key = "";
+    if (id_type == IDType::FOREACH_VARIABLE || id_type == IDType::FOREACH_KEY || id_type == IDType::FOREACH_KEY_TO_VAL)
+    {
+        bool is_key = id_type == IDType::FOREACH_KEY;
+        if (is_key)
+        {
+            last_key = id;
+        }
+        // Find the array
+        SymbolTable *current_table = &global_symbol_table;
+        if (this->current_class_symbol_table != nullptr)
+        {
+            current_table = this->current_class_symbol_table;
+        }
+
+        const SymtableElement &elem = current_table->get_symbol(foeach_array_name);
+
+        if (elem.get_data_types().size() == 0)
+        {
+            throw std::runtime_error("Array " + foeach_array_name + " not found");
+        }
+
+        std::unordered_set<DataType> resulting_types;
+
+        for (const DataType &dt : elem.get_data_types())
+        {
+            if (dt.type_name != DataType::DataTypeEnum::ARRAY && dt.type_name != DataType::DataTypeEnum::DICTIONARY)
+            {
+                continue;
+            }
+            if (!is_key || id_type == IDType::FOREACH_KEY_TO_VAL)
+            {
+                resulting_types.insert(dt.get_array_types().begin(), dt.get_array_types().end());
+            }
+            else
+            {
+                DataType key_type =
+                    dt.type_name == DataType::DataTypeEnum::ARRAY
+                        ? DataType::DataTypeEnum::INT
+                        : DataType::DataTypeEnum::STRING;
+
+                resulting_types.insert(key_type);
+            }
+        }
+
+        if (id_type == IDType::FOREACH_KEY_TO_VAL)
+        {
+
+            current_table->get_symbol(last_key).set_data_types(resulting_types);
+            last_key = "";
+            foeach_array_name = "";
+        }
+        else
+        {
+
+            current_table->add_var(id, resulting_types);
+        }
+    }
+    // else if (id_type == IDType::FOREACH_KEY_TO_VAL)
+    // {
+    //     // Change the value of the last key to the set of all possible values in the array
+    //     SymbolTable *current_table = &global_symbol_table;
+    //     if (this->current_class_symbol_table != nullptr)
+    //     {
+    //         current_table = this->current_class_symbol_table;
+    //     }
+
+    //     const SymtableElement &arr = current_table->get_symbol(foeach_array_name);
+    //     SymtableElement &key = current_table->get_symbol(last_key);
+
+    //     std::unordered_set<DataType> resulting_types;
+
+    //     for (const DataType &dt : arr.get_data_types())
+    //     {
+    //         if (dt.type_name != DataType::DataTypeEnum::ARRAY && dt.type_name != DataType::DataTypeEnum::DICTIONARY)
+    //         {
+    //             continue;
+    //         }
+
+    //         resulting_types.insert(dt.get_array_types().begin(), dt.get_array_types().end());
+    //     }
+
+    //     key.set_data_types(resulting_types);
+
+    //     // Reset
+    //     last_key = "";
+    //     foeach_array_name = "";
+    // }
 }
 
 // public
 const AST &SemanticASTactions::get_ast() const
 {
     return this->ast;
-}
-
-SemanticASTactions::~SemanticASTactions()
-{
-    this->ast.clear();
 }

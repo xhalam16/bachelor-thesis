@@ -16,11 +16,13 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline bool is_expression_op_expression(const Rule &r);
 
+    inline bool is_op_expression(const Rule &r);
+
     inline bool is_assign_op(const std::string &op);
 
     inline void append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
 
-    inline void append_no_pop(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
+    inline void append(AST_Node *node, QDIR dir, bool pop = false, bool add_to_q = false);
 
     inline void add_class_member(const std::string &val, Node type, bool pop = true, bool add_to_q = false);
 
@@ -46,6 +48,10 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void ast_COMMAND_WHILESTATEMENT();
 
+    inline void ast_COMMAND_FORLOOP();
+
+    inline void ast_COMMAND_FOREACHLOOP();
+
     inline AST_Node *ast_COMMAND_IFSTATEMENT();
 
     inline void ast_ELSEIFSTATEMENT(AST_Node *if_node);
@@ -63,6 +69,14 @@ class PHPSemanticASTactions : public SemanticASTactions
     inline void ast_GLOBAL();
 
     inline void ast_DATATYPE(const std::string &type_str);
+
+    inline void ast_FUNCTIONCALL();
+
+    inline AST_Node *ast_TRYSTATEMENT();
+
+    inline void ast_CATCHSTATEMENT(AST_Node *try_node);
+
+    inline void ast_FINALLYSTATEMENT(AST_Node *try_node);
 
     // State variables
     bool preincrement_decrement;

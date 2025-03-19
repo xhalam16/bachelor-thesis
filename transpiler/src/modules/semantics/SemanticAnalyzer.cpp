@@ -9,6 +9,8 @@ SemanticAnalyzer::SemanticAnalyzer(SemanticStrategy *semantic_strategy)
 bool SemanticAnalyzer::semantic_analysis(const Rule &r)
 {
     // Get the rule's semantic action
+    // std::cout << "semantic analysis for rule " << r.to_string() << std::endl;
+    // return true;
 
     try
     {
