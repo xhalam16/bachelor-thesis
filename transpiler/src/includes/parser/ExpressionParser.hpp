@@ -56,6 +56,19 @@ class ExpressionParser
 
     void apply_terminal_substitutions(std::vector<Rule> *derivation_sequence, const Token<TokenType> &curr_token);
 
+    bool next_n_tokens_are(const std::vector<TokenType> &tokens) const;
+
+    bool incoming_function_call() const;
+
+    bool incoming_array_subscript() const;
+
+    // Returns whether the syntax analysis should end
+    bool call_parent_parser(const std::string &input, const std::string &end_marker, std::vector<Rule> *right_derivation_sequence, DirectAccessStack<ExpressionParserStackElement> &stack, bool parent_perform_semantic = true, bool *loaded_token = nullptr);
+
+    size_t occurence_of_token_inside(TokenType of, TokenType inside1, TokenType inside2,
+                                     const std::string &input,
+                                     size_t max_level = 1) const;
+
 public:
     ExpressionParser(Parser<TokenType> &parent_parser, const Grammar expression_grammar,
                      const PrecedenceTable &prec_table);
@@ -66,7 +79,7 @@ public:
 
     const std::string &start_nonterminal() const;
 
-    bool parse_expression(const Symbol &end_marker);
+    bool parse_expression(const Symbol &end_marker, bool perform_semantic = true, std::vector<Rule> *existing_seq = nullptr);
 
     const AST &get_expression_ast() const;
 

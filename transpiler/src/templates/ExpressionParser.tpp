@@ -2,6 +2,7 @@
 
 #include "parser/ExpressionParser.hpp"
 #include "utils/VectorUtils.hpp"
+#include "utils/StrUtils.hpp"
 
 #include <iostream>
 #include <algorithm>
@@ -291,7 +292,7 @@ static inline void transform_b(Symbol &b, const Symbol &end_marker, unsigned &op
         opening_paren_cnt++;
     else if (b == ")")
     {
-        if (opening_paren_cnt == 0)
+        if (opening_paren_cnt == 0 && b == end_marker)
         {
             b = Grammar::EXP_END_MARKER_PLACEHOLDER;
         }
@@ -387,9 +388,177 @@ void ExpressionParser<TokenType>::apply_terminal_substitutions(std::vector<Rule>
 }
 
 template <typename TokenType>
+bool ExpressionParser<TokenType>::next_n_tokens_are(const std::vector<TokenType> &tokens) const
+{
+    ScannerSavePoint save = this->parent_parser.scanner.save();
+    Token<TokenType> tkn_save = this->parent_parser.current_token;
+
+    for (const TokenType &t : tokens)
+    {
+        if (this->parent_parser.current_token != t)
+        {
+            this->parent_parser.scanner.restore(save);
+            this->parent_parser.current_token = tkn_save;
+            return false;
+        }
+
+        this->parent_parser.next_token();
+    }
+
+    this->parent_parser.scanner.restore(save);
+    this->parent_parser.current_token = tkn_save;
+    return true;
+}
+
+template <typename TokenType>
+bool ExpressionParser<TokenType>::incoming_function_call() const
+{
+    // if the current token is an identifier and the next token is a left parenthesis
+    // then we are in a function call
+    Token<TokenType> peek = this->parent_parser.scanner.peek_token();
+    return ((this->parent_parser.current_token == TokenType::T_IDENTIFIER ||
+             this->parent_parser.current_token == TokenType::T_ARRAY_KW) &&
+            peek == TokenType::T_LPAREN);
+}
+
+template <typename TokenType>
+bool ExpressionParser<TokenType>::incoming_array_subscript() const
+{
+    return this->next_n_tokens_are({TokenType::T_DOLLAR, TokenType::T_IDENTIFIER, TokenType::T_LBRACKET});
+}
+
+template <typename TokenType>
+bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, const std::string &end_marker,
+                                                     std::vector<Rule> *right_derivation_sequence,
+                                                     DirectAccessStack<ExpressionParserStackElement> &stack, bool parent_perform_semantic, bool *loaded_token)
+{
+    this->parent_parser.expression_call_counter++;
+    std::vector<Rule> seq;
+
+    std::vector<Rule> *seq_ptr = right_derivation_sequence == nullptr ? nullptr : &seq;
+
+    bool is_expression = this->parent_parser.is_expression(input, seq_ptr, parent_perform_semantic);
+
+    if (!is_expression)
+    {
+        // std::cerr << "Expression parser: Unknown input " << input << std::endl;
+        throw std::runtime_error("Expression parser: Unknown input " + input);
+    }
+    this->parent_parser.expression_call_counter--;
+
+    // for (const Rule &r : seq)
+    // {
+    //     std::cout << "Received sequence " << r.to_string() << std::endl;
+    // }
+
+    // VectorUtils::merge<Rule>(this->leftmost_derivation_sequence, seq);
+    if (right_derivation_sequence != nullptr)
+    {
+        std::vector<Rule> reversed = VectorUtils::reverse_copy(seq);
+
+        VectorUtils::merge<Rule>(*right_derivation_sequence, reversed);
+    }
+
+    // for (const Rule &r : *right_derivation_sequence)
+    // {
+    //     std::cout << "Right derivation sequence after merge is " << r.to_string() << std::endl;
+    // }
+
+    stack.push(StackElement(new Symbol(this->expression_grammar.start_nonterminal()), StackElement::SymbolType::NONTERMINAL));
+
+    std::cout << "peeked token is " << this->parent_parser.scanner.peek_token() << std::endl;
+
+    if (this->is_end(this->parent_parser.scanner.peek_token(), end_marker))
+    {
+        this->parent_parser.next_token();
+        if (this->has_only_end(stack))
+        {
+            return stack.clear(cleanup<TokenType>); // this is return true
+        }
+    }
+    else
+    {
+        if (loaded_token != nullptr)
+        {
+            std::cout << "setting loaded token to false" << std::endl;
+            std::cout << "current token is " << this->parent_parser.current_token << std::endl;
+            *loaded_token = false;
+        }
+    }
+
+    return false;
+}
+
+static inline std::vector<Symbol> expected_end_markers(const std::string &fnction_call)
+{
+
+    size_t num_of_commas = StrUtils::occurence(fnction_call, ",");
+    std::vector<Symbol> end_markers;
+
+    for (size_t i = 0; i < num_of_commas; i++)
+    {
+        end_markers.push_back(",");
+    }
+
+    end_markers.push_back(")");
+
+    return end_markers;
+}
+
+template <typename TokenType>
+size_t ExpressionParser<TokenType>::occurence_of_token_inside(TokenType of, TokenType inside1,
+                                                              TokenType inside2, const std::string &input,
+                                                              size_t max_level) const
+{
+
+    ScannerSavePoint s = this->parent_parser.scanner.save();
+    Token<TokenType> t_save = this->parent_parser.current_token;
+
+    size_t level = 0;
+    size_t cnt = 0;
+    bool inside = false;
+
+    this->parent_parser.scanner.reset_content();
+    this->parent_parser.scanner.set_content(input);
+    this->parent_parser.next_token();
+
+    std::cout << "token is " << this->parent_parser.current_token << std::endl;
+    std::cout << "input is " << input << std::endl;
+
+    const Token<TokenType> &t = this->parent_parser.current_token;
+    while (t != TokenType::T_EOF)
+    {
+        if (t == of && inside && level <= max_level)
+        {
+            cnt++;
+        }
+
+        if (t == inside1 || t == TokenType::T_LBRACKET)
+        {
+            inside = true;
+            level++;
+        }
+        else if (t == inside2 || t == TokenType::T_RBRACKET)
+        {
+            level--;
+            if (level == 0)
+            {
+                inside = false;
+            }
+        }
+        this->parent_parser.next_token();
+    }
+
+    this->parent_parser.scanner.restore(s);
+    this->parent_parser.current_token = t_save;
+
+    return cnt;
+}
+
+template <typename TokenType>
 bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
 {
-    // std::cout << "Parsing expression with end marker " << exp_end_marker << std::endl;
+    std::cout << "Parsing expression with end marker " << exp_end_marker << std::endl;
     const Token<TokenType> &curr_token = this->parent_parser.current_token;
     // this->parent_parser.next_token(); // Simulate reading the next token
     const PrecedenceTable &prec_table = this->precedence_table;
@@ -398,24 +567,246 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
     DirectAccessStack<StackElement> stack;
     const Symbol &start_symbol = this->expression_grammar.start_nonterminal();
     stack.push(StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER));
+    print_stack(stack);
     Symbol b;
 
     unsigned opening_parenthesis_cnt = 0;
 
     do
     {
-        if (!this->knows_token(curr_token) && !is_end(curr_token, exp_end_marker))
+        if (incoming_function_call())
+        {
+            // Function calls
+
+            std::string function_call_input;
+            ScannerSavePoint save = this->parent_parser.scanner.save();
+            Token<TokenType> token_save = curr_token;
+
+            // Skip two tokens (identifier and left parenthesis)
+            for (int i = 0; i < 2; i++)
+            {
+                function_call_input += curr_token.get_value();
+                this->parent_parser.next_token();
+            }
+
+            std::vector<Symbol> end_markers;
+
+            std::cout << "opening parenthesis count is " << opening_parenthesis_cnt << std::endl;
+
+            size_t paren_counter = 0;
+
+            while (!(curr_token == TokenType::T_RPAREN && paren_counter == 0))
+            {
+                function_call_input += curr_token.get_value();
+                if (curr_token == TokenType::T_LPAREN)
+                {
+                    paren_counter++;
+                }
+                else if (curr_token == TokenType::T_RPAREN)
+                {
+                    paren_counter--;
+                }
+
+                this->parent_parser.next_token();
+            };
+
+            function_call_input += curr_token.get_value(); // The closing parenthesis
+
+            // size_t num_of_commas = StrUtils::occurence_of_inside(function_call_input, ',', '(', ')');
+            size_t num_of_commas = occurence_of_token_inside(TokenType::T_COMMA, TokenType::T_LPAREN, TokenType::T_RPAREN, function_call_input);
+
+            // std::cout << "num of commas is " << num_of_commas << std::endl;
+
+            size_t num_of_params = num_of_commas + 1;
+
+            // this->parent_parser.scanner.restore(save);
+            // this->parent_parser.current_token = token_save;
+            StrUtils::trim(function_call_input, '(', ')');
+            bool loaded_tkn = true;
+            try
+            {
+                this->parent_parser.num_of_params = num_of_params;
+                std::string save = this->parent_parser.end_marker_when_last_param;
+                this->parent_parser.end_marker_when_last_param = ")";
+                if (this->call_parent_parser(function_call_input, exp_end_marker, right_derivation_sequence, stack, false, &loaded_tkn))
+                {
+                    this->parent_parser.end_marker_when_last_param = save;
+                    return true;
+                }
+
+                this->parent_parser.end_marker_when_last_param = save;
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << e.what() << '\n';
+                return false;
+            }
+            if (!loaded_tkn)
+            {
+                this->parent_parser.next_token();
+            }
+
+            continue;
+        }
+        else if (curr_token == TokenType::T_LBRACKET)
+        {
+            // Array literals
+            std::string array_literal_input;
+
+            // Skip the left bracket
+            array_literal_input += curr_token.get_value();
+            this->parent_parser.next_token();
+
+            size_t bracket_counter = 0;
+            while (!(curr_token == TokenType::T_RBRACKET && bracket_counter == 0))
+            {
+
+                std::cout << "bracket counter is " << bracket_counter << std::endl;
+
+                array_literal_input += curr_token.get_value();
+
+                if (curr_token == TokenType::T_LBRACKET)
+                {
+                    bracket_counter++;
+                }
+                else if (curr_token == TokenType::T_RBRACKET)
+                {
+                    bracket_counter--;
+                }
+                this->parent_parser.next_token();
+            };
+
+            array_literal_input += curr_token.get_value(); // The closing bracket
+
+            std::cout << "array literal input is " << array_literal_input << std::endl;
+
+            std::cout << "and current token is and peek token is " << this->parent_parser.current_token << std::endl;
+            std::cout << "and peek token is " << this->parent_parser.scanner.peek_token() << std::endl;
+
+            // this->parent_parser.scanner.restore(save);
+            // this->parent_parser.current_token = token_save;
+
+            // size_t num_of_commas = StrUtils::occurence_of_inside(array_literal_input, ',', '[', ']');
+            size_t num_of_commas = occurence_of_token_inside(TokenType::T_COMMA, TokenType::T_LBRACKET, TokenType::T_RBRACKET, array_literal_input);
+
+            std::cout << "num of commas is " << num_of_commas << std::endl;
+
+            bool loaded_tkn = true;
+            try
+            {
+                this->parent_parser.num_of_params = num_of_commas + 1;
+                std::string save = this->parent_parser.end_marker_when_last_param;
+                std::cout << "save is " << save << std::endl;
+                this->parent_parser.end_marker_when_last_param = "]";
+                if (this->call_parent_parser(array_literal_input, exp_end_marker, right_derivation_sequence, stack, false, &loaded_tkn))
+                {
+                    this->parent_parser.end_marker_when_last_param = save;
+                    return true;
+                }
+                this->parent_parser.end_marker_when_last_param = save;
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << e.what() << '\n';
+                return false;
+            }
+
+            if (!loaded_tkn)
+            {
+                std::cout << "loading tkn" << std::endl;
+                this->parent_parser.next_token();
+                std::cout << "current token is " << this->parent_parser.current_token << std::endl;
+                std::cout << "loaded, next peek token is " << this->parent_parser.scanner.peek_token() << std::endl;
+            }
+
+            continue;
+        }
+        else if (this->incoming_array_subscript())
+        {
+            std::cout << "incoming array subscript" << std::endl;
+            // Array subscripts
+            std::string array_subscript_input;
+
+            for (int i = 0; i < 2; i++)
+            {
+                array_subscript_input += curr_token.get_value();
+                this->parent_parser.next_token();
+            }
+
+            while (true)
+            {
+                Token<TokenType> peek = this->parent_parser.scanner.peek_token();
+
+                array_subscript_input += curr_token.get_value();
+                if (this->is_end(peek, exp_end_marker) && peek != TokenType::T_RBRACKET)
+                {
+                    break;
+                }
+                // if (curr_token == TokenType::T_RBRACKET)
+                // {
+                //     Token<TokenType> peek = this->parent_parser.scanner.peek_token();
+                //     if (peek == TokenType::T_LBRACKET)
+                //     {
+                //         this->parent_parser.next_token();
+                //         continue;
+                //     }
+                //     else
+                //     {
+                //         break;
+                //     }
+                // }
+
+                this->parent_parser.next_token();
+            }
+
+            bool loaded_tkn = true;
+
+            try
+            {
+                std::string save = this->parent_parser.end_marker_when_last_param;
+                this->parent_parser.end_marker_when_last_param = "]";
+
+                if (this->call_parent_parser(array_subscript_input, exp_end_marker, right_derivation_sequence, stack, false, &loaded_tkn))
+                {
+                    this->parent_parser.end_marker_when_last_param = save;
+                    return true;
+                }
+                this->parent_parser.end_marker_when_last_param = save;
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << e.what() << '\n';
+                return false;
+            }
+
+            if (!loaded_tkn)
+            {
+                this->parent_parser.next_token();
+            }
+
+            continue;
+        }
+        else if ((!this->knows_token(curr_token) || curr_token == TokenType::T_IDENTIFIER) && !is_end(curr_token, exp_end_marker))
         {
             // TODO: refactor this, probably move to parent parser
+            // Identifiers, object chains
 
+            std::cout << "unknown input starting with " << curr_token << std::endl;
             GrammarString unknown_rhs;
             const Token<TokenType> &unknown_token = curr_token;
             std::string unknown_input;
-            while (!this->is_end(unknown_token, exp_end_marker) && (!this->knows_token(unknown_token) || unknown_token == TokenType::T_IDENTIFIER))
+
+            while (!this->is_end(unknown_token, exp_end_marker) &&
+                   (!this->knows_token(unknown_token) || unknown_token == TokenType::T_IDENTIFIER) &&
+                   unknown_token != TokenType::T_AS && unknown_token != TokenType::T_LPAREN)
+            // while (true)
             {
                 unknown_input += unknown_token.get_value();
 
+                std::cout << "unknown token is " << unknown_token << std::endl;
+
                 Token<TokenType> peek = this->parent_parser.scanner.peek_token();
+
                 if (!this->is_end(peek, exp_end_marker))
                 {
                     this->parent_parser.next_token();
@@ -426,35 +817,61 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 }
             }
 
-            std::vector<Rule> seq;
-            bool is_expression = this->parent_parser.is_expression(unknown_input, seq);
-            // this->parent_parser.next_token();
+            std::cout << "peek is " << this->parent_parser.scanner.peek_token() << std::endl;
 
-            if (!is_expression)
+            std::string save = this->parent_parser.end_marker_when_last_param;
+            if (curr_token == TokenType::T_LPAREN)
             {
-                std::cerr << "Expression parser: Unknown input " << unknown_input << std::endl;
+                size_t paren_counter = 0;
+                unknown_input += curr_token.get_value();
+                this->parent_parser.next_token();
+
+                while (!(curr_token == TokenType::T_RPAREN && paren_counter == 0))
+                {
+
+                    unknown_input += curr_token.get_value();
+
+                    std::cout << "paren counter is " << paren_counter << std::endl;
+
+                    if (curr_token == TokenType::T_LPAREN)
+                    {
+                        paren_counter++;
+                    }
+                    else if (curr_token == TokenType::T_RPAREN)
+                    {
+                        paren_counter--;
+                    }
+
+                    this->parent_parser.next_token();
+                };
+
+                unknown_input += curr_token.get_value(); // The closing parenthesis
+
+                // this->parent_parser.num_of_params = StrUtils::occurence_of_inside(unknown_input, ',', '(', ')') + 1;
+                this->parent_parser.num_of_params = occurence_of_token_inside(TokenType::T_COMMA, TokenType::T_LPAREN, TokenType::T_RPAREN, unknown_input) + 1;
+
+                this->parent_parser.end_marker_when_last_param = ")";
+            }
+
+            std::cout << "var input is " << unknown_input << std::endl;
+
+            try
+            {
+                /* code */
+                if (this->call_parent_parser(unknown_input, exp_end_marker, right_derivation_sequence, stack, false))
+                {
+                    this->parent_parser.end_marker_when_last_param = save;
+                    return true;
+                }
+
+                this->parent_parser.end_marker_when_last_param = save;
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << e.what() << '\n';
                 return false;
             }
 
-            // for (const Rule &r : seq)
-            // {
-            //     std::cout << "Rule is " << r.to_string() << std::endl;
-            // }
-
-            VectorUtils::merge<Rule>(this->leftmost_derivation_sequence, seq);
-
-            VectorUtils::merge<Rule>(*right_derivation_sequence, VectorUtils::reverse_copy(seq));
-
-            stack.push(StackElement(new Symbol(this->expression_grammar.start_nonterminal()), StackElement::SymbolType::NONTERMINAL));
-
-            if (this->is_end(this->parent_parser.scanner.peek_token(), exp_end_marker))
-            {
-                this->parent_parser.next_token();
-                if (this->has_only_end(stack))
-                {
-                    return stack.clear(cleanup<TokenType>); // this is return true
-                }
-            }
             continue;
         }
 
@@ -463,6 +880,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         bool is_end_marker = false;
         try
         {
+            print_stack(stack);
             nearest_top = this->get_terminal_nearest_top(stack);
             a = this->token_to_precedence_key(nearest_top); // row
         }
@@ -474,11 +892,11 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
         // const Token<TokenType> current_token = this->parent_parser.current_token;
         const Token<TokenType> *current_token = new Token<TokenType>(curr_token);
-        // std::cout << "current token is " << *current_token << std::endl;
+        std::cout << "current token is " << *current_token << std::endl;
         b = this->token_to_precedence_key(*current_token); // column
         transform_b(b, exp_end_marker, opening_parenthesis_cnt);
 
-        // std::cout << "a: " << a << " b: " << b << std::endl;
+        std::cout << "a: " << a << " b: " << b << std::endl;
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
         {
             std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
@@ -486,7 +904,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             return false;
         }
         PrecedenceTableOperation op = prec_table.get_operation(a, b);
-        // std::cout << "operation is " << static_cast<int>(op) << std::endl;
+        std::cout << "operation is " << static_cast<int>(op) << std::endl;
 
         switch (op)
         {
@@ -531,16 +949,30 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 GrammarString str = this->stack_str_to_rhs(str_on_stack);
 
                 // print GrammarString
-                // std::cout << "GrammarString is ";
-                // for (const std::string &s : str)
-                // {
-                //     std::cout << s << " ";
-                // }
+                std::cout << "GrammarString is ";
+                for (const std::string &s : str)
+                {
+                    std::cout << s << " ";
+                }
 
+                std::vector<Rule> seq;
                 Rule topmost = this->topmost_rule(str, right_derivation_sequence);
+
+                for (const Rule &r : seq)
+                {
+                    std::cout << "topmost rule seq is " << r.to_string() << std::endl;
+                }
+
+                // VectorUtils::merge<Rule>(*right_derivation_sequence, VectorUtils::reverse_copy(seq));
+
                 this->apply_terminal_substitutions(right_derivation_sequence, nearest_top);
 
-                // std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
+                // std::cout << std::endl;
+                // for (const Rule &r : *right_derivation_sequence)
+                // {
+                //     std::cout << "right der is now " << r.to_string() << std::endl;
+                // }
+                std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
 
                 // +1 because we want to remove the shifter as well
                 stack.pop(str_on_stack.size() + 1, cleanup<TokenType>);
@@ -581,25 +1013,66 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 }
 
 template <typename TokenType>
-bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker)
+bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker, bool perform_semantic, std::vector<Rule> *existing_seq)
 {
     this->reset_expression_ast();
 
-    std::vector<Rule> right_derivation_sequence;
+    static std::vector<Rule> right_derivation_sequence;
+    std::vector<Rule> seq;
     // cleanup
-    if (!this->precedence_analysis(exp_end_marker, &right_derivation_sequence))
+    if (!this->precedence_analysis(exp_end_marker, &seq))
     {
         return false;
     }
 
-    std::vector<Rule> right_side_reversed = VectorUtils::reverse_copy(right_derivation_sequence);
-    for (const Rule &r : right_side_reversed)
+    std::cout << "obtained sequence is " << std::endl;
+    std::cout << "call count is " << this->parent_parser.expression_call_counter << std::endl;
+    std::cout << "--------------------------------------------" << std::endl;
+    for (const Rule &r : seq)
     {
-        // std::cout << "final right derivation is " << r.to_string() << std::endl;
-        if (!this->parent_parser.semantic_analyzer.semantic_analysis(r))
+        std::cout << r.to_string() << std::endl;
+    }
+    std::cout << "--------------------------------------------" << std::endl;
+
+    // std::cout << "right deriv seq after precedence analysis is " << std::endl;
+    // std::cout << "--------------------------------------------" << std::endl;
+    // for (const Rule &r : right_derivation_sequence)
+    // {
+    //     std::cout << r.to_string() << std::endl;
+    // }
+    // std::cout << "end of right deriv seq" << std::endl;
+    // std::cout << "--------------------------------------------" << std::endl;
+
+    // static std::vector<Rule> final_sequence;
+
+    std::vector<Rule> right_side_reversed = VectorUtils::reverse_copy(seq);
+
+    // for (const Rule &r : right_side_reversed)
+    // {
+    //     std::cout << "right side reversed is " << r.to_string() << std::endl;
+    // }
+
+    VectorUtils::merge<Rule>(
+        existing_seq == nullptr ? right_derivation_sequence : *existing_seq, right_side_reversed);
+
+    if (perform_semantic)
+    {
+
+        std::cout << "--------------------------------------------" << std::endl;
+        std::cout << "performing semantic on right derivation sequence" << std::endl;
+        for (const Rule &r : right_derivation_sequence)
         {
-            return false;
+            if (!this->parent_parser.semantic_analyzer.semantic_analysis(r))
+            {
+                return false;
+            }
         }
+        std::cout << "--------------------------------------------" << std::endl;
+
+        // // final_sequence.clear();
+        // if (existing_seq != nullptr)
+        right_derivation_sequence.clear();
+        // }
     }
 
     // for (const Rule &r : this->leftmost_derivation_sequence)

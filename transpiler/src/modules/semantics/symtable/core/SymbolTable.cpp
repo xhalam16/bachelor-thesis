@@ -1,4 +1,4 @@
-#include "semantics/symtable/SymbolTable.hpp"
+#include "semantics/symtable/core/SymbolTable.hpp"
 
 bool SymbolTable::entry_exists(const std::string &name) const
 {
@@ -12,12 +12,26 @@ bool SymbolTable::variable_exists(const std::string &name) const
 
 SymtableElement &SymbolTable::get_symbol(const std::string &name)
 {
-    return this->table.at(name);
+    try
+    {
+        return this->table.at(name);
+    }
+    catch (...)
+    {
+        throw std::runtime_error("Undefined symbol " + name);
+    }
 }
 
 const SymtableElement &SymbolTable::get_symbol(const std::string &name) const
 {
-    return this->table.at(name);
+    try
+    {
+        return this->table.at(name);
+    }
+    catch (...)
+    {
+        throw std::runtime_error("Undefined symbol " + name);
+    }
 }
 
 // Returns false if the symbol already exists
@@ -32,7 +46,6 @@ void SymbolTable::add_symbol(const std::string &name, const SymtableElement &sym
 
 void SymbolTable::print(std::ostream &os) const
 {
-    os << "------------------ Symbol Table ------------------" << std::endl;
     for (const auto &entry : this->table)
     {
         os << entry.first << " : " << entry.second << std::endl;
@@ -62,10 +75,11 @@ bool SymbolTable::function_exists(const std::string &name) const
     return this->entry_exists(name) && this->table.at(name).symbol_type.is_function();
 }
 
-void SymbolTable::add_func(const std::string &name, const DataType &return_type, SymbolTable *table, AccessSpecifier access_spec)
+void SymbolTable::add_func(const std::string &name, const DataType &return_type, FunctionSymbolTable *table, AccessSpecifier access_spec)
 {
     SymbolType symbolType(SymbolType::SymbolTypeEnum::FUNCTION, new FunctionSymbolData(table));
     SymtableElement elem(symbolType, return_type);
+    elem.set_is_static_typed(true);
     if (access_spec != AccessSpecifier::UNUSED)
     {
         elem.access_specifier = access_spec;
@@ -74,10 +88,11 @@ void SymbolTable::add_func(const std::string &name, const DataType &return_type,
     this->add_symbol(name, elem);
 }
 
-void SymbolTable::add_var(const std::string &name, const DataType &type, AccessSpecifier access_spec)
+void SymbolTable::add_var(const std::string &name, const DataType &type, AccessSpecifier access_spec, bool static_typed)
 {
     SymbolType symbolType(SymbolType::SymbolTypeEnum::VARIABLE);
     SymtableElement elem(symbolType, type);
+    elem.set_is_static_typed(static_typed);
     if (access_spec != AccessSpecifier::UNUSED)
     {
         elem.access_specifier = access_spec;
@@ -86,17 +101,17 @@ void SymbolTable::add_var(const std::string &name, const DataType &type, AccessS
     this->add_symbol(name, elem);
 }
 
-void SymbolTable::add_var(const std::string &name, const std::unordered_set<DataType> &types, AccessSpecifier access_spec)
+void SymbolTable::add_var(const std::string &name, const std::unordered_set<DataType> &types, AccessSpecifier access_spec, bool static_typed)
 {
     const DataType &first = *types.begin();
-    this->add_var(name, DataType(first), access_spec);
+    this->add_var(name, DataType(), access_spec, static_typed);
 
     SymtableElement &elem = this->get_symbol(name);
 
-    elem.add_data_types(types);
+    elem.set_data_types(types);
 }
 
-void SymbolTable::add_func_parameter(const std::string &func_name, const std::string &param_name, bool is_method)
+void SymbolTable::add_func_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_method)
 {
     const std::string subject = is_method ? "Method" : "Function";
     if (!this->function_exists(func_name))
@@ -105,6 +120,7 @@ void SymbolTable::add_func_parameter(const std::string &func_name, const std::st
     }
 
     SymtableElement &elem = this->get_symbol(func_name);
+
     if (!elem.symbol_type.is_function())
     {
         throw std::runtime_error(subject + " " + func_name + " is not a function");
@@ -116,20 +132,13 @@ void SymbolTable::add_func_parameter(const std::string &func_name, const std::st
         throw std::runtime_error(subject + " " + func_name + " has no data");
     }
 
-    if (!func_data->add_parameter(FunctionSymbolData::FunctionParameter(param_name)))
+    if (!func_data->add_parameter(FunctionSymbolData::FunctionParameter(param_name, data_types)))
     {
         throw std::runtime_error("Parameter " + param_name + " already exists in " + subject + " " + func_name);
     }
 }
 
-void SymbolTable::add_reference(const std::string &name, SymtableElement *reference)
-{
-    SymbolType symbolType(SymbolType::SymbolTypeEnum::GLOBAL_REF, new GlobalRefSymbolData(reference));
-    SymtableElement elem(symbolType, DataType(DataType::DataTypeEnum::UNUSED));
-    this->add_symbol(name, elem);
-}
-
-SymbolTable::Type SymbolTable::get_type() const
-{
-    return SymbolTable::Type::LOCAL;
-}
+// SymbolTable::Type SymbolTable::get_type() const
+// {
+//     return SymbolTable::Type::LOCAL;
+// }

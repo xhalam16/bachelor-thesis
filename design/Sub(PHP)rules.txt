@@ -3,7 +3,7 @@
 <Program> ::= "EOF"
 
 # TODO: Add <TryCatchStatement>
-<Command> ::=  <WhileStatement> | <ForStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";" | <GlobalStatement> ";"
+<Command> ::=  <WhileStatement> | <ForStatement> | <TryCatchStatement> | <IfStatement> | <SwitchStatement> | <ThrowStatement> ";" |<ReturnStatement> ";" | <Expression> ";" | <GlobalStatement> ";" | <BreakStatement> ";" | <ContinueStatement> ";" | <EchoStatement> ";"
 
 #<ExpressionOrAssign> ::= <Variable> | <FunctionCall>
 #<ExpressionRV> ::= <ImmediateValue> | <FunctionCall>
@@ -33,6 +33,11 @@
 
 <FunctionCall> ::= <Identifier> "(" <Arguments> ")"
 
+<EchoStatement> ::= "echo" <EchoArguments>
+<ExpressionEcho> ::= <Expression>
+<EchoArguments> ::= <ExpressionEcho> <EchoArgumentsRest>
+<EchoArgumentsRest> ::= "," <ExpressionEcho> <EchoArgumentsRest> | E
+
 <BracedBody> ::= "{"<Body>"}"
 # TODO: SingleLineStatement
 <Block> ::= <BracedBody> | <SingleLineStatement>
@@ -48,7 +53,7 @@
 <Expression> ::= <Operand> <ExpressionRest>
 <ExpressionRest> ::= <BinOperator> <Operand> <ExpressionRest> | E
 
-<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable> <VariableLValueTransform> | <Variable> <VariableLValueTransform> <PostIncDec> | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation> 
+<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable> <VariableLValueTransform> | <Variable> <VariableLValueTransform> <PostIncDec> | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation> | <Array>
 
 <VariableOperandTransform> ::= <IncrementDecrement> | <VariableLValueTransform>
 <PostIncDec> ::= <IncrementDecrement> | E
@@ -59,7 +64,12 @@
 <RV> ::= <ImmediateValue> | <FunctionCall>
 # END OF SECTION NOT HANDLED BY LL(1) PARSER
 
-<VariableLValueTransform> ::= <ObjectPropertySelect> | E
+<VariableLValueTransform> ::= <ObjectPropertySelect> | <ArrayAccessList> | E
+<Subscript> ::= "[" <Expression> "]"
+<ArrayAccessList> ::= <Subscript> <ArrayAccessListRest>
+<ArrayAccessListRest> ::= <Subscript> <ArrayAccessListRest> | E
+
+
 <ObjectPropertySelect> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest>
 <CallOrAccess> ::= "(" <Arguments> ")" | E
 <ObjectAccessRest> ::= "->"<Identifier><ObjectAccessRest> | E
@@ -71,39 +81,45 @@
 
 
 <ExpressionArgs> ::= <Expression>
+<ExpressionArgsLast> ::= <Expression>
 
 
-<Arguments> ::=  <Expression> <ArgumentsRest> | E
-<ArgumentsRest> ::= "," <Expression> <ArgumentsRest> | E
+<Arguments> ::=  <ExpressionArgs> <ArgumentsRest> | E
+<ArgumentsRest> ::= "," <ExpressionArgs> <ArgumentsRest> | E
 
 
 <FunctionBody> ::= <BracedBody>
-<FunctionDef> ::= "function" <FuncDefName>"("<Parameters>")" <FunctionBody>
+<ReturnTypeSpec> ::= ":" <ReturnDataType> | E
+<ReturnDataType> ::= "void" | <DataType>
+<FunctionDef> ::= "function" <FuncDefName>"("<Parameters>")" <ReturnTypeSpec> <FunctionBody>
 <FuncDefName> ::= <Identifier>
 <ExpressionStmt> ::= <Expression>
 <ReturnStatement> ::= "return" <RetValue>
+<BreakStatement> ::= "break"
+<ContinueStatement> ::= "continue"
 <RetValue> ::= <ExpressionStmt> | E
 
-<Parameters> ::= <Variable> <ParametersRest> | E
+<Parameters> ::= <DataType><Variable> <ParametersRest> | E
 
-<ParametersRest> ::= ","<Variable> <ParametersRest> | E
+<ParametersRest> ::= ","<DataType><Variable> <ParametersRest> | E
 
 <AssignStatement> ::= <LValue> <Assign> <RValue>
 <Assign> ::= "=" | "+=" | "-=" | "*=" | "/="
-<RValue> ::= <Expression> | <Array>
+<RValue> ::= <Expression>
 
 <Array> ::= <IndexedArray> | <AssociativeArray>
 <IndexedArray> ::= "[" <ArrayElements> "]"
 <AssociativeArray> ::= "array" "(" <KeyValuePairs> ")"
 
-<ArrayElements> ::= <ExpressionArgs> <ArrayElementsRest> | E
-<ArrayElementsRest> ::= "," <ExpressionArgs> <ArrayElementsRest> | E
+<ExpressionArray> ::= <Expression>
+<ArrayElements> ::= <ExpressionArray> <ArrayElementsRest> | E
+<ArrayElementsRest> ::= "," <ExpressionArray> <ArrayElementsRest> | E
 
 <KeyValuePairs> ::= <KeyValuePair> <KeyValuePairsRest> | E
 <KeyValuePairsRest> ::= "," <KeyValuePair> <KeyValuePairsRest> | E
 
-<KeyValuePair> ::= <Key> "=>" <ExpressionArgs>
-<Key> ::= "String"
+<KeyValuePair> ::= <Key> "=>" <ExpressionArray>
+<Key> ::= <String>
 
 
 <ObjectCreation> ::= "new" <FunctionCall>
@@ -121,20 +137,23 @@
 <ForStatement> ::= <ForLoop> | <ForEachLoop>
 
 <ForLoop> ::= "for" "("<InitPart>";"<TestPart>";"<UpdatePart>")" <Block>
-<UpdatePart> ::= <Variable><UpdatePartRest> | <IncrementDecrement><Variable> | E
-<ExpressionUpdatePart> ::= <Expression>
+# <UpdatePart> ::= <Variable><UpdatePartRest> | <IncrementDecrement><Variable> | E
+<UpdatePart> ::= <ExpressionUpdatePart> | E
 <UpdatePartRest> ::= <Assign> <ExpressionUpdatePart> | <IncrementDecrement>
 
 <ConditionFor> ::= <Condition>
 <TestPart> ::= <ConditionFor> | E
-<InitPart> ::= <AssignStatement> | E
+<InitPart> ::= <ExpressionInitPart> | E
+
+<ExpressionInitPart> ::= <Expression>
+<ExpressionUpdatePart> ::= <Expression>
 
 
 
-
-<ForEachLoop> ::= "foreach" "("<RValue> "as" <ForEachVariableSpec>")" <Block>
-<ForEachVariableSpec> ::= <Variable> <KeySpec>
-<KeySpec> ::= "=>" <Variable> | E
+<ForEachLoop> ::= "foreach" "("<ExpressionForEach> "as" <ForEachVariableSpec>")" <Block>
+<ExpressionForEach> ::= <Expression>
+<ForEachVariableSpec> ::= <Variable> <VarSpec>
+<VarSpec> ::= "=>" <Variable> | E
 
 <ConstantExpression> ::= <ImmediateValue> <ConstantExpressionRest>
 <ConstantExpressionRest> ::= <BinOperator> <ImmediateValue> <ConstantExpressionRest> | E
@@ -146,12 +165,21 @@
 <Case> ::= "case" <ConstantExpression>":" <Block>
 <DefaultCase> ::= "default" ":" <Block> | E
 
-# <TryCatchStatement> ::= "try" <Block> <CatchStatementList> <FinallyStatementOptional>
+# <TryCatchStatement> ::= "try" <BracedBody> <CatchStatementList> <FinallyStatementOptional>
 # <CatchStatementList> ::= <CatchStatement> <CatchStatementList> | E
 # <FinallyStatementOptional> ::= <FinallyStatement> | E
 
-# <CatchStatement> ::= "catch" "(" <Variable> ")" <Block>
-# <FinallyStatement> ::= "finally" <Block>
+<TryCatchStatement> ::= "try" <BracedBody> <TryContinuation>
+<TryContinuation> ::= <CatchStatementList> <FinallyStatementOptional> | <FinallyStatement>
+
+<CatchStatementList> ::= <CatchStatement> <CatchStatementListOpt>
+<CatchStatementListOpt> ::= <CatchStatement> <CatchStatementListOpt> | E
+
+<FinallyStatementOptional> ::= <FinallyStatement> | E
+
+<VarOrEps> ::= <Variable> | E
+<CatchStatement> ::= "catch" "(" <ClassName><VarOrEps> ")" <BracedBody>
+<FinallyStatement> ::= "finally" <BracedBody>
 
 <ThrowStatement> ::= "throw" <Expression>
 

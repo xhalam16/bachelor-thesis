@@ -7,6 +7,7 @@
 #include "languages/strategies/PythonStrategy.hpp"
 #include "parser/Parser.hpp"
 #include "parser/grammar/Grammar.hpp"
+#include "code_generator/PythonCodeGenerator.hpp"
 
 void *determine_strategy(const Language srcLang)
 {
@@ -42,12 +43,18 @@ void action(const Language src_lang, const std::string &fpath)
     const std::string S = "Program";
     Parser<T> parser(scanner, semantic_analyzer, parsing_strategy);
     bool result = parser.parse(processed_content);
+    if (!result)
+    {
+        throw std::runtime_error("Parsing failed");
+    }
+
     std::cout << "Parsing result:" << result << std::endl;
     // std::cout << parser.get_ast() << std::endl;
     parser.get_ast().printDot("ast.dot");
+    GlobalSymbolTable::get_instance().print("gst.txt");
 
-    GlobalSymbolTable &gst = GlobalSymbolTable::get_instance();
-    gst.print("gst.txt");
+    PythonCodeGenerator code_generator("output.py", '\n');
+    code_generator.generate_code(parser.get_ast());
 }
 
 int main(int argc, char *argv[])

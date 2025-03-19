@@ -44,4 +44,5 @@ lines.sh
 treepdf.sh
 ast.pdf
 
-TODO
+TODO.*
+output.py

@@ -1,5 +1,6 @@
 #include "parser/ast/core/AST_Node.hpp"
 #include "utils/VectorUtils.hpp"
+#include "utils/StrUtils.hpp"
 
 int AST_Node::id_generator()
 {
@@ -111,7 +112,8 @@ void AST_Node::print(std::ostream &os, int indent) const
 void AST_Node::printDot(std::ofstream &file) const
 {
     // Print this node's label using its unique ID and value
-    file << "    " << this->id << " [label=\"" << this->value << "\"];\n";
+
+    file << "    " << this->id << " [label=\"" << StrUtils::escape_double_quotes(this->value) << "\"];\n";
 
     // Print edges to children
     for (const AST_Node *child : this->children)
@@ -261,16 +263,23 @@ AST_Node *AST_Node::get_furthest_parent()
     return parent;
 }
 
-const AST_Node *AST_Node::get_furthest_right_child() const
+const AST_Node *AST_Node::get_furthest_right_child(NodeType stop_when) const
 {
     if (this->children.empty())
     {
         return nullptr;
     }
 
-    std::function<const AST_Node *(const AST_Node *)> get_rightmost_child = [&get_rightmost_child](const AST_Node *node)
+    std::function<const AST_Node *(const AST_Node *)> get_rightmost_child =
+        [&get_rightmost_child, stop_when](const AST_Node *node)
     {
-        if (node->children.empty())
+        // if (node->children.empty())
+        // {
+        //     return node;
+        // }
+
+        // return get_rightmost_child(node->get_rightmost_child());
+        if (node->children.empty() || node->type == stop_when)
         {
             return node;
         }
@@ -334,4 +343,14 @@ bool AST_Node::eq(const AST_Node *other) const
                      this->children.size() == other->children.size();
 
     return condition;
+}
+
+void AST_Node::transfer_children_to_parent()
+{
+    for (auto &child : this->children)
+    {
+        this->parent->add_child(child);
+    }
+
+    this->children.clear();
 }

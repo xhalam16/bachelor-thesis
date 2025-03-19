@@ -1,4 +1,5 @@
 #include "semantics/symtable/ClassSymbolTable.hpp"
+#include "semantics/symtable/FunctionSymbolTable.hpp"
 
 ClassSymbolTable::ClassSymbolTable(const std::string &class_name, ClassSymbolTable *parent)
     : SymbolTable(), parent(parent), class_name(class_name)
@@ -24,7 +25,7 @@ void ClassSymbolTable::add_class_variable(const std::string &var_name, AccessSpe
 {
     try
     {
-        this->add_var(var_name, data_types, access_specifier);
+        this->add_var(var_name, data_types, access_specifier, true);
     }
     catch (...)
     {
@@ -32,12 +33,12 @@ void ClassSymbolTable::add_class_variable(const std::string &var_name, AccessSpe
     }
 }
 
-void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec, SymbolTable *function_symbol_table)
+void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, DataType return_type)
 {
     // TODO: parameters
     try
     {
-        this->add_func(method_name, DataType(DataType::DataTypeEnum::UNKNOWN), function_symbol_table, access_spec);
+        this->add_func(method_name, return_type, function_symbol_table, access_spec);
     }
     catch (...)
     {
@@ -45,9 +46,26 @@ void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifie
     }
 }
 
-void ClassSymbolTable::add_method_parameter(const std::string &method_name, const std::string &param_name)
+void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec,
+                                  FunctionSymbolTable *function_symbol_table,
+                                  const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
+                                  DataType return_type)
 {
-    this->add_func_parameter(method_name, param_name);
+    this->add_method(method_name, access_spec, function_symbol_table, return_type);
+
+    for (const FunctionSymbolData::FunctionParameter &param : parameters)
+    {
+        this->add_method_parameter(method_name, param.name, param.data_types);
+    }
+}
+
+void ClassSymbolTable::add_method_parameter(const std::string &method_name, const std::string &param_name, const std::unordered_set<DataType> &data_types)
+{
+    this->add_func_parameter(method_name, param_name, data_types);
+
+    FunctionSymbolTable *method_table = this->get_method_symbol_table(method_name);
+    // method_table->add_var(param_name, data_types, AccessSpecifier::UNUSED, true);
+    method_table->add_parameter(param_name, data_types);
 }
 
 void ClassSymbolTable::print(std::ostream &os) const
@@ -59,13 +77,14 @@ void ClassSymbolTable::print(std::ostream &os) const
     }
     os << " ------------------" << std::endl;
 
-    for (const auto &entry : this->table)
-    {
-        os << entry.first << " : " << entry.second << std::endl;
-    }
+    // for (const auto &entry : this->table)
+    // {
+    //     os << entry.first << " : " << entry.second << std::endl;
+    // }
 
-    os << "-------------------------------------------------" << std::endl;
-    os << std::endl;
+    // os << "-------------------------------------------------" << std::endl;
+    // os << std::endl;
+    SymbolTable::print(os);
 }
 
 SymbolTable::Type ClassSymbolTable::get_type() const
@@ -73,7 +92,7 @@ SymbolTable::Type ClassSymbolTable::get_type() const
     return SymbolTable::Type::CLASS;
 }
 
-SymbolTable *ClassSymbolTable::get_method_symbol_table(const std::string &method_name) const
+FunctionSymbolTable *ClassSymbolTable::get_method_symbol_table(const std::string &method_name) const
 {
     const SymtableElement &method = this->get_symbol(method_name);
 
@@ -91,7 +110,7 @@ bool ClassSymbolTable::variable_exists(const std::string &name) const
 {
     if (this->entry_exists(name))
     {
-        return true;
+        return SymbolTable::variable_exists(name);
     }
 
     if (this->parent != nullptr)
@@ -100,6 +119,26 @@ bool ClassSymbolTable::variable_exists(const std::string &name) const
     }
 
     return false;
+}
+
+bool ClassSymbolTable::function_exists(const std::string &name) const
+{
+    if (this->entry_exists(name))
+    {
+        return SymbolTable::function_exists(name);
+    }
+
+    if (this->parent != nullptr)
+    {
+        return this->parent->function_exists(name);
+    }
+
+    return false;
+}
+
+bool ClassSymbolTable::member_exists(const std::string &name) const
+{
+    return this->variable_exists(name) || this->function_exists(name);
 }
 
 SymtableElement &ClassSymbolTable::get_symbol(const std::string &name)
@@ -132,7 +171,12 @@ const SymtableElement &ClassSymbolTable::get_symbol(const std::string &name) con
     throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
 }
 
+const SymtableElement &ClassSymbolTable::get_symbol_no_parent(const std::string &name) const
+{
+    return SymbolTable::get_symbol(name);
+}
+
 bool ClassSymbolTable::member_accessible(const std::string &name, bool call_within_class) const
 {
-    return this->variable_exists(name) && (call_within_class || this->get_symbol(name).access_specifier == AccessSpecifier::PUBLIC);
+    return this->member_exists(name) && (call_within_class || this->get_symbol(name).access_specifier == AccessSpecifier::PUBLIC);
 }

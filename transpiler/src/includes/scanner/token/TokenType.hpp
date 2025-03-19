@@ -33,6 +33,7 @@ enum class PHPTokenType
     T_STATIC,
     T_AS,
     T_ARRAY_KW,
+    T_ECHO,
 
     // literals
     T_TRUE,
@@ -102,6 +103,7 @@ enum class PHPTokenType
     T_DTYPE_FLOAT,
     T_DTYPE_STRING,
     T_DTYPE_BOOL,
+    T_DTYPE_VOID,
     T_NULLABLE,
 
     T_UNKNOWN, // Unknown token => Lexer error
@@ -282,6 +284,8 @@ inline std::string token_type_to_string(PHPTokenType type)
         return "T_DTYPE_BOOL";
     case PHPTokenType::T_NULLABLE:
         return "T_NULLABLE";
+    case PHPTokenType::T_DTYPE_VOID:
+        return "T_DTYPE_VOID";
     default:
         return "Unknown token";
     }

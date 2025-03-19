@@ -19,6 +19,8 @@
 <Expression> ::= <Expression> "==" <Expression>
 <Expression> ::= <Expression> "===" <Expression>
 <Expression> ::= <Expression> "!=" <Expression>
+<Expression> ::= <Expression> "!==" <Expression>
+<Expression> ::= <Expression> "!=" <Expression>
 <Expression> ::= <Expression> "<" <Expression>
 <Expression> ::= <Expression> ">" <Expression>
 <Expression> ::= <Expression> "<=" <Expression>
@@ -33,6 +35,8 @@
 <Expression> ::= <Expression> "=" <Expression>
 <Expression> ::= <Expression> "++" | <Expression>  "--"
 <Expression> ::= "++" <Expression> | "--" <Expression> 
+<Expression> ::= "new" <Expression>
+<Expression> ::= <Expression> "[" <Expression> "]"
 #<Expression> ::= "new" <Identifier> "(" ")" | "new" <Identifier> "(" <Expression> ")" | "new" <Identifier> "(" <Arguments> ")"
 
 #<Expression> ::= "$" <Identifier>
@@ -56,6 +60,9 @@
 <Boolean> ::= "true" | "false"
 <Null> ::= "null"
 <Identifier> ::= "identifier"
+
+<As> ::= "as"
+
 #<CName> ::= <Identifier>
 
 #<FunctionCall> ::=  <Identifier> "(" ")" | <Identifier> "(" <Expression> ")" | <Identifier> "(" <Arguments> ")"

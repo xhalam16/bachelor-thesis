@@ -57,6 +57,13 @@ public:
     }
 
     template <typename T>
+    static inline void merge_front(std::vector<T> &v1, const std::vector<T> &v2)
+    {
+        // merges v2 into v1
+        v1.insert(v1.begin(), v2.begin(), v2.end());
+    }
+
+    template <typename T>
     static inline void remove_elem(std::vector<T> &v, const T &elem)
     {
         v.erase(std::remove(v.begin(), v.end(), elem), v.end());

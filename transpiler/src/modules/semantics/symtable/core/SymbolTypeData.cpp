@@ -2,13 +2,13 @@
 #include "utils/VectorUtils.hpp"
 
 // ---------------------------- FunctionSymbolData ----------------------------
-FunctionSymbolData::FunctionSymbolData(SymbolTable *function_symbol_table, const std::vector<FunctionParameter> &parameters)
+FunctionSymbolData::FunctionSymbolData(FunctionSymbolTable *function_symbol_table, const std::vector<FunctionParameter> &parameters)
     : parameters(parameters), function_symbol_table(function_symbol_table)
 {
 }
 
-FunctionSymbolData::FunctionParameter::FunctionParameter(const std::string &name, const std::optional<std::string> &default_value)
-    : name(name), default_value(default_value)
+FunctionSymbolData::FunctionParameter::FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types)
+    : name(name), data_types(data_types)
 {
 }
 
@@ -34,7 +34,7 @@ bool FunctionSymbolData::add_parameter(const FunctionParameter &parameter)
     return true;
 }
 
-SymbolTable *FunctionSymbolData::get_function_symbol_table()
+FunctionSymbolTable *FunctionSymbolData::get_function_symbol_table()
 {
     return function_symbol_table;
 }
@@ -48,12 +48,17 @@ void FunctionSymbolData::print(std::ostream &os) const
         return;
     }
 
-    os << this->parameters.front().name;
-    for (size_t i = 1; i < this->parameters.size(); i++)
-    {
-        os << ", " << this->parameters[i].name;
-    }
     os << std::endl;
+
+    for (const FunctionParameter &param : parameters)
+    {
+        os << param.name << " : ";
+        for (const DataType &dt : param.data_types)
+        {
+            os << dt << " ";
+        }
+        os << std::endl;
+    }
 
     os << "and function symbol table: " << this->function_symbol_table << std::endl;
 }

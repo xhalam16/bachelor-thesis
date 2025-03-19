@@ -39,15 +39,27 @@ void GlobalSymbolTable::add_class(const std::string &class_name)
     this->add_class(class_name, new ClassSymbolTable(class_name));
 }
 
-void GlobalSymbolTable::add_function(const std::string &func_name, SymbolTable *function_symbol_table)
+void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table, DataType return_type)
 {
     try
     {
-        this->add_func(func_name, DataType(DataType::DataTypeEnum::UNKNOWN), function_symbol_table);
+        this->add_func(func_name, return_type, function_symbol_table);
     }
     catch (...)
     {
         throw std::runtime_error("Function " + func_name + " already exists");
+    }
+}
+
+void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table,
+                                     const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
+                                     DataType return_type)
+{
+    this->add_function(func_name, function_symbol_table, return_type);
+
+    for (const FunctionSymbolData::FunctionParameter &param : parameters)
+    {
+        this->add_function_parameter(func_name, param.name, param.data_types);
     }
 }
 
@@ -80,7 +92,7 @@ ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &c
     return class_data->get_class_symbol_table();
 }
 
-SymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name)
+FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name)
 {
     if (!this->function_exists(func_name))
     {
@@ -107,18 +119,25 @@ SymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &fun
 void GlobalSymbolTable::print(std::ostream &os) const
 {
     os << "------------------ Global Symbol Table ------------------" << std::endl;
-    for (const auto &entry : this->table)
-    {
-        os << entry.first << " : " << entry.second << std::endl;
-    }
+    // for (const auto &entry : this->table)
+    // {
+    //     os << entry.first << " : " << entry.second << std::endl;
+    // }
 
-    os << "-------------------------------------------------" << std::endl;
-    os << std::endl;
+    // os << "-------------------------------------------------" << std::endl;
+    // os << std::endl;
+    SymbolTable::print(os);
 }
 
-void GlobalSymbolTable::add_function_parameter(const std::string &func_name, const std::string &param_name)
+void GlobalSymbolTable::add_function_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types)
 {
-    this->add_func_parameter(func_name, param_name);
+    // Adds function parameter to the vector of parameters associated with the symbol
+    this->add_func_parameter(func_name, param_name, data_types);
+
+    FunctionSymbolTable *func_table = this->get_function_symbol_table(func_name);
+
+    // Adds parameter as a variable to the function symbol table
+    func_table->add_parameter(param_name, data_types);
 }
 
 SymbolTable::Type GlobalSymbolTable::get_type() const

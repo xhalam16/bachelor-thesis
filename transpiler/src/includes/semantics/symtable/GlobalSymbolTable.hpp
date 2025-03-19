@@ -1,6 +1,7 @@
 #pragma once
-#include "SymbolTable.hpp"
+#include "core/SymbolTable.hpp"
 #include "ClassSymbolTable.hpp"
+#include "FunctionSymbolTable.hpp"
 // Singleton class for the global symbol table
 class GlobalSymbolTable : public SymbolTable
 {
@@ -30,13 +31,17 @@ public:
 
     void add_class(const std::string &class_name);
 
-    void add_function(const std::string &func_name, SymbolTable *function_symbol_table);
+    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table, DataType return_type = DataType(DataType::DataTypeEnum::VOID));
 
-    void add_function_parameter(const std::string &func_name, const std::string &param_name);
+    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table,
+                      const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
+                      DataType return_type = DataType(DataType::DataTypeEnum::VOID));
+
+    void add_function_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types);
 
     ClassSymbolTable *get_class_symbol_table(const std::string &class_name);
 
-    SymbolTable *get_function_symbol_table(const std::string &func_name);
+    FunctionSymbolTable *get_function_symbol_table(const std::string &func_name);
 
     // Bring the print(const std::string &fpath) method into the scope of this class
     // It gets hidden by the method below

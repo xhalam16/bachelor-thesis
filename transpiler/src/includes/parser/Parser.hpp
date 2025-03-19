@@ -22,6 +22,12 @@ class Parser
 
     SemanticAnalyzer &semantic_analyzer;
 
+    size_t expression_call_counter;
+
+    size_t num_of_params;
+
+    std::string end_marker_when_last_param;
+
     void next_token();
 
     // if ast == nullptr, then this->ast is used
@@ -33,12 +39,14 @@ class Parser
 
     void fill_symtables(const std::string &N, bool &in_function, bool &in_class);
 
+    size_t count_token_type_till(TokenType type, TokenType end_type);
+
 public:
     Parser(Scanner<TokenType> &scanner, SemanticAnalyzer &semantic_analyzer, ParsingStrategy *strat);
 
     bool parse(const std::string &input, std::vector<Rule> *derivation_sequence = nullptr);
 
-    bool is_expression(const std::string &input, std::vector<Rule> &derivation_sequence);
+    bool is_expression(const std::string &input, std::vector<Rule> *derivation_sequence, bool perform_semantic_own_rules = true);
 
     ~Parser() noexcept;
 

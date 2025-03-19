@@ -44,6 +44,8 @@ struct SymtableElement
 {
     SymbolType symbol_type;
 
+    bool datatypes_unchangable;
+
     std::unordered_set<DataType> possible_data_types;
 
     std::optional<std::string> value; // Possibly useless
@@ -53,6 +55,10 @@ struct SymtableElement
     SymtableElement();
 
     SymtableElement(const SymbolType &type, const DataType &data_type,
+                    const std::optional<AccessSpecifier> access_specifier = std::nullopt,
+                    const std::optional<std::string> &value = std::nullopt);
+
+    SymtableElement(const SymbolType &type, const std::unordered_set<DataType> &data_types,
                     const std::optional<AccessSpecifier> access_specifier = std::nullopt,
                     const std::optional<std::string> &value = std::nullopt);
 
@@ -67,4 +73,10 @@ struct SymtableElement
     bool has_unambiguous_data_type() const;
 
     friend std::ostream &operator<<(std::ostream &os, const SymtableElement &element);
+
+    void set_is_static_typed(bool is_static_typed);
+
+    bool is_static_typed() const;
+
+    const std::unordered_set<DataType> &get_data_types() const;
 };
