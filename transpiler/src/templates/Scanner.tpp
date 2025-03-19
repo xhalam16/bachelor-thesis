@@ -65,7 +65,10 @@ Token<TokenType> Scanner<TokenType>::next_token()
             // if there are capturing groups, we want to return the last one
             size_t num_groups = match.size();
             std::string whole_match = match.str();
-            std::string value = num_groups == 1 ? whole_match : match[num_groups - 1].str();
+
+            std::string value = (num_groups == 1 || type == TokenType::T_STRING)
+                                    ? whole_match
+                                    : match[num_groups - 1].str();
 
             this->current_pos += whole_match.length();
             return Token<TokenType>(type, value);
