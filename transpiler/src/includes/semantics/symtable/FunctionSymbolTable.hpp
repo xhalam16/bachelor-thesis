@@ -1,0 +1,32 @@
+#pragma once
+#include "ClassSymbolTable.hpp"
+
+class FunctionSymbolTable : public SymbolTable
+{
+    const std::string function_name;
+
+    ClassSymbolTable *cls;
+
+public:
+    FunctionSymbolTable(const std::string &function_name, ClassSymbolTable *cls = nullptr);
+
+    using SymbolTable::print;
+
+    virtual void print(std::ostream &os = std::cout) const override;
+
+    virtual Type get_type() const override;
+
+    void add_reference(const std::string &name, SymtableElement *reference);
+
+    void add_parameter(const std::string &param_name, const std::unordered_set<DataType> &data_types);
+
+    void add_parameter(const FunctionSymbolData::FunctionParameter &param);
+
+    bool is_method() const;
+
+    const std::string &get_function_name() const;
+
+    const ClassSymbolTable *get_class() const;
+
+    virtual ~FunctionSymbolTable() override = default;
+};

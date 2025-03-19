@@ -37,7 +37,7 @@ bool SymbolType::is_reference() const
 
 // ------------------ SymtableElement ------------------
 
-SymtableElement::SymtableElement() : symbol_type(SymbolType::SymbolTypeEnum::UNKNOWN)
+SymtableElement::SymtableElement() : symbol_type(SymbolType::SymbolTypeEnum::UNKNOWN), datatypes_unchangable(false)
 {
 }
 
@@ -45,7 +45,15 @@ SymtableElement::SymtableElement(const SymbolType &type,
                                  const DataType &data_type,
                                  const std::optional<AccessSpecifier> access_specifier,
                                  const std::optional<std::string> &value)
-    : symbol_type(type), possible_data_types({data_type}), value(value), access_specifier(access_specifier)
+    : SymtableElement(type, std::unordered_set<DataType>{data_type}, access_specifier, value)
+{
+}
+
+SymtableElement::SymtableElement(const SymbolType &type,
+                                 const std::unordered_set<DataType> &data_types,
+                                 const std::optional<AccessSpecifier> access_specifier,
+                                 const std::optional<std::string> &value)
+    : symbol_type(type), datatypes_unchangable(false), possible_data_types(data_types), value(value), access_specifier(access_specifier)
 {
 }
 
@@ -116,11 +124,16 @@ std::ostream &operator<<(std::ostream &os, const SymtableElement &element)
     }
 
     os << "Possible data types: ";
-    for (const DataType &data_type : element.possible_data_types)
+    for (const DataType &data_type : element.get_data_types())
     {
         os << data_type << " ";
     }
     os << std::endl;
+
+    if (element.datatypes_unchangable)
+    {
+        os << " !! Data types are unchangable !!" << std::endl;
+    }
 
     if (element.access_specifier.has_value())
     {
@@ -145,4 +158,25 @@ bool SymtableElement::has_unambiguous_data_type() const
 void SymtableElement::set_data_types(const std::unordered_set<DataType> &data_types)
 {
     this->possible_data_types = data_types;
+}
+
+void SymtableElement::set_is_static_typed(bool is_static_typed)
+{
+    this->datatypes_unchangable = is_static_typed;
+}
+
+bool SymtableElement::is_static_typed() const
+{
+    return this->datatypes_unchangable;
+}
+
+const std::unordered_set<DataType> &SymtableElement::get_data_types() const
+{
+    if (this->symbol_type.is_reference())
+    {
+        GlobalRefSymbolData *ref = static_cast<GlobalRefSymbolData *>(this->symbol_type.data);
+        return ref->get_reference()->get_data_types();
+    }
+
+    return this->possible_data_types;
 }

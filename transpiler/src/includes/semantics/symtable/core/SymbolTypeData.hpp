@@ -3,9 +3,11 @@
 #include <optional>
 #include <string>
 #include <iostream>
+#include <unordered_set>
+#include "semantics/core/DataType.hpp"
 
 class ClassSymbolTable;
-class SymbolTable;
+class FunctionSymbolTable;
 struct SymtableElement;
 
 // Empty class to be used as a base class for all SymbolData classes
@@ -23,24 +25,24 @@ public:
     struct FunctionParameter
     {
         std::string name;
-        std::optional<std::string> default_value;
+        std::unordered_set<DataType> data_types;
 
         bool operator==(const FunctionParameter &other) const;
 
-        FunctionParameter(const std::string &name, const std::optional<std::string> &default_value = std::nullopt);
+        FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types);
     };
 
 private:
     std::vector<FunctionParameter> parameters;
 
-    SymbolTable *function_symbol_table;
+    FunctionSymbolTable *function_symbol_table;
 
 public:
-    FunctionSymbolData(SymbolTable *function_symbol_table, const std::vector<FunctionParameter> &parameters = {});
+    FunctionSymbolData(FunctionSymbolTable *function_symbol_table, const std::vector<FunctionParameter> &parameters = {});
 
     const std::vector<FunctionParameter> &get_parameters() const;
 
-    SymbolTable *get_function_symbol_table();
+    FunctionSymbolTable *get_function_symbol_table();
 
     bool add_parameter(const FunctionParameter &parameter);
 
@@ -49,7 +51,6 @@ public:
 
 class ClassSymbolData : public SymbolTypeData
 {
-    // Todo: place ptr to class symbol table here
     ClassSymbolTable *class_symbol_table;
 
 public:
