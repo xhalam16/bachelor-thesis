@@ -2,6 +2,7 @@
 #include <vector>
 #include <iostream>
 #include <fstream>
+#include <optional>
 
 class AST_Node
 {
@@ -18,16 +19,25 @@ public:
         BOOLEAN,
         STRING,
         NIL,
+        ARRAY, // Literals
+        DICT,
+
+        ARRAY_ACCESS,
         IDENTIFIER,
         VARIABLE,
         STATEMENT,
         EXPRESSION,
+        CONDITION,
         ACCESS_MODIFIER,
         FUNCTION,
+        FUNCTION_PARAMS,
+        FUNCTION_ARGS,
+        FUNCTION_CALL,
         CLASSDEF,
         METHOD,
         DATATYPE,
         DATATYPE_CLASS,
+        KEY,
 
         UNKNOWN
     };
@@ -91,7 +101,7 @@ public:
 
     const AST_Node *get_rightmost_child() const;
 
-    const AST_Node *get_furthest_right_child() const;
+    const AST_Node *get_furthest_right_child(NodeType stop_when = NodeType::UNKNOWN) const;
 
     // The callback does NOT modify children
     void foreach_child(const std::function<void(const AST_Node *)> &callback) const;
@@ -107,4 +117,6 @@ public:
     const std::vector<AST_Node *> &get_children() const;
 
     bool eq(const AST_Node *other) const;
+
+    void transfer_children_to_parent();
 };
