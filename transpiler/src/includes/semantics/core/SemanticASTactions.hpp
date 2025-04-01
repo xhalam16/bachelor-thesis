@@ -53,10 +53,28 @@ protected:
         NONE
     };
 
+private:
+    IDType next_id_type;
+
+    bool next_identifier_variable;
+
+    bool next_id_expression;
+
+    bool next_datatype_nullable;
+
+    bool last_body_end_functiondef;
+
+    unsigned body_count;
+
+    static inline const std::string OPTIONAL_DATA_TYPE = "?";
+
 public:
     using Node = AST_Node::NodeType;
 
 protected:
+    // ------------------ Getters and setters ------------------
+    void set_currently_used_access_specifier(AccessSpecifier specifier);
+
     AST &get_ast();
 
     const std::deque<AST_Node *> &get_queue() const;
@@ -64,6 +82,34 @@ protected:
     void set_current_class_symbol_table(ClassSymbolTable *table);
 
     void set_current_function_symbol_table(FunctionSymbolTable *table);
+
+    void set_next_id_type(IDType type);
+
+    IDType get_next_id_type() const;
+
+    void set_next_identifier_variable(bool value);
+
+    bool get_next_identifier_variable() const;
+
+    void set_next_id_expression(bool value);
+
+    bool get_next_id_expression() const;
+
+    void set_next_datatype_nullable(bool value);
+
+    bool get_next_datatype_nullable() const;
+
+    void set_last_body_end_functiondef(bool value);
+
+    bool get_last_body_end_functiondef() const;
+
+    unsigned get_body_count() const;
+
+    void increment_body_count();
+
+    void decrement_body_count();
+
+    // ------------------ Queue operations ------------------
 
     void add_to_queue(AST_Node *node);
 
@@ -85,6 +131,14 @@ protected:
 
     void add_tree_node(AST_Node *node, SemanticASTactions::QDIR dir = SemanticASTactions::QDIR::FRONT, bool pop_when_not_block = true);
 
+    void add_class_member(const std::string &val, Node type, bool pop = true, bool add_to_q = false);
+
+    void add_class_member(AST_Node *member, bool pop = true, bool add_to_q = false);
+
+    void append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q = true);
+
+    void append(AST_Node *node, QDIR dir, bool pop = false, bool add_to_q = false);
+
     void print_queue() const;
 
     template <typename... Children>
@@ -92,9 +146,82 @@ protected:
 
     void fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier = AccessSpecifier::UNUSED);
 
+    void fill_function_param(const std::string &id, const std::string &type, const std::string &function_name);
+
     virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const = 0;
 
+    // AST actions
+
+    bool is_expression_op_expression(const Rule &r);
+
+    bool is_op_expression(const Rule &r);
+
+    void ast_LITERAL_literal(const std::string &literal_value, Node literal_type);
+
+    void expression_operator_expression(const std::string &op, bool is_binary = true);
+
+    virtual bool is_assign_op(const std::string &op) const = 0;
+
+    virtual void ast_handle_param(AST_Node *param) = 0;
+
+    void ast_object_property(const std::string &prop_name);
+
+    void ast_PARAMETER(AST_Node *params);
+
+    void ast_DATATYPE(const std::string &type_str);
+
+    AST_Node *ast_RETURNSTATEMENT();
+
+    AST_Node *ast_FUNCTIONDEF();
+
+    void ast_IDENTIFIER_identifier(const std::string &id_value);
+
+    void ast_STATEMENT_CLASSDEF();
+
+    AST_Node *ast_CLASSDEF_CLASSNAME_INHERITANCE_CLASSB(AST_Node **inheritance_node = nullptr);
+
+    void ast_INHERITANCE_extends_CLASSNAME();
+
+    void ast_ACCESSMODIFIER(const std::string &mod, AST_Node *class_body);
+
+    void ast_COMMAND_WHILESTATEMENT();
+
+    AST_Node *ast_COMMAND_IFSTATEMENT();
+
+    void ast_ELSEIFSTATEMENT(AST_Node *if_node);
+
+    void ast_ELSESTATEMENT(AST_Node *if_node);
+
+    void ast_GLOBAL();
+
+    AST_Node *ast_TRYSTATEMENT();
+
+    void ast_CATCHSTATEMENT(AST_Node *try_node);
+
+    void ast_FINALLYSTATEMENT(AST_Node *try_node);
+
+    void ast_THROWSTATEMENT();
+
+    void ast_COMMAND_FOREACHLOOP(bool incoming_array = true);
+    // TODO: Arrays
+
+    void ast_BREAK_CONTINUE(const std::string &keyword);
+
+    void ast_FUNCTIONCALL();
+
+    void ast_FUNCTION_ARGUMENT();
+
+    void ast_ARRAY_ELEMENT();
+
+    void ast_DICT_ELEMENT();
+
+    void ast_INDEX();
+
 public:
+    static std::string make_optional_dtype(const std::string &type_str);
+
+    static bool is_optional_dtype(const std::string &type_str);
+
     SemanticASTactions(const std::string &root_value);
 
     virtual bool is_statement_end(const Rule &r) const = 0;
