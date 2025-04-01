@@ -132,6 +132,17 @@ void AST_Node::add_child(AST_Node *child)
     children.push_back(child);
 }
 
+void AST_Node::add_child(AST_Node *child, size_t index)
+{
+    if (index > children.size())
+    {
+        throw std::out_of_range("Index out of range");
+    }
+
+    child->parent = this;
+    children.insert(children.begin() + index, child);
+}
+
 void AST_Node::add_children(const std::vector<AST_Node *> &children)
 {
     for (auto &child : children)
@@ -353,4 +364,14 @@ void AST_Node::transfer_children_to_parent()
     }
 
     this->children.clear();
+}
+
+AST_Node *AST_Node::get_grandparent()
+{
+    if (this->parent == nullptr)
+    {
+        return nullptr;
+    }
+
+    return this->parent->parent;
 }
