@@ -47,9 +47,15 @@ public:
 
     static inline const Symbol EOF_TERMINAL = "EOF";
 
+    static inline const Symbol EOL_TERMINAL = "EOL";
+
     static inline const Symbol END_MARKER = EOF_TERMINAL;
 
     static inline const Symbol EXP_END_MARKER_PLACEHOLDER = "END";
+
+    static inline const Symbol INDENT_TERMINAL = "INDENT";
+
+    static inline const Symbol DEDENT_TERMINAL = "DEDENT";
 
     bool is_terminal(const Symbol &symbol) const;
 

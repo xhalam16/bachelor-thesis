@@ -4,6 +4,22 @@
 #include <iterator>
 
 template <typename D>
+DirectAccessStack<D>::DirectAccessStack(const DirectAccessStack &other)
+{
+    this->stack = other.stack;
+}
+
+template <typename D>
+DirectAccessStack<D> &DirectAccessStack<D>::operator=(const DirectAccessStack &other)
+{
+    if (this != &other)
+    {
+        this->stack = other.stack;
+    }
+    return *this;
+}
+
+template <typename D>
 void DirectAccessStack<D>::push(const D &data)
 {
     this->stack.push_front(data);

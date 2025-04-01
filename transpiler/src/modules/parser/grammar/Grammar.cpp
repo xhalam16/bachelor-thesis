@@ -4,18 +4,18 @@
 #include <regex>
 #include <iostream>
 
-void strip_whitespace(std::string &str)
+static void strip_whitespace(std::string &str)
 {
     str.erase(0, str.find_first_not_of(" \t\n\r"));
     str.erase(str.find_last_not_of(" \t\n\r") + 1);
 }
 
-void str_to_upper(std::string &str)
+static void str_to_upper(std::string &str)
 {
     std::transform(str.begin(), str.end(), str.begin(), ::toupper);
 }
 
-std::vector<std::string> split_outside_quotes(const std::string &str, char delimiter)
+static std::vector<std::string> split_outside_quotes(const std::string &str, char delimiter)
 {
     std::vector<std::string> result;
     std::string token;
@@ -44,14 +44,14 @@ std::vector<std::string> split_outside_quotes(const std::string &str, char delim
     return result;
 }
 
-void transform_nonterminal(std::string &nonterminal)
+static void transform_nonterminal(std::string &nonterminal)
 {
     nonterminal = nonterminal.substr(1, nonterminal.size() - 2); // Remove < and >
     str_to_upper(nonterminal);
 }
 
 // Helper function to tokenize and format a string
-std::vector<std::string> tokenize_and_format(const std::string &input_str)
+static std::vector<std::string> tokenize_and_format(const std::string &input_str)
 {
     // Regular expression to capture items inside quotes, angle brackets, or standalone symbols
     // std::regex pattern(R""("([^"]+)"|<([^>]+)>|(\S+))"");
@@ -336,7 +336,7 @@ std::map<Symbol, std::set<Symbol>> Grammar::Follow() const
     {
         follow_set[nonterminal] = {};
     }
-    follow_set[this->S].insert("EOF");
+    follow_set[this->S].insert(EOF_TERMINAL);
 
     bool changed = false;
 
@@ -526,7 +526,7 @@ std::set<Symbol> Grammar::first(const GrammarString &string, std::set<Symbol> se
         {
             std::vector<Symbol> rest(string.begin() + 1, string.end());
 
-            if (rest.size() && seen.find(first) == seen.end())
+            if (rest.size() && seen.find(rest[0]) == seen.end())
             {
                 // Avoid infinite recursion
                 std::set<Symbol> first_rest = this->first(rest, seen);
