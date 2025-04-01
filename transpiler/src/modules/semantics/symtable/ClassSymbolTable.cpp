@@ -180,3 +180,28 @@ bool ClassSymbolTable::member_accessible(const std::string &name, bool call_with
 {
     return this->member_exists(name) && (call_within_class || this->get_symbol(name).access_specifier == AccessSpecifier::PUBLIC);
 }
+
+std::vector<std::pair<std::string, const SymtableElement *>> ClassSymbolTable::get_all_class_variables() const
+{
+    std::vector<std::pair<std::string, const SymtableElement *>> class_variables;
+
+    for (const auto &entry : this->table)
+    {
+        if (entry.second.symbol_type.is_variable())
+        {
+            class_variables.push_back({entry.first, &entry.second});
+        }
+    }
+
+    return class_variables;
+}
+
+void ClassSymbolTable::change_access_specifier(const std::string &name, AccessSpecifier new_access_specifier)
+{
+    if (!this->entry_exists(name))
+    {
+        throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
+    }
+
+    this->table[name].access_specifier = new_access_specifier;
+}

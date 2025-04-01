@@ -26,7 +26,11 @@ public:
 
     const std::string &get_function_name() const;
 
+    std::string get_function_fullname() const;
+
     const ClassSymbolTable *get_class() const;
+
+    const std::vector<FunctionSymbolData::FunctionParameter> &get_parameters() const;
 
     virtual ~FunctionSymbolTable() override = default;
 };

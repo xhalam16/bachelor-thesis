@@ -1,4 +1,5 @@
 #include "semantics/symtable/FunctionSymbolTable.hpp"
+#include "semantics/symtable/GlobalSymbolTable.hpp"
 
 FunctionSymbolTable::FunctionSymbolTable(const std::string &function_name, ClassSymbolTable *cls)
     : function_name(function_name), cls(cls)
@@ -41,6 +42,11 @@ const std::string &FunctionSymbolTable::get_function_name() const
     return function_name;
 }
 
+std::string FunctionSymbolTable::get_function_fullname() const
+{
+    return cls == nullptr ? function_name : cls->get_class_name() + "::" + function_name;
+}
+
 void FunctionSymbolTable::add_parameter(const std::string &param_name, const std::unordered_set<DataType> &data_types)
 {
     this->add_var(param_name, data_types, AccessSpecifier::UNUSED, true);
@@ -54,4 +60,18 @@ void FunctionSymbolTable::add_parameter(const FunctionSymbolData::FunctionParame
 const ClassSymbolTable *FunctionSymbolTable::get_class() const
 {
     return cls;
+}
+
+const std::vector<FunctionSymbolData::FunctionParameter> &FunctionSymbolTable::get_parameters() const
+{
+    FunctionSymbolData *data = nullptr;
+    const SymbolTable *table = &GlobalSymbolTable::get_instance();
+    if (this->is_method())
+    {
+        table = this->cls;
+    }
+
+    const SymtableElement &elem = table->get_symbol(this->function_name);
+
+    return static_cast<FunctionSymbolData *>(elem.symbol_type.data)->get_parameters();
 }
