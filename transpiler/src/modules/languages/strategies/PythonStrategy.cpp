@@ -1,27 +1,232 @@
 #include "languages/strategies/PythonStrategy.hpp"
+#include "semantics/PythonSemanticASTactions.hpp"
+#include "semantics/PythonSemanticActions.hpp"
+#include "code_generator/PHPCodeGenerator.hpp"
 #include <iostream>
+#include <sstream>
 
 void PythonStrategy::process(std::string &code)
 {
-    std::cout << "PythonStrategy::process" << std::endl;
+    // std::cout << "PythonStrategy::process" << std::endl;
+    if (code.empty())
+    {
+        return;
+    }
+
+    std::string result;
+    for (size_t i = 0; i < code.length(); ++i)
+    {
+        if (code[i] == '\n')
+        {
+            // Condition 1: '\n' at the beginning of the string
+            bool is_at_beginning = (i == 0);
+
+            // Condition 2: '\n' whose neighbour to the left is '\n' (with potential whitespace in between)
+            bool left_is_newline_with_whitespace = false;
+            size_t spaces_to_remove = 0;
+            if (i > 0)
+            {
+                int j = i - 1;
+                while (j >= 0 && (code[j] == ' ' || code[j] == '\t')) // Check for spaces/tabs to the left
+                {
+                    spaces_to_remove++;
+                    j--;
+                }
+                if (j >= 0 && code[j] == '\n')
+                {
+                    left_is_newline_with_whitespace = true;
+                }
+            }
+
+            // If it's NOT an empty line or a newline preceded by whitespace and another newline,
+            // we handle keeping the newline or removing the sequence.
+            if (!(is_at_beginning || left_is_newline_with_whitespace))
+            {
+                result += '\n';
+            }
+            else if (left_is_newline_with_whitespace)
+            {
+                // We don't add the current newline.
+                if (result.length() >= spaces_to_remove)
+                {
+                    result.erase(result.length() - spaces_to_remove, spaces_to_remove);
+                }
+            }
+        }
+        else
+        {
+            result += code[i]; // Keep non-newline characters
+        }
+    }
+
+    code = result;
 }
 
 const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping() const
 {
-    return TokenRegexMappingType<PythonTokenType>();
+    using namespace std;
+
+    const TokenRegexMappingType<PythonTokenType> mapping = {
+        {PythonTokenType::T_STRING, REGEX(R"((["'])((?:\\.|[^\\])*?)\1)")},
+        {PythonTokenType::T_IF, KEYWORD_REGEX_I("if")},
+        {PythonTokenType::T_ELSEIF, KEYWORD_REGEX_I("elif")},
+        {PythonTokenType::T_ELSE, KEYWORD_REGEX_I("else")},
+        {PythonTokenType::T_WHILE, KEYWORD_REGEX_I("while")},
+        {PythonTokenType::T_FOR, KEYWORD_REGEX_I("for")},
+        {PythonTokenType::T_PASS, KEYWORD_REGEX("pass")},
+        {PythonTokenType::T_BREAK, KEYWORD_REGEX_I("break")},
+        {PythonTokenType::T_CONTINUE, KEYWORD_REGEX_I("continue")},
+        {PythonTokenType::T_RETURN, KEYWORD_REGEX_I("return")},
+        {PythonTokenType::T_DEF, KEYWORD_REGEX_I("def")},
+        {PythonTokenType::T_CLASS, KEYWORD_REGEX_I("class")},
+        {PythonTokenType::T_TRY, KEYWORD_REGEX_I("try")},
+        {PythonTokenType::T_EXCEPT, KEYWORD_REGEX_I("except")},
+        {PythonTokenType::T_FINALLY, KEYWORD_REGEX_I("finally")},
+        {PythonTokenType::T_RAISE, KEYWORD_REGEX_I("raise")},
+        {PythonTokenType::T_GLOBAL, KEYWORD_REGEX_I("global")},
+        {PythonTokenType::T_TRUE, KEYWORD_REGEX("True")},
+        {PythonTokenType::T_FALSE, KEYWORD_REGEX("False")},
+        {PythonTokenType::T_NULL, KEYWORD_REGEX("None")},
+        {PythonTokenType::T_AS, KEYWORD_REGEX("as")},
+        {PythonTokenType::T_IN, KEYWORD_REGEX("in")},
+
+        {PythonTokenType::T_FLOAT, REGEX(R"(\d+\.\d+)")},
+        {PythonTokenType::T_INTEGER, REGEX(R"(\d+)")},
+        {PythonTokenType::T_STRING, REGEX(R"(".*?"|'.*?')")},
+
+        {PythonTokenType::T_ASSIGN, REGEX(R"(=)")},
+        {PythonTokenType::T_PLUS_ASSIGN, REGEX(R"(\+=)")},
+        {PythonTokenType::T_MINUS_ASSIGN, REGEX(R"(-=)")},
+        {PythonTokenType::T_STAR_ASSIGN, REGEX(R"(\*=)")},
+        {PythonTokenType::T_DOUBLE_SLASH_ASSIGN, REGEX(R"(//=)")},
+        {PythonTokenType::T_SLASH_ASSIGN, REGEX(R"(/=)")},
+
+        {PythonTokenType::T_ARROW, REGEX(R"(->)")},
+        {PythonTokenType::T_PLUS, REGEX(R"(\+)")},
+        {PythonTokenType::T_MINUS, REGEX(R"(-)")},
+        {PythonTokenType::T_STAR, REGEX(R"(\*)")},
+        {PythonTokenType::T_DOUBLE_SLASH, REGEX(R"(//)")},
+        {PythonTokenType::T_SLASH, REGEX(R"(/)")},
+        {PythonTokenType::T_DOT, REGEX(R"(\.)")},
+        {PythonTokenType::T_EQUAL, REGEX(R"(==)")},
+        {PythonTokenType::T_NOT_EQUAL, REGEX(R"(!=)")},
+        {PythonTokenType::T_GREATER, REGEX(R"(>)")},
+        {PythonTokenType::T_LESS, REGEX(R"(<)")},
+        {PythonTokenType::T_GREATER_EQUAL, REGEX(R"(>=)")},
+        {PythonTokenType::T_LESS_EQUAL, REGEX(R"(<=)")},
+
+        {PythonTokenType::T_AND, REGEX(R"(and)")},
+        {PythonTokenType::T_BITWISE_AND, REGEX(R"(&)")},
+        {PythonTokenType::T_BITWISE_OR, REGEX(R"(\|)")},
+        {PythonTokenType::T_OR, REGEX(R"(or)")},
+        {PythonTokenType::T_NOT, REGEX(R"(not)")},
+
+        {PythonTokenType::T_LPAREN, REGEX(R"(\()")},
+        {PythonTokenType::T_RPAREN, REGEX(R"(\))")},
+        {PythonTokenType::T_LBRACKET, REGEX(R"(\[)")},
+        {PythonTokenType::T_RBRACKET, REGEX(R"(\])")},
+        {PythonTokenType::T_LBRACE, REGEX(R"(\{)")},
+        {PythonTokenType::T_RBRACE, REGEX(R"(\})")},
+        {PythonTokenType::T_COMMA, REGEX(R"(,)")},
+        {PythonTokenType::T_WALRUS, REGEX(R"(:=)")},
+        {PythonTokenType::T_COLON, REGEX(R"(:)")},
+
+        {PythonTokenType::T_EOL, REGEX(R"(\n|\r\n)")},
+        {PythonTokenType::T_DTYPE_INT, KEYWORD_REGEX("int")},
+        {PythonTokenType::T_DTYPE_FLOAT, KEYWORD_REGEX("float")},
+        {PythonTokenType::T_DTYPE_STRING, KEYWORD_REGEX("str")},
+        {PythonTokenType::T_DTYPE_BOOL, KEYWORD_REGEX("bool")},
+        {PythonTokenType::T_DTYPE_OPTIONAL, KEYWORD_REGEX("Optional")},
+        {PythonTokenType::T_DTYPE_LIST, KEYWORD_REGEX("list")},
+        {PythonTokenType::T_DTYPE_DICT, KEYWORD_REGEX("dict")},
+
+        {PythonTokenType::T_IDENTIFIER, REGEX(R"([_A-Za-z]+[0-9a-zA-Z_]*)")},
+
+        {PythonTokenType::T_UNKNOWN, REGEX(R"(.+)")}, // if it doesn't match any of the above, it's unknown
+
+    };
+
+    return mapping;
+}
+
+bool PythonStrategy::handle_indentation() const
+{
+    return true;
 }
 
 const Grammar PythonStrategy::get_parsing_grammar() const
 {
-    return Grammar();
+    return Grammar("../design/Sub(Python)rules.txt", "Program");
 }
 
 const Grammar PythonStrategy::get_expression_grammar() const
 {
-    return Grammar();
+    return Grammar("../design/Sub(Python)Exp_grammar.txt", "EXPRESSION", false);
+}
+
+const std::string PythonStrategy::get_expression_end_marker() const
+{
+    return "\n";
 }
 
 const PrecedenceTable PythonStrategy::get_precedence_table() const
 {
-    return PrecedenceTable();
+
+    const PrecedenceTableOperation N = PrecedenceTableOperation::NONE;
+    const PrecedenceTableOperation S = PrecedenceTableOperation::SHIFT;  // <
+    const PrecedenceTableOperation R = PrecedenceTableOperation::REDUCE; // >
+    const PrecedenceTableOperation E = PrecedenceTableOperation::EQUAL;  // =
+
+    /* clang-format off */
+    const std::vector<std::vector<PrecedenceTableOperation>> table = 
+    {
+        /*       +     -    *    /     //   ==    !=    <    >   <=   >=   and  &    not   or   |  id    (    )   =       :=     +=   -=   *=   /=     //=           END */
+        /* + */ { R ,  R ,  S ,  S ,   S ,  R ,   R ,   R ,  R ,  R ,  R ,  R , R,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* - */ { R ,  R ,  S ,  S ,   S ,  R ,   R ,   R ,  R ,  R ,  R ,  R , R,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* * */ { R ,  R ,  R ,  R ,   R ,  R ,   R ,   R ,  R ,  R ,  R ,  R , R,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* / */ { R ,  R ,  R ,  R ,   R ,  R ,   R ,   R ,  R ,  R ,  R ,  R , R,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* // */{ R ,  R ,  R ,  R ,   R ,  R ,   R ,   R ,  R ,  R ,  R ,  R , R,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,    /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* == */{ S ,  S ,  S ,  S ,   S ,  R ,   R,    S ,  S ,  S ,  S ,  R , S,    R ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* != */ { S ,  S ,  S ,  S ,  S,   R ,   R,    S ,  S ,  S ,  S ,  R , S,    R ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* < */  { S ,  S ,  S ,  S ,  S,   R ,   R ,   R ,  R ,  R ,  R ,  R , S,    R ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* > */  { S ,  S ,  S ,  S ,  S,   R ,   R ,   R ,  R ,  R ,  R ,  R , S,    R ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* <= */  { S ,  S ,  S ,  S , S,   R ,   R ,   R ,  R ,  R ,  R ,  R , S,    R ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* >= */  { S ,  S ,  S ,  S , S,   R ,   R ,   R ,  R ,  R ,  R ,  R , S,    R ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/        R },
+        /* and */ { S ,  S ,  S ,  S , S,   S ,   S ,   S ,  S ,  S ,  S ,  R , S,    S ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /*  &  */ { S ,  S ,  S ,  S , S,   R ,   R ,   R ,  R ,  R ,  R ,  R , R,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* not */ { S ,  S ,  S ,  S , S,   S ,   S ,   S ,  S ,  S ,  S ,  R , S,    N ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* or */  { S ,  S ,  S ,  S , S,   S ,   S ,   S ,  S ,  S ,  S ,  S , S,    S ,  R ,  S,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /*  |  */ { S ,  S ,  S ,  S , S,   R ,   R ,   R ,  R ,  R ,  R ,  R , S,    R ,  R ,  R,   S ,  S ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* id */  { R ,  R ,  R ,  R , R,   R ,   R ,   R ,  R ,  R ,  R ,  R , R,    N ,  R ,  R,   N ,  R ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/         R },
+        /* ( */   { S ,  S ,  S ,  S , S,   S ,   S ,   S ,  S ,  S ,  S ,  S , S,    S ,  S ,  S,   S ,  S ,  E , /*S,*/   S,     /*S ,  S ,  S ,  S ,     R,*/         N },
+        /* ) */   { R ,  R ,  R ,  R , R,   R ,   R ,   R ,  R ,  R ,  R ,  R , R,    N ,  R ,  R,   N ,  N ,  R , /*R,*/   R,     /*R ,  R ,  R ,  R ,     R,*/        R },
+        /* := */  { S ,  S ,  S ,  S , S,   S ,   S ,   S ,  S ,  S ,  S ,  S , S,    S ,  S ,  S,   S ,  S ,  R , /*S,*/   S,     /*S ,  S ,  S ,  S ,     R,*/        R },
+        /* END */ { S ,  S ,  S ,  S , S,   S ,   S ,   S ,  S ,  S ,  S ,  S , S,    S ,  S ,  S,   S ,  S ,  N , /*S,*/   S,     /*S ,  S ,  S ,  S ,     R,*/         N }
+    };
+    /* clang-format on*/
+
+    const std::vector<Symbol> rows_cols = {
+        "+", "-", "*", "/", "//", "==", "!=", "<", ">", "<=", ">=", "and","&", "not", "or", "|", 
+        Grammar::IDENTIFIER_PLACEHOLDER_TERMINAL
+        , "(", ")", ":=", /*"+=", "-=", "*=", "/=", "//=",*/ Grammar::EXP_END_MARKER_PLACEHOLDER
+    };
+
+
+    return PrecedenceTable(rows_cols, table);
+}
+
+SemanticActions *PythonStrategy::get_semantic_actions_instance() const
+{
+    return new PythonSemanticActions();
+}
+
+SemanticASTactions *PythonStrategy::get_semantic_ast_actions_instance() const
+{
+    return new PythonSemanticASTactions(this->get_parsing_grammar().start_nonterminal());
+}
+
+
+CodeGenerator *PythonStrategy::get_code_generator(const std::string &output_file)
+{
+    return new PHPCodeGenerator(output_file);
 }

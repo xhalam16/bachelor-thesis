@@ -1,6 +1,7 @@
 #include "languages/strategies/PHPStrategy.hpp"
 #include "semantics/PHPSemanticActions.hpp"
 #include "semantics/PHPSemanticASTactions.hpp"
+#include "code_generator/PythonCodeGenerator.hpp"
 #include <fstream>
 #include <iostream>
 
@@ -273,6 +274,8 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
         {PHPTokenType::T_LESS, REGEX(R"(<)")},
         {PHPTokenType::T_GREATER_EQUAL, REGEX(R"(>=)")},
         {PHPTokenType::T_LESS_EQUAL, REGEX(R"(<=)")},
+        {PHPTokenType::T_BITWISE_AND, REGEX(R"(&)")},
+        {PHPTokenType::T_BITWISE_OR, REGEX(R"(\|)")},
         {PHPTokenType::T_AND, REGEX(R"(&&)")},
         {PHPTokenType::T_OR, REGEX(R"(\|\|)")},
         {PHPTokenType::T_NOT, REGEX(R"(!)")},
@@ -305,6 +308,11 @@ const TokenRegexMappingType<PHPTokenType> PHPStrategy::get_regex_mapping() const
     return mapping;
 }
 
+bool PHPStrategy::handle_indentation() const
+{
+    return false;
+}
+
 //*********************************PARSING STRATEGY*********************************//
 const Grammar PHPStrategy::get_parsing_grammar() const
 {
@@ -316,6 +324,11 @@ const Grammar PHPStrategy::get_expression_grammar() const
 {
     // Expression grammar is stored in a file
     return Grammar("../design/Sub(PHP)Exp_grammar.txt", "EXPRESSION", false);
+}
+
+const std::string PHPStrategy::get_expression_end_marker() const
+{
+    return ";";
 }
 
 const PrecedenceTable PHPStrategy::get_precedence_table() const
@@ -334,44 +347,46 @@ const PrecedenceTable PHPStrategy::get_precedence_table() const
     /* clang-format off */
     const std::vector<std::vector<PrecedenceTableOperation>> table =
         {
-            /*       +     -    *    /   ==   ===   !=  !==   <    >   <=   >=   &&    !   ||    .   ??   id    (    )   =   +=    -=   *=  /=    $    ,  ->   new    END */
-            /* + */ { R ,  R ,  S ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/  N,    R },
-            /* - */ { R ,  R ,  S ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-            /* * */ { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-            /* / */ { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-            /* == */{ S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* === */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-           /* != */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* !== */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-           /* < */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-           /* > */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* <= */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* >= */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* && */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* ! */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  N ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* || */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R ,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* . */   { S ,  S ,  S ,  S ,  R ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  R ,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* ?? */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
-          /* id */  { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  N ,  R ,  R ,  R ,  N ,  R ,  R , R,   R ,  R ,  R ,  R , /*N,  R,  R,*/   N,    R },
-          /* ( */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  E , S,   S ,  S ,  S ,  S , /*S,  S,  N,*/   S,    N },
-          /* ) */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  N ,  R ,  R ,  R ,  N ,  N ,  R , R,   R ,  R ,  R ,  R , /*N,  N,  R,*/   N,    R },
-          /* = */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  S,*/   S,    R },
-          /* += */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
-          /* -= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
-          /* *= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
-          /* /= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
+            /*       +     -    *    /   ==   ===   !=  !==   <    >   <=   >=   &&   &   !   ||   |   .   ??   id    (    )   =   +=    -=   *=  /=    $    ,  ->   new    END */
+            /* + */ { R ,  R ,  S ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  S ,  R , R,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/  N,    R },
+            /* - */ { R ,  R ,  S ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  S ,  R , R,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+            /* * */ { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  S ,  R , R,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+            /* / */ { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  S ,  R , R,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+            /* == */{ S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* === */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+           /* != */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* !== */ { S ,  S ,  S ,  S ,  N,   N,   N,   N,   S ,  S ,  S ,  S ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+           /* < */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+           /* > */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* <= */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* >= */  { S ,  S ,  S ,  S ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* && */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,  S ,  R , S,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /*  & */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , R,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* ! */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  N ,  R , R,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* || */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  R , S,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /*  | */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  R , S,  S ,  R , R,  S ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* . */   { S ,  S ,  S ,  S ,  R ,  S ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  S ,  R , R,  R ,  R ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* ?? */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  R , R,   R ,  R ,  R ,  R , /*S,  R,  N,*/   N,    R },
+          /* id */  { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  N ,  R , R,  R ,  R ,  N ,  R ,  R , R,   R ,  R ,  R ,  R , /*N,  R,  R,*/   N,    R },
+          /* ( */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  E , S,   S ,  S ,  S ,  S , /*S,  S,  N,*/   S,    N },
+          /* ) */   { R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R , R,  N ,  R , R,  R ,  R ,  N ,  N ,  R , R,   R ,  R ,  R ,  R , /*N,  N,  R,*/   N,    R },
+          /* = */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  S,*/   S,    R },
+          /* += */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
+          /* -= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
+          /* *= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
+          /* /= */  { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S , S,  S ,  S , S,  S ,  S ,  S ,  S ,  R , S,   S ,  S ,  S ,  S , /*S,  R,  R,*/   N,    R },
           /* $ */   /*{ R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  R ,  S ,  N ,  R , E,   E ,  E ,  E ,  E ,  N,   R,  S,   N,    R }, */
          // /* , */   { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  N ,  S ,  S ,  S ,  S ,  S ,  R , N,   N ,  N ,  N ,  N , /*S,  S,  N,*/   N,    N },
         //  /* -> */  { N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  S ,  E ,  N , R,   R ,  R ,  R ,  R , /*N,*/   N,  E,   S,    R },
-          /* new */ { R ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  S ,  E ,  R , N,   N ,  N ,  N ,  N , /*N,  N,  R,*/   N,    R },
+          /* new */ { R ,  R ,  R ,  R ,  R ,  N ,  N ,  N ,  N ,  N ,  N ,  N ,  N , N,   N ,  N , N, N ,  N ,  S ,  E ,  R , N,   N ,  N ,  N ,  N , /*N,  N,  R,*/   N,    R },
           /* ++ */
           /* -- */
-          /* END */ { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  N , S,   S ,  S ,  S ,  S , /*S,  S,  S,*/   S,    N }
+          /* END */ { S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S ,  S,   S ,  S , S, S ,  S ,  S ,  S ,  N , S,   S ,  S ,  S ,  S , /*S,  S,  S,*/   S,    N }
         };
     /* clang-format on */
 
     const std::vector<std::string> rows_cols = {
-        "+", "-", "*", "/", "==", "===", "!=", "!==", "<", ">", "<=", ">=", "&&", "!", "||", ".", "??",
+        "+", "-", "*", "/", "==", "===", "!=", "!==", "<", ">", "<=", ">=", "&&", "&", "!", "||", "|", ".", "??",
         Grammar::IDENTIFIER_PLACEHOLDER_TERMINAL, "(", ")", "=", "+=", "-=", "*=", "/=",
         /*"$", ",", "->",*/ "new", Grammar::EXP_END_MARKER_PLACEHOLDER};
 
@@ -394,4 +409,10 @@ SemanticASTactions *PHPStrategy::get_semantic_ast_actions_instance() const
 {
 
     return new PHPSemanticASTactions(this->get_parsing_grammar().start_nonterminal());
+}
+
+//*********************************CODE GENERATION STRATEGY*********************************//
+CodeGenerator *PHPStrategy::get_code_generator(const std::string &output_file)
+{
+    return new PythonCodeGenerator(output_file);
 }
