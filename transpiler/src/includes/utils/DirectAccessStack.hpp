@@ -12,6 +12,10 @@ class DirectAccessStack
 public:
     DirectAccessStack() = default;
 
+    DirectAccessStack(const DirectAccessStack &other);
+
+    DirectAccessStack<D> &operator=(const DirectAccessStack &other);
+
     void push(const D &data);
 
     const D &top() const;

@@ -2,6 +2,7 @@
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 #include "semantics/symtable/ClassSymbolTable.hpp"
 #include "utils/VectorUtils.hpp"
+#include "semantics/core/SemanticASTactions.hpp"
 
 DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info) : type_name(type), additional_info(additional_info), array_types(nullptr)
 {
@@ -157,14 +158,15 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
     std::unordered_set<DataType> types;
     std::vector<std::pair<std::string, DataType::DataTypeEnum>> mapping;
     std::string type_name = type_str;
+
+    if (SemanticASTactions::is_optional_dtype(type_name))
+    {
+        types.insert(DataType(DataType::DataTypeEnum::NIL));
+        type_name = type_name.substr(1);
+    }
+
     if (src_lang == Language::PHP)
     {
-        if (StrUtils::starts_with(type_name, "?"))
-        {
-            types.insert(DataType(DataType::DataTypeEnum::NIL));
-            type_name = type_name.substr(1);
-        }
-
         mapping =
             {
                 {"int", DataType::DataTypeEnum::INT},
@@ -177,7 +179,13 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
     }
     else
     {
-        // TODO: Implement
+        std::cout << "type name: " << type_name << std::endl;
+        mapping = {
+            {"int", DataType::DataTypeEnum::INT},
+            {"float", DataType::DataTypeEnum::FLOAT},
+            {"str", DataType::DataTypeEnum::STRING},
+            {"bool", DataType::DataTypeEnum::BOOL},
+            {"None", DataType::DataTypeEnum::NIL}};
     }
 
     bool found = false;
@@ -195,6 +203,7 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
     if (!found)
     {
         if (GlobalSymbolTable::get_instance().class_exists(type_name))
+        // if (true)
         {
             types.insert(DataType(DataType::DataTypeEnum::CLASS_INSTANCE, type_name));
         }
