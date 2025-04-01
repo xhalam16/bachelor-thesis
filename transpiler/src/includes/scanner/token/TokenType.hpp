@@ -64,9 +64,11 @@ enum class PHPTokenType
     T_LESS_EQUAL,       // <=
 
     // Relational
-    T_AND, // &&
-    T_OR,  // ||
-    T_NOT, // !
+    T_AND,         // &&
+    T_OR,          // ||
+    T_NOT,         // !
+    T_BITWISE_OR,  // |
+    T_BITWISE_AND, // &
 
     // assignment
     T_ASSIGN,       // =
@@ -98,7 +100,6 @@ enum class PHPTokenType
     T_EOF, // End of file
     T_EOL, // End of line
 
-    // TODO: Data types ?
     T_DTYPE_INT,
     T_DTYPE_FLOAT,
     T_DTYPE_STRING,
@@ -108,10 +109,103 @@ enum class PHPTokenType
 
     T_UNKNOWN, // Unknown token => Lexer error
 
+    // UNUSED (For now -- we have to ensure that it compiles)
+    T_INDENT,
+    T_DEDENT,
+
 };
 
 enum class PythonTokenType
 {
+
+    T_IDENTIFIER,
+    T_IF,
+    T_ELSE,
+    T_ELSEIF,
+    T_WHILE,
+    T_FOR,
+    T_PASS,
+
+    T_BREAK,
+    T_CONTINUE,
+    T_RETURN,
+
+    T_DEF,
+    T_CLASS,
+
+    T_TRY,
+    T_EXCEPT,
+    T_FINALLY,
+    T_RAISE,
+    T_GLOBAL,
+
+    T_TRUE,
+    T_FALSE,
+    T_NULL,
+    T_INTEGER,
+    T_FLOAT,
+    T_STRING,
+
+    T_PLUS,          // +
+    T_MINUS,         // -
+    T_STAR,          // *
+    T_SLASH,         // /
+    T_DOUBLE_SLASH,  // //
+    T_DOT,           // .
+    T_EQUAL,         // ==
+    T_NOT_EQUAL,     // !=
+    T_GREATER,       // >
+    T_LESS,          // <
+    T_GREATER_EQUAL, // >=
+    T_LESS_EQUAL,    // <=
+
+    T_AND,         // and
+    T_OR,          // or
+    T_BITWISE_OR,  // |
+    T_BITWISE_AND, // &
+    T_NOT,         // !
+
+    T_ASSIGN,              // =
+    T_WALRUS,              // :=
+    T_PLUS_ASSIGN,         // +=
+    T_MINUS_ASSIGN,        // -=
+    T_STAR_ASSIGN,         // *=
+    T_SLASH_ASSIGN,        // /=
+    T_DOUBLE_SLASH_ASSIGN, // //=
+
+    T_LPAREN, // (
+    T_LBRACKET,
+    T_LBRACE, // {
+    T_RPAREN, // )
+    T_RBRACE,
+    T_RBRACKET,
+    T_COMMA, // ,
+    T_COLON, // :
+    T_ARROW, // ->
+    T_AS,    // as
+    T_IN,    // in
+
+    T_EOF,
+    T_EOL,
+    T_INDENT,
+    T_DEDENT,
+
+    T_DTYPE_INT,
+    T_DTYPE_FLOAT,
+    T_DTYPE_STRING,
+    T_DTYPE_BOOL,
+    T_DTYPE_OPTIONAL,
+    T_DTYPE_LIST,
+
+    T_DTYPE_DICT,
+
+    T_UNKNOWN, // Unknown token => Lexer error
+
+    // UNUSED (For now -- we have to ensure that it compiles)
+    T_DOLLAR,
+    T_ARRAY_KW,
+    T_ECHO,
+    T_SEMICOLON,
 
 };
 
@@ -286,9 +380,183 @@ inline std::string token_type_to_string(PHPTokenType type)
         return "T_NULLABLE";
     case PHPTokenType::T_DTYPE_VOID:
         return "T_DTYPE_VOID";
+
+    case PHPTokenType::T_ECHO:
+        return "T_ECHO";
+
+    case PHPTokenType::T_BITWISE_OR:
+        return "T_BITWISE_OR";
+
+    case PHPTokenType::T_BITWISE_AND:
+        return "T_BITWISE_AND";
+
     default:
         return "Unknown token";
     }
+}
 
-    return "Unknown token";
+inline std::string token_type_to_string(PythonTokenType type)
+{
+    switch (type)
+    {
+    case PythonTokenType::T_IDENTIFIER:
+        return "T_IDENTIFIER";
+    case PythonTokenType::T_IF:
+        return "T_IF";
+    case PythonTokenType::T_ELSE:
+        return "T_ELSE";
+    case PythonTokenType::T_ELSEIF:
+        return "T_ELSEIF";
+    case PythonTokenType::T_WHILE:
+        return "T_WHILE";
+    case PythonTokenType::T_FOR:
+        return "T_FOR";
+    case PythonTokenType::T_BREAK:
+        return "T_BREAK";
+    case PythonTokenType::T_CONTINUE:
+        return "T_CONTINUE";
+    case PythonTokenType::T_RETURN:
+        return "T_RETURN";
+    case PythonTokenType::T_DEF:
+        return "T_DEF";
+    case PythonTokenType::T_CLASS:
+        return "T_CLASS";
+    case PythonTokenType::T_TRY:
+        return "T_TRY";
+    case PythonTokenType::T_EXCEPT:
+        return "T_EXCEPT";
+    case PythonTokenType::T_FINALLY:
+        return "T_FINALLY";
+    case PythonTokenType::T_RAISE:
+        return "T_RAISE";
+    case PythonTokenType::T_GLOBAL:
+        return "T_GLOBAL";
+    case PythonTokenType::T_TRUE:
+        return "T_TRUE";
+    case PythonTokenType::T_FALSE:
+        return "T_FALSE";
+    case PythonTokenType::T_NULL:
+        return "T_NONE";
+    case PythonTokenType::T_INTEGER:
+        return "T_INTEGER";
+    case PythonTokenType::T_FLOAT:
+        return "T_FLOAT";
+    case PythonTokenType::T_STRING:
+        return "T_STRING";
+    case PythonTokenType::T_PLUS:
+        return "T_PLUS";
+    case PythonTokenType::T_MINUS:
+        return "T_MINUS";
+    case PythonTokenType::T_STAR:
+        return "T_STAR";
+    case PythonTokenType::T_SLASH:
+        return "T_SLASH";
+    case PythonTokenType::T_DOT:
+        return "T_DOT";
+    case PythonTokenType::T_EQUAL:
+        return "T_EQUAL";
+    case PythonTokenType::T_NOT_EQUAL:
+        return "T_NOT_EQUAL";
+    case PythonTokenType::T_GREATER:
+        return "T_GREATER";
+    case PythonTokenType::T_LESS:
+        return "T_LESS";
+    case PythonTokenType::T_GREATER_EQUAL:
+        return "T_GREATER_EQUAL";
+    case PythonTokenType::T_LESS_EQUAL:
+        return "T_LESS_EQUAL";
+    case PythonTokenType::T_AND:
+        return "T_AND";
+    case PythonTokenType::T_OR:
+
+        return "T_OR";
+    case PythonTokenType::T_NOT:
+        return "T_NOT";
+    case PythonTokenType::T_ASSIGN:
+        return "T_ASSIGN";
+    case PythonTokenType::T_PLUS_ASSIGN:
+        return "T_PLUS_ASSIGN";
+    case PythonTokenType::T_MINUS_ASSIGN:
+        return "T_MINUS_ASSIGN";
+    case PythonTokenType::T_STAR_ASSIGN:
+        return "T_STAR_ASSIGN";
+    case PythonTokenType::T_SLASH_ASSIGN:
+        return "T_SLASH_ASSIGN";
+    case PythonTokenType::T_LPAREN:
+        return "T_LPAREN";
+    case PythonTokenType::T_LBRACKET:
+        return "T_LBRACKET";
+
+    case PythonTokenType::T_LBRACE:
+        return "T_LBRACE";
+
+    case PythonTokenType::T_RPAREN:
+        return "T_RPAREN";
+    case PythonTokenType::T_RBRACE:
+        return "T_RBRACE";
+    case PythonTokenType::T_RBRACKET:
+        return "T_RBRACKET";
+    case PythonTokenType::T_COMMA:
+        return "T_COMMA";
+    case PythonTokenType::T_COLON:
+        return "T_COLON";
+
+    case PythonTokenType::T_ARROW:
+        return "T_ARROW";
+    case PythonTokenType::T_EOF:
+        return "T_EOF";
+    case PythonTokenType::T_EOL:
+        return "T_EOL";
+    case PythonTokenType::T_INDENT:
+        return "T_INDENT";
+
+    case PythonTokenType::T_DEDENT:
+        return "T_DEDENT";
+
+    case PythonTokenType::T_DTYPE_INT:
+        return "T_DTYPE_INT";
+    case PythonTokenType::T_DTYPE_FLOAT:
+        return "T_DTYPE_FLOAT";
+    case PythonTokenType::T_DTYPE_STRING:
+        return "T_DTYPE_STRING";
+    case PythonTokenType::T_DTYPE_BOOL:
+        return "T_DTYPE_BOOL";
+    case PythonTokenType::T_DTYPE_OPTIONAL:
+        return "T_DTYPE_OPTIONAL";
+
+    case PythonTokenType::T_DTYPE_LIST:
+        return "T_DTYPE_LIST";
+
+    case PythonTokenType::T_DTYPE_DICT:
+        return "T_DTYPE_DICT";
+
+    case PythonTokenType::T_UNKNOWN:
+        return "T_UNKNOWN";
+
+    case PythonTokenType::T_PASS:
+        return "T_PASS";
+
+    case PythonTokenType::T_WALRUS:
+        return "T_WALRUS";
+
+    case PythonTokenType::T_AS:
+        return "T_AS";
+
+    case PythonTokenType::T_DOUBLE_SLASH:
+        return "T_DOUBLE_SLASH";
+
+    case PythonTokenType::T_DOUBLE_SLASH_ASSIGN:
+        return "T_DOUBLE_SLASH_ASSIGN";
+
+    case PythonTokenType::T_BITWISE_OR:
+        return "T_BITWISE_OR";
+
+    case PythonTokenType::T_BITWISE_AND:
+        return "T_BITWISE_AND";
+    case PythonTokenType::T_IN:
+        return "T_EOF";
+
+    default:
+        return "Unknown token";
+    }
 }
