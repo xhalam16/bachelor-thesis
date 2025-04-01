@@ -53,15 +53,24 @@
 <Expression> ::= <Operand> <ExpressionRest>
 <ExpressionRest> ::= <BinOperator> <Operand> <ExpressionRest> | E
 
-<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable> <VariableLValueTransform> | <Variable> <VariableLValueTransform> <PostIncDec> | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation> | <Array>
+<Operand> ::= <UnaryOperator> <Operand> | <IncrementDecrement> <Variable> <VariableLValueTransform> | <Variable> <VariableLValueTransform> <PostIncDec> | "(" <Expression> ")" | <ImmediateValue> | <FunctionCall> | <ObjectCreation>
 
 <VariableOperandTransform> ::= <IncrementDecrement> | <VariableLValueTransform>
 <PostIncDec> ::= <IncrementDecrement> | E
 
-<BinOperator> ::= "+" | "-" | "*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "." | "??" | <Assign>
+<BinOperator> ::= "+" | "-" | "*" | "/" | "%" | "==" | "===" | "!=" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "."  | "&" | "|" | <Assign>
 <UnaryOperator> ::= "!" | "-" | "+"
 <IncrementDecrement> ::= "++" | "--"
 <RV> ::= <ImmediateValue> | <FunctionCall>
+
+
+<ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null> | <Array>
+
+<Number> ::= "number"
+<String> ::= "String"
+<Boolean> ::= "true" | "false"
+<Null> ::= "null"
+
 # END OF SECTION NOT HANDLED BY LL(1) PARSER
 
 <VariableLValueTransform> ::= <ObjectPropertySelect> | <ArrayAccessList> | E
@@ -72,12 +81,11 @@
 
 <ObjectPropertySelect> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest>
 <CallOrAccess> ::= "(" <Arguments> ")" | E
-<ObjectAccessRest> ::= "->"<Identifier><ObjectAccessRest> | E
+<ObjectAccessRest> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest> | E
 
 <Variable> ::= "$"<Identifier>
 <LValue> ::= <Variable> <VariableLValueTransform>
 
-# TODO: Indexing
 
 
 <ExpressionArgs> ::= <Expression>
@@ -125,13 +133,6 @@
 <ObjectCreation> ::= "new" <FunctionCall>
 
 <Identifier> ::= "identifier"
-
-<ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null>
-
-<Number> ::= "number"
-<String> ::= "String"
-<Boolean> ::= "true" | "false"
-<Null> ::= "null"
 
 
 <ForStatement> ::= <ForLoop> | <ForEachLoop>
