@@ -3,45 +3,9 @@
 #include "utils/StrUtils.hpp"
 
 PHPSemanticASTactions::PHPSemanticASTactions(const std::string &root_value) : SemanticASTactions(root_value),
-                                                                              preincrement_decrement(false),
-                                                                              next_identifier_variable(false),
-                                                                              next_id_expression(false),
-                                                                              next_datatype_nullable(false),
-                                                                              next_id_type(IDType::NONE),
-                                                                              body_count(0),
-                                                                              last_body_end_functiondef(false)
+                                                                              preincrement_decrement(false)
 
 {
-}
-
-inline void PHPSemanticASTactions::expression_operator_expression(const std::string &op, bool is_binary)
-{
-    // Associated with rule EXPRESSION -> EXPRESSION op EXPRESSION
-    // Changes the value of the front node in the queue to the operator
-
-    Node t = is_binary ? Node::BIN_OP : Node::UN_OP;
-
-    if (this->is_assign_op(op))
-    {
-        t = Node::ASSIGN;
-    }
-
-    AST_Node *operator_node = new AST_Node(op, t);
-
-    AST_Node *expression1 = new AST_Node("Expression1", Node::EXPRESSION);
-    AST_Node *expression2 = is_binary ? new AST_Node("Expression2", Node::EXPRESSION) : nullptr;
-
-    std::vector<AST_Node *> children = {expression1};
-    if (is_binary)
-    {
-        children.push_back(expression2);
-    }
-
-    operator_node->add_children(children);
-
-    this->add_tree_node(operator_node, PHPSemanticASTactions::QDIR::BACK);
-
-    this->add_n_to_queue(children);
 }
 
 inline void PHPSemanticASTactions::postfix_operator(const std::string &op)
@@ -51,117 +15,52 @@ inline void PHPSemanticASTactions::postfix_operator(const std::string &op)
 
     AST_Node *operator_node = new AST_Node(op, Node::UN_OP);
 
-    AST_Node *operand = this->next_id_expression ? this->get_queue_back() : this->get_queue_front();
+    AST_Node *operand = this->get_next_id_expression() ? this->get_queue_back() : this->get_queue_front();
 
     operand->add_child(operator_node);
 }
 
-inline void PHPSemanticASTactions::object_property(const std::string &prop_name)
-{
-    // Associated with rule OBJECTPROPERTYSELECT->-> IDENTIFIER
-    // Changes the value of the front node in the queue to the property name
+// inline void PHPSemanticASTactions::object_property(const std::string &prop_name)
+// {
+//     // Associated with rule OBJECTPROPERTYSELECT->-> IDENTIFIER
+//     // Changes the value of the front node in the queue to the property name
 
-    AST_Node *property = new AST_Node(prop_name, Node::IDENTIFIER);
+//     AST_Node *property = new AST_Node(prop_name, Node::IDENTIFIER);
 
-    AST_Node *object = this->get_queue_back();
+//     AST_Node *object = this->get_queue_back();
 
-    object->add_child(property);
+//     object->add_child(property);
 
-    this->add_to_queue(property);
-}
+//     this->add_to_queue(property);
+// }
 
-inline bool PHPSemanticASTactions::is_expression_op_expression(const Rule &r)
-{
-    // Checks if the rule is of the form EXPRESSION -> EXPRESSION op EXPRESSION
-    // or EXPRESSION -> EXPRESSION op
+// inline bool PHPSemanticASTactions::is_expression_op_expression(const Rule &r)
+// {
+//     // Checks if the rule is of the form EXPRESSION -> EXPRESSION op EXPRESSION
+//     // or EXPRESSION -> EXPRESSION op
 
-    const std::vector<std::string> &rhs = r.get_rhs();
-    const std::string &lhs = r.get_lhs();
+//     const std::vector<std::string> &rhs = r.get_rhs();
+//     const std::string &lhs = r.get_lhs();
 
-    return rhs.size() == 3 && rhs[0] == "EXPRESSION" && rhs[2] == "EXPRESSION" && lhs == "EXPRESSION";
-}
+//     return rhs.size() == 3 && rhs[0] == "EXPRESSION" && rhs[2] == "EXPRESSION" && lhs == "EXPRESSION";
+// }
 
-inline bool PHPSemanticASTactions::is_op_expression(const Rule &r)
-{
-    // Checks if the rule is of the form EXPRESSION -> EXPRESSION op
+// inline bool PHPSemanticASTactions::is_op_expression(const Rule &r)
+// {
+//     // Checks if the rule is of the form EXPRESSION -> EXPRESSION op
 
-    const std::vector<std::string> &rhs = r.get_rhs();
-    const std::string &lhs = r.get_lhs();
+//     const std::vector<std::string> &rhs = r.get_rhs();
+//     const std::string &lhs = r.get_lhs();
 
-    return rhs.size() == 2 && rhs[1] == "EXPRESSION" && lhs == "EXPRESSION";
-}
+//     return rhs.size() == 2 && rhs[1] == "EXPRESSION" && lhs == "EXPRESSION";
+// }
 
-inline bool PHPSemanticASTactions::is_assign_op(const std::string &op)
+bool PHPSemanticASTactions::is_assign_op(const std::string &op) const
 {
 
     const std::vector<std::string> assignments = {"=", "+=", "-=", "*=", "/="};
 
     return VectorUtils::contains(assignments, op);
-}
-
-// Note: If appending, does POP only if it is not a block
-inline void PHPSemanticASTactions::append_or_override(const std::string &val, Node type, QDIR dir, bool add_to_q)
-{
-    bool q_empty = this->get_queue().empty();
-
-    if (q_empty || this->get_from_queue(dir, false)->get_type() == Node::BLOCK)
-    {
-        // Q is empty or the top node is a block -> append
-        AST_Node *new_node = new AST_Node(val, type);
-        this->add_tree_node(new_node, dir);
-
-        if (add_to_q)
-            this->add_to_queue(new_node);
-    }
-    else
-    {
-        // Change the value of the top node
-        this->change_value(val, type, dir, false);
-    }
-}
-
-// Note: Does NOT pop ever, always appends
-inline void PHPSemanticASTactions::append(AST_Node *node, QDIR dir, bool pop, bool add_to_q)
-{
-
-    AST_Node *top = this->get_from_queue(dir, pop);
-
-    if (top == nullptr)
-    {
-        // Appending to root
-        this->get_ast().insert_root_child(node);
-    }
-    else
-    {
-        top->add_child(node);
-    }
-
-    if (add_to_q)
-        this->add_to_queue(node);
-}
-
-inline void PHPSemanticASTactions::add_class_member(const std::string &val, Node type, bool pop, bool add_to_q)
-{
-    // AST_Node *access_mod = this->get_queue_back();
-    // AST_Node *class_member = new AST_Node(val, type);
-    // access_mod->add_child(class_member);
-
-    // if (add_to_q)
-    // {
-    //     this->add_to_queue(class_member);
-    // }
-    this->add_class_member(new AST_Node(val, type), pop, add_to_q);
-}
-
-inline void PHPSemanticASTactions::add_class_member(AST_Node *member, bool pop, bool add_to_q)
-{
-    AST_Node *access_mod = this->get_queue_back(pop);
-    access_mod->add_child(member);
-
-    if (add_to_q)
-    {
-        this->add_to_queue(member);
-    }
 }
 
 inline bool PHPSemanticASTactions::is_statement_end(const Rule &r) const
@@ -176,180 +75,31 @@ inline bool PHPSemanticASTactions::is_statement_end(const Rule &r) const
 
 // ------------------- AST actions -------------------
 
-inline void PHPSemanticASTactions::ast_LITERAL_literal(const std::string &literal_value, Node literal_type)
-{
-    // Associated with rule LITERAL -> literal
-    // Changes the value of the front node in the queue to the literal
+// inline AST_Node *PHPSemanticASTactions::ast_CLASSDEF_CLASSNAME_INHERITANCE_CLASSB(AST_Node **inheritance_node)
+// {
+//     // Associated with rule CLASSDEF -> class CLASSNAME INHERITANCE CLASSB
 
-    this->change_value_back(literal_value, literal_type);
-}
+//     AST_Node *classdef = this->get_queue_front();
 
-inline void PHPSemanticASTactions::ast_STATEMENT_CLASSDEF()
-{
-    // Creates new AST node ClassDef
-    // Associated with rule STATEMENT -> CLASSDEF
-    // Returns the new AST node
+//     AST_Node *className = new AST_Node("ClassName", Node::IDENTIFIER);     // this node is temporary
+//     AST_Node *inheritance = new AST_Node("Inheritance", Node::IDENTIFIER); // this node is temporary
+//     if (inheritance_node != nullptr)
+//         *inheritance_node = inheritance;
+//     AST_Node *classb = new AST_Node("ClassBody", Node::BLOCK); // this node is permanent
 
-    // Update the AST in place
+//     // Append the temporary nodes to the classdef node
+//     std::vector<AST_Node *> children = {className, inheritance, classb};
+//     classdef->add_children(children);
 
-    AST_Node *classdef = new AST_Node("ClassDef", Node::CLASSDEF);
+//     this->add_n_to_queue({className, inheritance}); // Add the new nodes to the queue
 
-    // Append it to the root
-    this->get_ast().insert_root_child(classdef);
-
-    this->add_to_queue(classdef);
-}
-
-inline AST_Node *PHPSemanticASTactions::ast_CLASSDEF_CLASSNAME_INHERITANCE_CLASSB(AST_Node **inheritance_node)
-{
-    // Associated with rule CLASSDEF -> class CLASSNAME INHERITANCE CLASSB
-
-    AST_Node *classdef = this->get_queue_front();
-
-    AST_Node *className = new AST_Node("ClassName", Node::IDENTIFIER);     // this node is temporary
-    AST_Node *inheritance = new AST_Node("Inheritance", Node::IDENTIFIER); // this node is temporary
-    if (inheritance_node != nullptr)
-        *inheritance_node = inheritance;
-    AST_Node *classb = new AST_Node("ClassBody", Node::BLOCK); // this node is permanent
-
-    // Append the temporary nodes to the classdef node
-    std::vector<AST_Node *> children = {className, inheritance, classb};
-    classdef->add_children(children);
-
-    this->add_n_to_queue({className, inheritance}); // Add the new nodes to the queue
-
-    return classb;
-}
-
-inline void PHPSemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
-{
-    // Associated with rule IDENTIFIER -> identifier
-
-    std::cout << "next id type: " << static_cast<int>(this->next_id_type) << std::endl;
-    // Do NOT pop, since there might be something after variable (like ++ or --)
-    Node t = this->next_identifier_variable
-                 ? Node::VARIABLE
-                 : Node::IDENTIFIER;
-
-    if (this->next_id_type == IDType::DATATYPE)
-    {
-        t = Node::DATATYPE_CLASS;
-    }
-    else if (this->next_id_type == IDType::FUNC_CALL)
-    {
-        t = Node::FUNCTION_CALL;
-    }
-
-    bool param = false;
-    bool catch_data_type = false;
-    std::string v = this->next_datatype_nullable ? "?" + id_value : id_value;
-    AST_Node *id_node = new AST_Node(v, t);
-
-    if (this->next_id_expression)
-    {
-        std::cout << "branch 1" << std::endl;
-        this->append_or_override(id_value, t, QDIR::BACK);
-    }
-    else if (this->next_id_type == IDType::CLASS_VARIABLE)
-    {
-        std::cout << "branch 2" << std::endl;
-        this->add_class_member(id_value, t);
-    }
-    else if (this->next_id_type == IDType::FUNC_CALL)
-    {
-        std::cout << "function call: " << id_value << std::endl;
-        this->change_value_back(id_value, t);
-    }
-    else if (this->next_id_type == IDType::PARAMETER || this->next_id_type == IDType::CATCH_PARAM)
-    {
-        std::cout << "parameter value: " << id_value << std::endl;
-        this->append(id_node, QDIR::BACK);
-        this->pop(QDIR::BACK);
-    }
-    else if (this->next_id_type == IDType::GLOBAL)
-    {
-        std::cout << "branch 4" << std::endl;
-        this->append(id_node, QDIR::BACK);
-    }
-    else if (this->next_id_type == IDType::OBJECT_PROPERTY)
-    {
-        std::cout << "branch 5" << std::endl;
-        this->object_property(id_value);
-    }
-    else if (this->next_id_type == IDType::DATATYPE)
-    {
-        const AST_Node *back = this->get_queue_back(false);
-
-        if (back && (back->get_type() == Node::DATATYPE ||
-                     back->get_value() == "Parameter" ||
-                     back->get_value() == "CatchDataType"))
-        {
-            param = back->get_value() == "Parameter";
-            catch_data_type = back->get_value() == "CatchDataType";
-            this->change_value_back(v, t, !param && !catch_data_type);
-        }
-        else
-        {
-            this->append(id_node, QDIR::BACK);
-        }
-    }
-    else if (this->next_id_type == IDType::FOEACH_ARRAY || this->next_id_type == IDType::FOREACH_VARIABLE ||
-             this->next_id_type == IDType::FOREACH_KEY)
-    {
-        this->change_value_back(v, t);
-    }
-    else
-    {
-        std::cout << "branch 6" << std::endl;
-        // A function definition or class name, datatype class name
-        bool should_pop =
-            this->next_id_type == IDType::FUNC_NAME ||
-            this->next_id_type == IDType::CLASS_NAME ||
-            this->next_id_type == IDType::INHERITANCE ||
-            this->next_id_type == IDType::METHOD_NAME;
-
-        this->change_value_front(v, t,
-                                 should_pop);
-    }
-    this->next_identifier_variable = false;
-
-    this->fill_symtable(v, this->next_id_type, get_access_specifier());
-    // If we are currently on DATATYPE class name, next id will be class variable
-    if (this->next_id_type == IDType::DATATYPE)
-    {
-        // if (!param)
-        // {
-        //     this->next_id_type = IDType::CLASS_VARIABLE;
-        // }
-        // else
-        //     this->next_id_type = IDType::PARAMETER;
-        if (param)
-        {
-            this->next_id_type = IDType::PARAMETER;
-        }
-        else if (catch_data_type)
-        {
-            this->next_id_type = IDType::CATCH_PARAM;
-        }
-        else
-        {
-            this->next_id_type = IDType::CLASS_VARIABLE;
-        }
-
-        this->next_datatype_nullable = false;
-    }
-    else
-    {
-        this->next_id_type = IDType::NONE;
-    }
-
-    // this->change_value_front(id_value);
-}
+//     return classb;
+// }
 
 inline void PHPSemanticASTactions::pop_identifier()
 {
     // Pops the identifier from the queue
-    if (this->next_id_expression)
+    if (this->get_next_id_expression())
     {
         this->get_queue_back();
     }
@@ -359,24 +109,19 @@ inline void PHPSemanticASTactions::pop_identifier()
     }
 }
 
-inline void PHPSemanticASTactions::ast_INHERITANCE_extends_CLASSNAME()
-{
-    this->change_value_front("ClassName", Node::IDENTIFIER, false);
-}
+// inline void PHPSemanticASTactions::ast_EXPRESSION_eq_EXPRESSION()
+// {
+//     // Associated with rule EXPRESSION = EXPRESSION
 
-inline void PHPSemanticASTactions::ast_EXPRESSION_eq_EXPRESSION()
-{
-    // Associated with rule EXPRESSION = EXPRESSION
+//     this->expression_operator_expression("=");
+// }
 
-    this->expression_operator_expression("=");
-}
+// inline void PHPSemanticASTactions::ast_EXPRESSION_plus_EXPRESSION()
+// {
+//     // Associated with rule EXPRESSION -> EXPRESSION + EXPRESSION
 
-inline void PHPSemanticASTactions::ast_EXPRESSION_plus_EXPRESSION()
-{
-    // Associated with rule EXPRESSION -> EXPRESSION + EXPRESSION
-
-    this->expression_operator_expression("+");
-}
+//     this->expression_operator_expression("+");
+// }
 
 inline void PHPSemanticASTactions::ast_increment_decrement(const std::string &op)
 {
@@ -391,22 +136,6 @@ inline void PHPSemanticASTactions::ast_increment_decrement(const std::string &op
     {
         this->postfix_operator(op);
     }
-}
-
-inline void PHPSemanticASTactions::ast_COMMAND_WHILESTATEMENT()
-{
-    // Associated with rule COMMAND -> WHILESTATEMENT
-    // Creates new AST node WhileStatement
-    // Returns the new AST node
-
-    AST_Node *condition = new AST_Node("Condition", Node::EXPRESSION);
-    AST_Node *block = new AST_Node("Block", Node::BLOCK);
-
-    AST_Node *while_statement = this->make_tree("WhileStatement", Node::STATEMENT, condition, block);
-
-    this->add_tree_node(while_statement, QDIR::BACK);
-
-    this->add_n_to_queue({block, condition});
 }
 
 inline void PHPSemanticASTactions::ast_COMMAND_FORLOOP()
@@ -427,269 +156,116 @@ inline void PHPSemanticASTactions::ast_COMMAND_FORLOOP()
     this->add_n_to_queue({block, increment, condition, init});
 }
 
-inline void PHPSemanticASTactions::ast_COMMAND_FOREACHLOOP()
-{
-    // Associated with rule COMMAND -> FOREACHLOOP
-    // Creates new AST node ForeachLoop
-    // Returns the new AST node
+// inline AST_Node *PHPSemanticASTactions::ast_FUNCTIONDEF()
+// {
+//     // Associated with rule STATEMENT -> FUNCTIONDEF
+//     // Creates new AST node FunctionDef
+//     // Returns params node
 
-    AST_Node *array = new AST_Node("Array", Node::EXPRESSION);
-    AST_Node *key = new AST_Node("Key", Node::VARIABLE);
-    AST_Node *value = new AST_Node("Value", Node::VARIABLE);
-    AST_Node *block = new AST_Node("Block", Node::BLOCK);
+//     AST_Node *functionName = new AST_Node("FunctionName", Node::IDENTIFIER);
+//     AST_Node *params = new AST_Node("Parameters", Node::FUNCTION_PARAMS);
+//     AST_Node *return_type = new AST_Node("ReturnType", Node::DATATYPE);
+//     AST_Node *functionBody = new AST_Node("FunctionBody", Node::BLOCK);
+//     AST_Node *functiondef = this->make_tree("FunctionDef", Node::FUNCTION, functionName, params, return_type, functionBody);
 
-    AST_Node *foreach_loop = this->make_tree("ForeachStatement", Node::STATEMENT, array, key, value, block);
+//     // Append it to the root or class
+//     if (this->get_queue().empty() || this->get_queue_back(false)->get_type() != Node::ACCESS_MODIFIER)
+//     {
+//         this->get_ast().insert_root_child(functiondef);
+//     }
+//     else
+//     {
+//         // its a method
+//         functiondef->set_type(Node::METHOD);
+//         this->add_class_member(functiondef);
+//     }
 
-    this->add_tree_node(foreach_loop, QDIR::BACK);
+//     this->add_n_to_queue({functionName, functionBody, return_type});
 
-    this->add_n_to_queue({block, value, key, array});
-    this->next_id_type = IDType::FOEACH_ARRAY;
-}
+//     return params;
+// }
 
-inline AST_Node *PHPSemanticASTactions::ast_COMMAND_IFSTATEMENT()
-{
+// inline AST_Node *PHPSemanticASTactions::ast_RETURNSTATEMENT()
+// {
+//     // Associated with rule RETURNSTATEMENT -> return RETVALUE
+//     // Creates new AST node ReturnStatement
+//     // Returns the new AST node
 
-    AST_Node *condition = new AST_Node("Condition", Node::EXPRESSION);
-    AST_Node *block = new AST_Node("Block", Node::BLOCK);
+//     AST_Node *retValue = new AST_Node("ReturnValue", Node::EXPRESSION);
+//     AST_Node *returnStmt = this->make_tree("return", Node::STATEMENT, retValue);
 
-    AST_Node *if_stmt = this->make_tree("IfStatement", Node::STATEMENT, condition, block);
+//     this->add_tree_node(returnStmt, QDIR::BACK);
+//     this->add_to_queue(retValue);
 
-    this->add_tree_node(if_stmt, QDIR::BACK);
+//     return returnStmt;
+// }
 
-    this->add_n_to_queue({block, condition});
+// inline void PHPSemanticASTactions::ast_PARAMETER(AST_Node *params)
+// {
+//     // Associated with rule PARAMETERS -> VARIABLE PARAMETERSREST
+//     // Creates new AST node Parameter
+//     // Returns the new AST node
 
-    return if_stmt;
-}
+//     AST_Node *param = new AST_Node("Parameter", Node::VARIABLE);
 
-inline void PHPSemanticASTactions::ast_ELSEIFSTATEMENT(AST_Node *if_node)
-{
-    if (if_node == nullptr)
-    {
-        throw std::runtime_error("If node is null");
-    }
+//     params->add_child(param);
 
-    AST_Node *condition = new AST_Node("Condition", Node::EXPRESSION);
-    AST_Node *block = new AST_Node("Block", Node::BLOCK);
-
-    AST_Node *elseif_stmt = this->make_tree("ElseIfStatement", Node::STATEMENT, condition, block);
-
-    if_node->add_child(elseif_stmt);
-
-    this->add_n_to_queue({block, condition});
-}
-
-inline void PHPSemanticASTactions::ast_ELSESTATEMENT(AST_Node *if_node)
-{
-    if (if_node == nullptr)
-    {
-        throw std::runtime_error("If node is null");
-    }
-
-    AST_Node *else_stmt = this->make_tree("Else", Node::BLOCK);
-
-    if_node->add_child(else_stmt);
-
-    this->add_to_queue(else_stmt);
-}
-
-inline AST_Node *PHPSemanticASTactions::ast_TRYSTATEMENT()
-{
-    // Associated with rule COMMAND -> TRYCATCHSTATEMENT
-    // Creates new AST node TryCatchStatement
-    // Returns the new AST node
-
-    AST_Node *try_block = new AST_Node("Block", Node::BLOCK);
-
-    AST_Node *try_catch_stmt = this->make_tree("TryCatchFinallyStatement", Node::STATEMENT, try_block);
-
-    this->add_tree_node(try_catch_stmt, QDIR::BACK);
-
-    this->add_to_queue(try_block);
-
-    return try_catch_stmt;
-}
-
-inline void PHPSemanticASTactions::ast_CATCHSTATEMENT(AST_Node *try_node)
-{
-    // Associated with rule CATCHSTATEMENT -> catch ( DATATYPE VARIABLE ) BRACEDBODY
-    // Creates new AST node CatchStatement
-    // Returns the new AST node
-
-    AST_Node *catch_block = new AST_Node("Block", Node::BLOCK);
-
-    AST_Node *catch_datatype = new AST_Node("CatchDataType", Node::DATATYPE);
-
-    AST_Node *catch_stmt = this->make_tree("Catch", Node::STATEMENT, catch_datatype, catch_block);
-
-    try_node->add_child(catch_stmt);
-
-    this->add_n_to_queue({catch_block, catch_datatype});
-}
-
-inline void PHPSemanticASTactions::ast_FINALLYSTATEMENT(AST_Node *try_node)
-{
-    // Associated with rule FINALLYSTATEMENT -> finally BRACEDBODY
-
-    AST_Node *finally_block = new AST_Node("Block", Node::BLOCK);
-
-    AST_Node *finally_stmt = this->make_tree("Finally", Node::STATEMENT, finally_block);
-
-    try_node->add_child(finally_stmt);
-
-    this->add_to_queue(finally_block);
-}
-
-inline AST_Node *PHPSemanticASTactions::ast_FUNCTIONDEF()
-{
-    // Associated with rule STATEMENT -> FUNCTIONDEF
-    // Creates new AST node FunctionDef
-    // Returns params node
-
-    AST_Node *functionName = new AST_Node("FunctionName", Node::IDENTIFIER);
-    AST_Node *params = new AST_Node("Parameters", Node::FUNCTION_PARAMS);
-    AST_Node *return_type = new AST_Node("ReturnType", Node::DATATYPE);
-    AST_Node *functionBody = new AST_Node("FunctionBody", Node::BLOCK);
-    AST_Node *functiondef = this->make_tree("FunctionDef", Node::FUNCTION, functionName, params, return_type, functionBody);
-
-    // Append it to the root or class
-    if (this->get_queue().empty() || this->get_queue_back(false)->get_type() != Node::ACCESS_MODIFIER)
-    {
-        this->get_ast().insert_root_child(functiondef);
-    }
-    else
-    {
-        // its a method
-        functiondef->set_type(Node::METHOD);
-        this->add_class_member(functiondef);
-    }
-
-    this->add_n_to_queue({functionName, functionBody, return_type});
-
-    return params;
-}
-
-inline AST_Node *PHPSemanticASTactions::ast_RETURNSTATEMENT()
-{
-    // Associated with rule RETURNSTATEMENT -> return RETVALUE
-    // Creates new AST node ReturnStatement
-    // Returns the new AST node
-
-    AST_Node *retValue = new AST_Node("ReturnValue", Node::EXPRESSION);
-    AST_Node *returnStmt = this->make_tree("return", Node::STATEMENT, retValue);
-
-    this->add_tree_node(returnStmt, QDIR::BACK);
-    this->add_to_queue(retValue);
-
-    return returnStmt;
-}
-
-inline void PHPSemanticASTactions::ast_PARAMETER(AST_Node *params)
-{
-    // Associated with rule PARAMETERS -> VARIABLE PARAMETERSREST
-    // Creates new AST node Parameter
-    // Returns the new AST node
-
-    AST_Node *param = new AST_Node("Parameter", Node::VARIABLE);
-
-    params->add_child(param);
-
-    this->add_to_queue(param);
-}
-
-inline void PHPSemanticASTactions::ast_ACCESSMODIFIER(const std::string &mod, AST_Node *class_body)
-{
-    // Associated with rule ACCESSMODIFIER -> public | private | protected
-    // Creates new AST node AccessModifier
-    // Returns the new AST node
-
-    AST_Node *access_mod = new AST_Node(mod, Node::ACCESS_MODIFIER);
-
-    class_body->add_child(access_mod);
-
-    this->add_to_queue(access_mod);
-
-    to_access_specifier(mod); // current_access_specifier now stores the access specifier
-}
-
-inline void PHPSemanticASTactions::ast_GLOBAL()
-{
-    // Associated with rule global VARIABLE GLOBALSTATEMENTREST
-    // Creates new AST node Global
-    // Returns the new AST node
-
-    AST_Node *global = new AST_Node("global", Node::STATEMENT);
-
-    this->add_tree_node(global);
-
-    this->add_to_queue(global);
-}
+//     this->add_to_queue(param);
+// }
 
 std::unordered_set<DataType> PHPSemanticASTactions::types_from_string(const std::string &type_str) const
 {
     return DataType::from_string(type_str, Language::PHP);
 }
 
-inline void PHPSemanticASTactions::ast_DATATYPE(const std::string &type_str)
+void PHPSemanticASTactions::ast_handle_param(AST_Node *param)
 {
-    std::string typeN = type_str;
-    if (this->next_datatype_nullable)
-    {
-        typeN = "?" + typeN;
-    }
-
-    // this->append_no_pop(typeN, Node::DATATYPE, QDIR::BACK, true);
-    if (type_str == "CLASSNAME")
-    {
-        this->next_id_type = IDType::DATATYPE;
-    }
-    else
-    {
-        std::cout << "this->next_id_type: " << static_cast<int>(this->next_id_type) << std::endl;
-        const AST_Node *back = this->get_queue_back(false);
-        bool is_param = back->get_value() == "Parameter";
-        if (back != nullptr && (back->get_type() == Node::DATATYPE || is_param))
-        {
-            this->change_value_back(typeN, Node::DATATYPE, !is_param);
-        }
-        else
-        {
-
-            this->add_class_member(typeN, Node::DATATYPE, false);
-        }
-
-        this->fill_symtable(typeN, IDType::DATATYPE);
-        this->next_datatype_nullable = false;
-    }
+    this->append(param, QDIR::BACK);
 }
 
-inline void PHPSemanticASTactions::ast_FUNCTIONCALL()
-{
-    // Associated with rule FUNCTIONCALL -> IDENTIFIER ( ARGUMENTS )
-    // Creates new AST node FunctionCall
-    // Returns the new AST node
+// inline void PHPSemanticASTactions::ast_DATATYPE(const std::string &type_str)
+// {
+//     std::string typeN = type_str;
+//     if (this->get_next_datatype_nullable())
+//     {
+//         typeN = "?" + typeN;
+//     }
 
-    // AST_Node *functionName = new AST_Node("FunctionName", Node::IDENTIFIER);
-    this->next_id_type = IDType::FUNC_CALL;
-    this->next_id_expression = false;
+//     // this->append_no_pop(typeN, Node::DATATYPE, QDIR::BACK, true);
+//     if (type_str == "CLASSNAME")
+//     {
+//         // this->next_id_type = IDType::DATATYPE;
+//         this->set_next_id_type(IDType::DATATYPE);
+//     }
+//     else
+//     {
+//         std::cout << "this->next_id_type: " << static_cast<int>(this->get_next_id_type()) << std::endl;
+//         const AST_Node *back = this->get_queue_back(false);
+//         bool is_param = back->get_value() == "Parameter";
+//         if (back != nullptr && (back->get_type() == Node::DATATYPE || is_param))
+//         {
+//             this->change_value_back(typeN, Node::DATATYPE, !is_param);
+//         }
+//         else
+//         {
 
-    AST_Node *args = new AST_Node("Arguments", Node::BLOCK);
+//             this->add_class_member(typeN, Node::DATATYPE, false);
+//         }
 
-    this->append_or_override("FunctionCall", Node::FUNCTION_CALL, QDIR::BACK);
-    // We pop it so we can swap the order of the nodes
-    AST_Node *functionCall = this->get_queue_back();
-    functionCall->add_child(args);
-
-    this->add_n_to_queue({args, functionCall});
-}
+//         this->fill_symtable(typeN, IDType::DATATYPE);
+//         // this->next_datatype_nullable = false;
+//         this->set_next_datatype_nullable(false);
+//     }
+// }
 
 inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determinant)
 {
 
     const Rule &rule = determinant;
     const std::string rule_key = rule.key();
-    std::cout << std::endl;
-    this->print_queue();
-    std::cout << "rule key: " << rule_key << std::endl;
+    // std::cout << std::endl;
+    // this->print_queue();
+    // std::cout << "rule key: " << rule_key << std::endl;
     static AST_Node *helper_ptr = nullptr;
     static std::stack<AST_Node *> if_nodes;
     static std::stack<AST_Node *> try_nodes;
@@ -714,13 +290,16 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         // this->ast_CLASSNAME_IDENTIFIER();
         // this->next_id_class_def_name = true;
         // Change only if it is not already inheritance
-        if (this->next_id_type != IDType::INHERITANCE && this->next_id_type != IDType::DATATYPE)
-            this->next_id_type = IDType::CLASS_NAME;
+        IDType next_id = this->get_next_id_type();
+        if (next_id != IDType::INHERITANCE && next_id != IDType::DATATYPE)
+            // next_id = IDType::CLASS_NAME;
+            this->set_next_id_type(IDType::CLASS_NAME);
     }
     else if (rule_key == "CLASSPROPERTY->DATATYPE VARIABLE ;")
     {
         // this->next_id_class_member = true;
-        this->next_id_type = IDType::CLASS_VARIABLE;
+        // this->next_id_type = IDType::CLASS_VARIABLE;
+        this->set_next_id_type(IDType::CLASS_VARIABLE);
     }
     else if (rule_key == "IDENTIFIER->identifier")
     {
@@ -736,7 +315,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     {
         this->ast_INHERITANCE_extends_CLASSNAME();
         helper_ptr = nullptr; // we dont need it anymore
-        this->next_id_type = IDType::INHERITANCE;
+        // this->next_id_type = IDType::INHERITANCE;
+        this->set_next_id_type(IDType::INHERITANCE);
     }
     else if (rule_key == "INHERITANCE->eps")
     {
@@ -751,7 +331,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "DATATYPE->? TYPENAME")
     {
-        this->next_datatype_nullable = true;
+        // this->next_datatype_nullable = true;
+        this->set_next_datatype_nullable(true);
     }
     else if (rule.get_lhs() == "TYPENAME" || rule_key == "DATATYPE->null" || rule_key == "RETURNDATATYPE->void")
     {
@@ -788,14 +369,16 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     else if (rule_key == "OPERAND->INCREMENTDECREMENT VARIABLE VARIABLELVALUETRANSFORM")
     {
         this->preincrement_decrement = true;
-        this->next_id_expression = true;
+        // this->next_id_expression = true;
+        this->set_next_id_expression(true);
 
         // this->expression_operator_expression("++", false);
         // this->pop_identifier();
     }
     else if (rule_key == "EXPRESSION->OPERAND" || rule_key == "EXPRESSIONREST->eps")
     {
-        this->next_id_expression = false;
+        // this->next_id_expression = false;
+        this->set_next_id_expression(false);
 
         // if (rule_key == "EXPRESSIONREST->eps" && this->preincrement_decrement)
         // {
@@ -834,18 +417,21 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
     else if (rule_key == "VARIABLE->$ IDENTIFIER")
     {
-        this->next_identifier_variable = true;
+        // this->next_identifier_variable = true;
+        this->set_next_identifier_variable(true);
     }
     else if (rule_key == "FUNCDEFNAME->IDENTIFIER")
     {
         // this->next_id_func_def_name = true;
         // Change only if it is not already set to method name
-        if (this->next_id_type != IDType::METHOD_NAME)
-            this->next_id_type = IDType::FUNC_NAME;
+        if (this->get_next_id_type() != IDType::METHOD_NAME)
+            // this->next_id_type = IDType::FUNC_NAME;
+            this->set_next_id_type(IDType::FUNC_NAME);
     }
     else if (rule_key == "OPERAND->VARIABLE VARIABLELVALUETRANSFORM POSTINCDEC")
     {
-        this->next_id_expression = true;
+        // this->next_id_expression = true;
+        this->set_next_id_expression(true);
         // this->next_id_type = IDType::OPERAND;
     }
     else if (rule_key == "VARIABLELVALUETRANSFORM->eps")
@@ -876,7 +462,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "POSTINCDEC->INCREMENTDECREMENT")
     {
-        this->next_id_expression = true;
+        // this->next_id_expression = true;
+        this->set_next_id_expression(true);
     }
     // else if (rule_key == "OBJECTACCESSREST->eps")
     // {
@@ -886,10 +473,12 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     //     //     this->preincrement_decrement = false;
     //     // }
     // }
-    else if (rule_key == "VARIABLELVALUETRANSFORM->OBJECTPROPERTYSELECT" || rule_key == "OBJECTACCESSREST->-> IDENTIFIER OBJECTACCESSREST")
+    else if (rule_key == "VARIABLELVALUETRANSFORM->OBJECTPROPERTYSELECT" || rule_key == "OBJECTACCESSREST->-> IDENTIFIER CALLORACCESS OBJECTACCESSREST")
     {
-        this->next_id_expression = false;
-        this->next_id_type = IDType::OBJECT_PROPERTY;
+        // this->next_id_expression = false;
+        this->set_next_id_expression(false);
+        // this->next_id_type = IDType::OBJECT_PROPERTY;
+        this->set_next_id_type(IDType::OBJECT_PROPERTY);
     }
     else if (rule_key == "INCREMENTDECREMENT->++" || rule_key == "INCREMENTDECREMENT->--")
     {
@@ -904,17 +493,20 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "BRACEDBODY->{ BODY }")
     {
-        this->body_count++;
+        // this->body_count++;
+        this->increment_body_count();
     }
     else if (rule_key == "BODY->eps")
     {
         // QDIR dir = this->next_body_end_functiondef ? QDIR::FRONT : QDIR::BACK;
-        this->body_count--;
+        // this->body_count--;
+        this->decrement_body_count();
         this->pop(QDIR::BACK); // Pop the body node
 
-        if (this->body_count == 0 && this->last_body_end_functiondef)
+        if (this->get_body_count() == 0 && this->get_last_body_end_functiondef())
         {
-            this->last_body_end_functiondef = false;
+            // this->last_body_end_functiondef = false;
+            this->set_last_body_end_functiondef(false);
             // this->validate_and_fill_assign_nodes();
             // this->current_function_symbol_table->print();
             // this->current_function_symbol_table = nullptr;
@@ -948,12 +540,14 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
         if (rule_key == "METHOD->FUNCTIONDEF")
         {
-            this->next_id_type = IDType::METHOD_NAME;
+            // this->next_id_type = IDType::METHOD_NAME;
+            this->set_next_id_type(IDType::METHOD_NAME);
         }
     }
     else if (rule_key == "FUNCTIONBODY->BRACEDBODY")
     {
-        this->last_body_end_functiondef = true;
+        // this->last_body_end_functiondef = true;
+        this->set_last_body_end_functiondef(true);
     }
     else if (rule_key == "RETURNSTATEMENT->return RETVALUE")
     {
@@ -975,18 +569,21 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
              rule_key == "PARAMETERSREST->, DATATYPE VARIABLE PARAMETERSREST")
     {
         // this->next_id_parameter = true;
-        this->next_id_type = IDType::PARAMETER;
+        // this->next_id_type = IDType::PARAMETER;
+        this->set_next_id_type(IDType::PARAMETER);
         this->ast_PARAMETER(helper_ptr);
     }
     else if (rule_key == "GLOBALSTATEMENT->global VARIABLE GLOBALSTATEMENTREST")
     {
 
         ast_GLOBAL();
-        this->next_id_type = IDType::GLOBAL;
+        // this->next_id_type = IDType::GLOBAL;
+        this->set_next_id_type(IDType::GLOBAL);
     }
     else if (rule_key == "GLOBALSTATEMENTREST->, VARIABLE GLOBALSTATEMENTREST")
     {
-        this->next_id_type = IDType::GLOBAL;
+        // this->next_id_type = IDType::GLOBAL;
+        this->set_next_id_type(IDType::GLOBAL);
     }
     else if (rule_key == "GLOBALSTATEMENTREST->eps")
     {
@@ -1013,14 +610,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
     else if (rule_key == "EXPRESSIONARGS->EXPRESSION")
     {
-        AST_Node *expression = this->make_tree("Expression", Node::EXPRESSION);
-
-        AST_Node *arguments = this->get_queue_back(false);
-
-        this->add_tree_node(expression, QDIR::BACK, false);
-        this->add_to_queue(expression);
-
-        arguments->print();
+        this->ast_FUNCTION_ARGUMENT();
     }
     else if (rule_key == "COMMAND->TRYCATCHSTATEMENT")
     {
@@ -1030,12 +620,14 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
              rule_key == "CATCHSTATEMENTLISTOPT->CATCHSTATEMENT CATCHSTATEMENTLISTOPT")
     {
         this->ast_CATCHSTATEMENT(try_nodes.top());
-        this->next_id_type = IDType::DATATYPE;
+        // this->next_id_type = IDType::DATATYPE;
+        this->set_next_id_type(IDType::DATATYPE);
     }
     else if (rule_key == "VAROREPS->eps")
     {
         this->pop(QDIR::BACK);
-        this->next_id_type = IDType::NONE;
+        // this->next_id_type = IDType::NONE;
+        this->set_next_id_type(IDType::NONE);
     }
     else if (rule_key == "CATCHSTATEMENTLISTOPT->eps")
     {
@@ -1057,13 +649,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "COMMAND->THROWSTATEMENT ;")
     {
-        AST_Node *expression = this->make_tree("Expression", Node::EXPRESSION);
-
-        AST_Node *throw_stmt = this->make_tree("Throw", Node::STATEMENT, expression);
-
-        this->add_tree_node(throw_stmt, QDIR::BACK);
-
-        this->add_to_queue(expression);
+        this->ast_THROWSTATEMENT();
     }
     else if (rule_key == "ARRAY->INDEXEDARRAY")
     {
@@ -1084,13 +670,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     else if (rule_key == "KEYVALUEPAIRS->KEYVALUEPAIR KEYVALUEPAIRSREST" ||
              rule_key == "KEYVALUEPAIRSREST->, KEYVALUEPAIR KEYVALUEPAIRSREST")
     {
-        AST_Node *value = this->make_tree("Value", Node::EXPRESSION);
-        AST_Node *key = this->make_tree("Key", Node::KEY, value);
-
-        // this->get_queue_back(false)->add_child(key);
-        this->append(key, QDIR::BACK, false);
-
-        this->add_n_to_queue({value, key});
+        this->ast_DICT_ELEMENT();
     }
     else if (rule_key == "KEYVALUEPAIRSREST->eps")
     {
@@ -1099,10 +679,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     else if (rule_key == "ARRAYELEMENTS->EXPRESSIONARRAY ARRAYELEMENTSREST" ||
              rule_key == "ARRAYELEMENTSREST->, EXPRESSIONARRAY ARRAYELEMENTSREST")
     {
-        AST_Node *expression = this->make_tree("Expression", Node::EXPRESSION);
-
-        // this->get_queue_back(false)->add_child(expression);
-        this->append(expression, QDIR::BACK, false, true);
+        this->ast_ARRAY_ELEMENT();
     }
     else if (rule_key == "ARRAYELEMENTSREST->eps")
     {
@@ -1120,9 +697,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             this->get_queue_back(false)->set_type(Node::ARRAY_ACCESS);
         }
 
-        AST_Node *index = this->make_tree("Index", Node::EXPRESSION);
-
-        this->append(index, QDIR::BACK, false, true);
+        this->ast_INDEX();
     }
     // else if (rule_key == "EXPRESSION->new EXPRESSION")
     // {
@@ -1142,7 +717,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "FOREACHVARIABLESPEC->VARIABLE VARSPEC")
     {
-        this->next_id_type = IDType::FOREACH_KEY;
+        // this->next_id_type = IDType::FOREACH_KEY;
+        this->set_next_id_type(IDType::FOREACH_KEY);
     }
     else if (rule_key == "VARSPEC->eps")
     {
@@ -1151,17 +727,12 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "VARSPEC->=> VARIABLE")
     {
-        this->next_id_type = IDType::FOREACH_VARIABLE;
+        // this->next_id_type = IDType::FOREACH_VARIABLE;
+        this->set_next_id_type(IDType::FOREACH_VARIABLE);
     }
-    else if (rule_key == "BREAKSTATEMENT->break")
+    else if (rule_key == "BREAKSTATEMENT->break" || rule_key == "CONTINUESTATEMENT->continue")
     {
-        AST_Node *break_stmt = new AST_Node("break", Node::STATEMENT);
-        this->add_tree_node(break_stmt, QDIR::BACK);
-    }
-    else if (rule_key == "CONTINUESTATEMENT->continue")
-    {
-        AST_Node *continue_stmt = new AST_Node("continue", Node::STATEMENT);
-        this->add_tree_node(continue_stmt, QDIR::BACK);
+        this->ast_BREAK_CONTINUE(rule.get_rhs()[0]);
     }
     else if (rule_key == "COMMAND->ECHOSTATEMENT ;")
     {
@@ -1190,6 +761,6 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         this->append(args, QDIR::BACK, true, true);
     }
 
-    this->print_queue();
-    std::cout << std::endl;
+    // this->print_queue();
+    // std::cout << std::endl;
 }
