@@ -4,9 +4,10 @@
 #include "token/Token.hpp"
 #include "token/TokenRegexMapping.hpp"
 #include "LexAnalysisStrategy.hpp"
+#include <stack>
 
 // line, current_pos, content
-using ScannerSavePoint = std::tuple<unsigned, unsigned, std::string>;
+// using ScannerSavePoint = std::tuple<unsigned, unsigned, std::string>;
 template <typename TokenType>
 class Scanner
 {
@@ -21,12 +22,26 @@ class Scanner
 
     TokenRegexMappingType<TokenType> regex_mapping;
 
+    std::stack<unsigned> indent_stack;
+
+    std::stack<Token<TokenType>> indent_dedents_tokens;
+
+    Token<TokenType> last_token;
+
     void skip_whitespace();
+
+    void handle_indentation();
+
+    void copy(const Scanner<TokenType> &other);
 
 public:
     Scanner(std::string &content, LexAnalysisStrategy<TokenType> *strategy = nullptr);
 
+    Scanner(const Scanner<TokenType> &other);
+
     Scanner();
+
+    Scanner<TokenType> &operator=(const Scanner<TokenType> &other);
 
     void set_strategy(LexAnalysisStrategy<TokenType> *strategy);
 
@@ -42,9 +57,9 @@ public:
 
     Token<TokenType> tokenize(const std::string &value);
 
-    ScannerSavePoint save();
+    // ScannerSavePoint save();
 
-    void restore(ScannerSavePoint &save_point);
+    // void restore(ScannerSavePoint &save_point);
 };
 
 #include "../templates/Scanner.tpp"

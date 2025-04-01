@@ -1,0 +1,26 @@
+#pragma once
+
+#include "core/SemanticASTactions.hpp"
+#include "utils/VectorUtils.hpp"
+
+class PythonSemanticASTactions : public SemanticASTactions
+{
+
+    bool next_string_dtype;
+
+protected:
+    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const override final;
+
+    virtual void ast_handle_param(AST_Node *param) override final;
+
+    virtual bool is_assign_op(const std::string &op) const override final;
+
+public:
+    PythonSemanticASTactions(const std::string &root_value);
+
+    virtual inline void perform_semantic_action(const Rule &rule) override final;
+
+    virtual inline bool is_statement_end(const Rule &r) const override final;
+
+    virtual ~PythonSemanticASTactions() override = default;
+};

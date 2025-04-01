@@ -92,6 +92,11 @@ ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &c
     return class_data->get_class_symbol_table();
 }
 
+const ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &class_name) const
+{
+    return const_cast<const ClassSymbolTable *>(this->get_class_symbol_table(class_name));
+}
+
 FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name)
 {
     if (!this->function_exists(func_name))
@@ -114,6 +119,11 @@ FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::str
     }
 
     return func_data->get_function_symbol_table();
+}
+
+const FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name) const
+{
+    return const_cast<const FunctionSymbolTable *>(this->get_function_symbol_table(func_name));
 }
 
 void GlobalSymbolTable::print(std::ostream &os) const

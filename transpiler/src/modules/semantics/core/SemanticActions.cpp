@@ -44,7 +44,9 @@ void SemanticActions::set_current_table(SymbolTable *symbol_table)
 
 bool SemanticActions::is_assignable(const AST_Node *expression)
 {
-    return this->is_variable(expression) || this->is_object_property(expression) || this->is_array_element(expression);
+    return this->is_variable(expression) ||
+           (this->is_object_property(expression) && expression->get_furthest_right_child()->get_type() != Node::FUNCTION_CALL) ||
+           this->is_array_element(expression);
 }
 
 bool SemanticActions::variables_exist(const AST_Node *expression_rhs)
@@ -292,8 +294,12 @@ std::unordered_set<DataType> SemanticActions::infer_type(const AST_Node *express
         if (children_count == 0 ||
             (children_count == 1 && expression->get_leftmost_child()->get_type() == Node::UN_OP))
         {
-            // plain var or plain var unop
-            type_set = this->current_symbol_table->get_symbol(expression->get_value()).get_data_types();
+            const SymtableElement &e = this->current_symbol_table->get_symbol(expression->get_value());
+            if (e.symbol_type.is_function())
+            {
+                throw std::runtime_error("Function reference " + expression->get_value() + " cannot be used in an expression");
+            }
+            type_set = e.get_data_types();
 
             if (children_count == 1)
             {
@@ -343,7 +349,7 @@ std::unordered_set<DataType> SemanticActions::infer_type(const AST_Node *express
     {
 
         const std::string &op = expression->get_value();
-        if (op == "=")
+        if (this->is_pure_assign_op(op))
         {
             return this->infer_type(expression->get_rightmost_child());
         }
@@ -352,14 +358,28 @@ std::unordered_set<DataType> SemanticActions::infer_type(const AST_Node *express
     }
     case Node::BIN_OP:
     {
+
         std::unordered_set<DataType> left = this->infer_type(expression->get_leftmost_child());
+
         std::unordered_set<DataType> right = this->infer_type(expression->get_rightmost_child());
 
         const std::string &op = expression->get_value();
 
+        if (op == "+")
+        {
+            if (left.find(DataType(DType::STRING)) != left.end() && right.find(DataType(DType::STRING)) != right.end())
+            {
+                // SPECIAL and HACKY: if both sides are strings, we need to set the operator to concat
+                // Saves a lot of trouble in code generation
+                AST_Node *expression_no_const = const_cast<AST_Node *>(expression);
+                expression_no_const->set_value("concat");
+            }
+        }
+
         std::unordered_set<DataType> compatible = this->determine_compatible_set(left, right, op);
         if (compatible.size() == 0)
         {
+
             throw std::runtime_error("Type incompatibility detected");
         }
 
@@ -368,7 +388,7 @@ std::unordered_set<DataType> SemanticActions::infer_type(const AST_Node *express
     case Node::UN_OP:
     {
         const std::string &_operator = expression->get_value();
-        if (_operator == "new")
+        if (this->is_operator_new(_operator))
         {
             return {DataType(DType::CLASS_INSTANCE, expression->get_leftmost_child()->get_value())};
         }
@@ -505,4 +525,719 @@ bool SemanticActions::is_inside_loop(const AST_Node *node) const
         return true;
 
     return this->is_inside_loop(node->get_parent());
+}
+
+bool SemanticActions::is_return(const AST_Node *node) const
+{
+    return node->get_type() == Node::STATEMENT && node->get_value() == "return";
+}
+
+bool SemanticActions::is_if_statement(const AST_Node *node) const
+{
+    return node->get_type() == Node::STATEMENT && node->get_value() == "IfStatement";
+}
+
+bool SemanticActions::is_else_statement(const AST_Node *node) const
+{
+    return node->get_type() == Node::BLOCK && node->get_value() == "Else";
+}
+
+bool SemanticActions::is_variable(const AST_Node *expression) const
+{
+    // Logic for checking if expression is a variable
+    return expression != nullptr &&
+           expression->get_children_count() == 0 &&
+           expression->get_type() == AST_Node::NodeType::VARIABLE;
+}
+
+bool SemanticActions::is_object_property(const AST_Node *expression)
+{
+    std::function<bool(const AST_Node *)> only_object_property_chain = [&only_object_property_chain](const AST_Node *expr)
+    {
+        if (expr == nullptr)
+        {
+            return false;
+        }
+
+        if (expr->get_type() != AST_Node::NodeType::IDENTIFIER &&
+            expr->get_type() != AST_Node::NodeType::FUNCTION_CALL)
+        {
+            return false;
+        }
+
+        if (expr->get_children_count() == 0)
+        {
+            return true;
+        }
+
+        return only_object_property_chain(expr->get_leftmost_child());
+    };
+
+    return expression->get_type() == AST_Node::NodeType::VARIABLE && only_object_property_chain(expression->get_leftmost_child());
+}
+
+bool SemanticActions::is_array_element(const AST_Node *expression)
+{
+    // TODO: Implement this
+    return false;
+}
+
+void SemanticActions::semantic_assign(const AST_Node *expression)
+{
+    // Logic for semantic assign
+    // We need to check:
+    // 1. Is the left side assignable? (variable, object property, array element)
+    // 2. Validate left side (using other semantic actions)
+    // 3. Infer type of right side and update left side's type
+
+    const AST_Node *left_side = expression->get_leftmost_child();
+
+    const AST_Node *right_side = expression->get_rightmost_child();
+
+    if (!this->is_assignable(left_side))
+    {
+        throw std::runtime_error("Left side " + left_side->get_value() + " is not assignable");
+    }
+
+    if (this->is_object_property(left_side))
+    {
+        // We need to check if the object property exists
+        this->validate_object_chain(left_side);
+    }
+
+    if (right_side->get_type() == Node::ASSIGN)
+    {
+        // another assignment - recursion
+        this->semantic_assign(right_side);
+    }
+
+    // std::cout << "looking in table" << std::endl;
+    // this->current_symbol_table->print();
+    this->variables_exist(right_side);
+    // Check for potential object properties on the right side and do the same for them
+
+    std::unordered_set<DataType> right_side_types = this->infer_type(expression);
+
+    for (const DataType &dt : right_side_types)
+    {
+        std::cout << "right side type: " << dt << std::endl;
+    }
+
+    // disallow things like this->a = "3", where private ?int $a is defined in class
+    if (this->is_static_typed(left_side))
+    {
+        std::unordered_set<DataType> left_side_types = this->infer_type(left_side);
+        std::unordered_set<DataType> compatible = this->determine_compatible_set(left_side_types, right_side_types, "=", true);
+
+        if (compatible.size() == 0)
+        {
+            throw std::runtime_error("Type incompatibility detected in assign");
+        }
+    }
+
+    if (right_side_types.size() == 0)
+    {
+        throw std::runtime_error("Type incompatibility detected");
+    }
+    else if ((right_side_types.size() == 1 && (*right_side_types.begin()).type_name == DType::VOID))
+    {
+        throw std::runtime_error("Cannot assign void type");
+    }
+    const std::string &id_name = left_side->get_value();
+    SymbolTable *curr = this->current_table();
+
+    if (!curr->variable_exists(id_name))
+        curr->add_var(left_side->get_value(), right_side_types);
+    else
+    {
+        // Update left side type in symbol table
+        // curr->get_symbol(id_name).add_data_types(right_side_types);
+        SymtableElement &elem = curr->get_symbol(id_name);
+        if (this->has_previous_sibling_of_lhs(expression))
+        {
+            // In this case we should override the type of the variable
+            elem.set_data_types(right_side_types);
+        }
+        else
+        {
+            elem.add_data_types(right_side_types);
+        }
+    }
+
+    // std::cout << "inferred datatype of " << left_side->get_value() << " as " << right_side_type << std::endl;
+    // // Update left side type in symbol table
+    // this->current_symbol_table.get_symbol(left_side->get_value()).add_data_type(right_side_type);
+}
+
+bool SemanticActions::has_previous_sibling_of_lhs(const AST_Node *expression)
+{
+    // Logic for checking if left side of assignment has a previous sibling
+    // We need to check:
+
+    const AST_Node *parent = expression->get_parent();
+    if (parent == nullptr)
+    {
+        return false;
+    }
+
+    const std::vector<AST_Node *> &children = parent->get_children();
+    size_t index = parent->child_index(expression);
+
+    for (size_t i = 0; i < index; i++)
+    {
+        const AST_Node *child = children[i];
+        if (child->eq(expression) && child->get_leftmost_child()->get_value() == expression->get_leftmost_child()->get_value())
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool SemanticActions::is_static_typed(const AST_Node *leftside) const
+{
+    // Logic for checking if leftside of assignment is statically typed
+    // TODO: add more
+    bool is_var = this->is_variable(leftside);
+    if (is_var && this->current_table()->variable_exists(leftside->get_value()))
+    {
+        std::cout << "printing table" << std::endl;
+        this->current_table()->print();
+        return this->current_table()->get_symbol(leftside->get_value()).is_static_typed();
+    }
+
+    return is_object_property(leftside);
+}
+
+void SemanticActions::ensure_only_in_function()
+{
+    if (this->current_table()->get_type() != SymbolTable::Type::LOCAL)
+    {
+        throw std::runtime_error("Return statement outside of function");
+    }
+}
+
+bool SemanticActions::is_loop_block(const AST_Node *node) const
+{
+
+    const AST_Node *parent = node->get_parent();
+
+    return parent && node->get_type() == Node::BLOCK && this->is_loop(parent);
+}
+
+void SemanticActions::semantic_function_def(const AST_Node *definition)
+{
+    // Logic for semantic function definition
+    // We need to check:
+
+    // if (definition->get_children_count() != 4)
+    // {
+    //     // Return is missing - error
+    //     throw std::runtime_error("Non-constructor function must have a specified return type");
+    // }
+
+    this->ensure_return_all_paths(definition);
+
+    const AST_Node *functionBody = definition->get_rightmost_child();
+
+    const std::string &name = definition->get_leftmost_child()->get_value();
+
+    // this->current_symbol_table = this->global_symbol_table.get_function_symbol_table(name);
+    this->set_current_table(this->global_table().get_function_symbol_table(name));
+    this->perform_semantic_action(functionBody);
+    this->set_current_table(&this->global_table());
+}
+
+void SemanticActions::semantic_class_def(const AST_Node *class_def)
+{
+
+    const AST_Node *classBody = class_def->get_rightmost_child();
+    const AST_Node *name = class_def->get_leftmost_child();
+    ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(name->get_value());
+
+    this->set_backup_table(class_table);
+    for (const AST_Node *child : classBody->get_children())
+    {
+        const AST_Node *rightmost = child->get_rightmost_child();
+        if (rightmost != nullptr && rightmost->get_type() == Node::METHOD)
+        {
+            // Run semantic analysis on FunctionBody
+            this->semantic_method_def(rightmost);
+        }
+    }
+    this->set_backup_table(nullptr);
+}
+
+void SemanticActions::semantic_function_call(const AST_Node *call, FunctionSymbolTable *existing_function_table)
+{
+
+    // Does the function exist?
+    // If ctor, look for class name and in that class look for __construct
+
+    const AST_Node *parent = call->get_parent();
+
+    // bool is_ctor = parent != nullptr && parent->get_value() == "new";
+    bool is_ctor = this->global_table().class_exists(call->get_value());
+
+    std::string name = call->get_value();
+
+    const SymtableElement *elem = nullptr;
+
+    const FunctionSymbolTable *function_table = existing_function_table;
+
+    if (function_table == nullptr)
+    {
+
+        if (is_ctor)
+        {
+            std::string ctor_name = this->get_ctor_name();
+            // Look for __construct
+            // If not found, throw error
+            if (!this->global_table().class_exists(name))
+            {
+                throw std::runtime_error("Class " + name + " not found");
+            }
+
+            const ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(name);
+
+            // Function_exists checks only in the class, not in the parent classes - which is correct
+            // Ctors are not inherited
+            if (!class_table->function_exists(ctor_name))
+            {
+                throw std::runtime_error("Constructor not found in class " + name);
+            }
+
+            elem = &class_table->get_symbol_no_parent(ctor_name);
+            function_table = class_table->get_method_symbol_table(ctor_name);
+        }
+        else
+        {
+            if (!this->global_table().function_exists(name))
+            {
+                throw std::runtime_error("Function " + name + " not found");
+            }
+
+            elem = &this->global_table().get_symbol(name);
+            function_table = this->global_table().get_function_symbol_table(name);
+        }
+    }
+    else
+    {
+        elem = function_table->is_method()
+                   ? &function_table->get_class()->get_symbol(name)
+                   : &this->global_table().get_symbol(name);
+    }
+
+    // Check if the function is called with correct number of arguments
+    FunctionSymbolData *data = static_cast<FunctionSymbolData *>(elem->symbol_type.data);
+    this->validate_function_call_args(call, data, function_table);
+
+    // if (call->get_children_count() != data->get_parameters().size())
+    // {
+    //     throw std::runtime_error("Function " + function_table->get_function_fullname() + " called with incorrect number of arguments");
+    // }
+
+    // // TODO: Check parameters if the types are compatible
+    // const std::vector<FunctionSymbolData::FunctionParameter> &parameters = data->get_parameters();
+
+    // for (size_t i = 0; i < call->get_children_count(); i++)
+    // {
+    //     const AST_Node *arg = call->get_child(i);
+
+    //     arg->print();
+    //     std::cout << "arg get type " << static_cast<int>(arg->get_type()) << std::endl;
+
+    //     const FunctionSymbolData::FunctionParameter &param = parameters[i];
+
+    //     this->perform_semantic_action(arg);
+
+    //     std::unordered_set<DataType> arg_types = this->infer_type(arg);
+
+    //     std::unordered_set<DataType> param_types = function_table->get_symbol(param.name).get_data_types();
+
+    //     std::unordered_set<DataType> compatible = this->determine_compatible_set(param_types, arg_types, "=", true);
+
+    //     if (compatible.size() == 0)
+    //     {
+    //         std::stringstream ss;
+    //         ss << "Parameter `" << param.name << "` in function " << function_table->get_function_fullname() << " was provided with incompatible type, expected: ";
+    //         for (const DataType &dt : param_types)
+    //         {
+    //             ss << dt << " ";
+    //         }
+
+    //         throw std::runtime_error(ss.str());
+    //     }
+    // }
+}
+
+void SemanticActions::semantic_function_argument(const AST_Node *arg, const FunctionSymbolData::FunctionParameter &param, const FunctionSymbolTable *func_table)
+{
+    // Logic for semantic function argument
+    // We need to check:
+    // - Argument type
+    // - Parameter type
+    // - Compatibility
+
+    this->perform_semantic_action(arg);
+
+    std::unordered_set<DataType> arg_types = this->infer_type(arg);
+
+    std::unordered_set<DataType> param_types = func_table->get_symbol(param.name).get_data_types();
+
+    std::unordered_set<DataType> compatible = this->determine_compatible_set(param_types, arg_types, "=", true);
+
+    if (compatible.size() == 0)
+    {
+        std::stringstream ss;
+        ss << "Parameter `" << param.name << "` in function " << func_table->get_function_fullname() << " was provided with incompatible type, expected: ";
+        for (const DataType &dt : param_types)
+        {
+            ss << dt << " ";
+        }
+
+        throw std::runtime_error(ss.str());
+    }
+}
+
+void SemanticActions::validate_function_call_args(const AST_Node *call, const FunctionSymbolData *func_data, const FunctionSymbolTable *func_table)
+{
+    size_t params_count = func_data->get_parameters().size();
+    size_t args_count = call->get_children_count();
+
+    if (args_count != params_count)
+    {
+        throw std::runtime_error("Function " + func_table->get_function_fullname() + " called with incorrect number of arguments, expected: " +
+                                 std::to_string(params_count) + ", got: " + std::to_string(args_count));
+    }
+
+    const std::vector<FunctionSymbolData::FunctionParameter> &parameters = func_data->get_parameters();
+
+    for (size_t i = 0; i < call->get_children_count(); i++)
+    {
+        const AST_Node *arg = call->get_child(i);
+
+        const FunctionSymbolData::FunctionParameter &param = parameters[i];
+
+        this->semantic_function_argument(arg, param, func_table);
+    }
+}
+
+void SemanticActions::semantic_return(const AST_Node *return_stmt)
+{
+
+    // Check if return is in a function
+    this->ensure_only_in_function();
+
+    std::unordered_set<DataType> types;
+    if (return_stmt->get_children_count() != 0)
+    {
+        // Return statement without any value
+        this->perform_semantic_action(return_stmt->get_leftmost_child());
+        types = this->infer_type(return_stmt->get_leftmost_child());
+    }
+    else
+    {
+        types = {DataType(DType::VOID)};
+    }
+
+    // Downcast is 100% safe here, since return is only allowed in functions
+    FunctionSymbolTable *function_table = static_cast<FunctionSymbolTable *>(this->current_table());
+
+    SymbolTable *lookup_table = &this->global_table();
+
+    // are we within class context?
+    if (function_table->is_method())
+        lookup_table = this->backup_table();
+
+    const std::string &function_name = function_table->get_function_name();
+    const SymtableElement &elem = lookup_table->get_symbol(function_name);
+
+    const std::unordered_set<DataType> &return_types = elem.get_data_types();
+
+    std::unordered_set<DataType> compatible = this->determine_compatible_set(return_types, types, "return", true);
+
+    if (compatible.size() == 0)
+    {
+        throw std::runtime_error("Type incompatibility detected in return");
+    }
+}
+
+void SemanticActions::perform_global_statement(const AST_Node *var)
+{
+    // Logic for global statement
+    // We need to check:
+    // 1. Add the variable to the global symbol table
+    const std::string &id = var->get_value();
+
+    if (!this->global_table().variable_exists(id))
+    {
+        throw std::runtime_error("Global variable " + id + " not defined");
+    }
+    SymtableElement &elem = this->global_table().get_symbol(id);
+
+    // Downcast is 100% safe
+    FunctionSymbolTable *function_table = static_cast<FunctionSymbolTable *>(this->current_table());
+
+    function_table->add_reference(id, &elem);
+}
+
+void SemanticActions::semantic_global(const AST_Node *global_stmt)
+{
+    // Logic for semantic global
+    // We need to check:
+    // 1. Check if global statement is in a function
+    // 2. Add the variable to the global symbol table
+
+    this->ensure_only_in_function();
+
+    global_stmt->foreach_child([this](const AST_Node *var)
+                               { this->perform_global_statement(var); });
+}
+
+void SemanticActions::semantic_throw(const AST_Node *throw_stmt)
+{
+    const AST_Node *exception = throw_stmt->get_leftmost_child();
+
+    this->perform_semantic_action(exception);
+
+    std::unordered_set<DataType> exception_type = this->infer_type(exception);
+
+    if (exception_type.size() != 1 || !(*exception_type.begin()).is_instance_of("Exception"))
+    {
+        throw std::runtime_error("Only expressions of type `Exception` can be thrown");
+    }
+}
+
+void SemanticActions::semantic_try_catch_finally(const AST_Node *try_catch_finally)
+{
+    const AST_Node *try_block = try_catch_finally->get_leftmost_child();
+
+    this->perform_semantic_action(try_block);
+
+    for (size_t i = 1; i < try_catch_finally->get_children_count(); i++)
+    {
+        const AST_Node *block = try_catch_finally->get_child(i);
+        if (block->get_value() == "Catch")
+        {
+            const AST_Node *exception = block->get_leftmost_child();
+            const AST_Node *alias = exception->get_leftmost_child();
+
+            DataType exception_type =
+                *(DataType::from_string(exception->get_value(), Language::PHP).begin());
+
+            if (!exception_type.is_instance_of("Exception"))
+            {
+                throw std::runtime_error("Type compatible with `Exception` expected, got " + exception->get_value() + " in catch");
+            }
+
+            this->perform_semantic_action(block->get_rightmost_child());
+        }
+        else if (block->get_value() == "Finally")
+        {
+            this->perform_semantic_action(block->get_leftmost_child());
+        }
+    }
+}
+
+bool SemanticActions::semantic_condition(const AST_Node *condition)
+{
+    this->perform_semantic_action(condition); // Condition
+
+    std::unordered_set<DataType> expression_types = this->infer_type(condition);
+    std::unordered_set<DataType> compatible = this->determine_compatible_set({DataType(DType::BOOL)}, expression_types, "condition", true);
+
+    return compatible.size() > 0;
+}
+
+void SemanticActions::semantic_if_statement(const AST_Node *if_stmt)
+{
+
+    const AST_Node *condition = if_stmt->get_leftmost_child();
+    const AST_Node *block = if_stmt->get_child(1);
+
+    if (!this->semantic_condition(condition))
+    {
+        throw std::runtime_error("Type incompatibility detected in condition");
+    }
+
+    this->perform_semantic_action(block);
+
+    if (if_stmt->get_children_count() < 3)
+    {
+        return;
+    }
+
+    for (size_t i = 2; i < if_stmt->get_children_count(); i++)
+    {
+        const AST_Node *else_block = if_stmt->get_child(i);
+        if (this->is_else_statement(else_block))
+        {
+            this->perform_semantic_action(else_block->get_leftmost_child());
+        }
+        else
+        {
+            // its elseif
+            this->semantic_if_statement(else_block);
+        }
+    }
+}
+
+// returns the set of datatypes the LAST object in the chain can have
+// Ex: $this->a->b->c, returns possible datatypes of c
+std::unordered_set<DataType> SemanticActions::validate_object_chain(const AST_Node *object_chain)
+{
+    // Current table contains either global or function symbol table
+    // Backup class table contains class symbol table or nullptr (if outside class)
+
+    // object_chain->print();
+
+    const AST_Node *lead_obj = object_chain;
+    std::unordered_set<DataType>
+        lead_obj_types = {};
+
+    bool previous_this = false;
+    if (this->is_this(lead_obj))
+    {
+        if (this->backup_table() == nullptr)
+        {
+            throw std::runtime_error("Cannot use $this outside of class");
+        }
+
+        lead_obj_types = {DataType(DType::CLASS_INSTANCE, this->backup_table()->get_class_name())};
+        previous_this = true;
+    }
+    else
+    {
+        const SymtableElement &elem = this->current_table()->get_symbol(lead_obj->get_value());
+
+        lead_obj_types = elem.get_data_types();
+    }
+
+    if (lead_obj_types.size() == 0)
+    {
+        throw std::runtime_error("Object " + lead_obj->get_value() + " has no data types");
+    }
+
+    do
+    {
+        std::unordered_set<DataType> new_types = {};
+        // Lead object types has maximum of 2 elements
+
+        // std::cout << "checking data types of object " << lead_obj->get_value() << std::endl;
+
+        if (lead_obj->get_rightmost_child()->get_type() != AST_Node::NodeType::IDENTIFIER &&
+            lead_obj->get_rightmost_child()->get_type() != AST_Node::NodeType::FUNCTION_CALL)
+        {
+            break;
+        }
+
+        bool no_class_instance = true;
+        bool possibly_null = false;
+
+        for (const DataType &dt : lead_obj_types)
+        {
+            if (dt.type_name != DType::CLASS_INSTANCE)
+            {
+                if (dt.type_name == DType::NIL)
+                {
+                    possibly_null = true;
+                }
+                continue;
+            }
+            no_class_instance = false;
+
+            const std::string &instance_of = dt.additional_info.value();
+
+            const ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(instance_of);
+
+            if (class_table == nullptr)
+            {
+                throw std::runtime_error("Class " + instance_of + " not found");
+            }
+
+            const AST_Node *prop = lead_obj->get_rightmost_child();
+
+            if (!class_table->member_exists(prop->get_value()))
+            {
+                throw std::runtime_error("Property " + prop->get_value() + " not found in class " + instance_of);
+            }
+
+            if (!class_table->member_accessible(prop->get_value(), previous_this))
+            {
+                throw std::runtime_error("Property " + prop->get_value() + " is not accessible");
+            }
+
+            if (prop->get_type() == AST_Node::NodeType::FUNCTION_CALL)
+            {
+                this->semantic_function_call(prop, class_table->get_method_symbol_table(prop->get_value()));
+            }
+
+            const SymtableElement &elem = class_table->get_symbol(prop->get_value());
+
+            new_types.insert(elem.get_data_types().begin(), elem.get_data_types().end());
+        }
+
+        lead_obj_types = new_types;
+
+        if (no_class_instance)
+        {
+            throw std::runtime_error("Object " + lead_obj->get_value() + " is NOT a class instance");
+        }
+        else if (possibly_null)
+        {
+            // Warning
+            std::cout << "Warning: Object " << lead_obj->get_value() << " is possibly null" << std::endl;
+        }
+
+        lead_obj = lead_obj->get_rightmost_child();
+
+        previous_this = false;
+
+    } while (lead_obj->get_children_count() > 0);
+
+    // for (const DataType &dt : lead_obj_types)
+    // {
+    //     std::cout << "final types are " << dt << std::endl;
+    // }
+
+    return lead_obj_types;
+}
+
+std::unordered_set<DataType> SemanticActions::validate_array_access(const AST_Node *array_access)
+{
+
+    const AST_Node *var = array_access;
+
+    std::unordered_set<DataType> var_types = this->current_table()->get_symbol(var->get_value()).get_data_types();
+
+    std::unordered_set<DataType> comp = this->determine_compatible_set(var_types, "[]");
+    std::unordered_set<DataType> result = {};
+
+    for (const DataType &dt : comp)
+    {
+        std::cout << "compatible type: " << dt << std::endl;
+    }
+
+    if (comp.size() == 0)
+    {
+        throw std::runtime_error("Subscript operator not allowed on variable " + var->get_value());
+    }
+
+    for (size_t i = 0; i < array_access->get_children_count(); i++)
+    {
+        const AST_Node *array_idx = array_access->get_child(i);
+        std::unordered_set<DataType> idx_types = this->infer_type(array_idx);
+
+        std::unordered_set<DataType> comp = this->determine_compatible_set(var_types, idx_types, "[]");
+        if (comp.size() == 0)
+        {
+            throw std::runtime_error("Bad array access");
+        }
+
+        var_types = comp;
+    }
+
+    return var_types;
 }

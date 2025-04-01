@@ -41,7 +41,11 @@ public:
 
     ClassSymbolTable *get_class_symbol_table(const std::string &class_name);
 
+    const ClassSymbolTable *get_class_symbol_table(const std::string &class_name) const;
+
     FunctionSymbolTable *get_function_symbol_table(const std::string &func_name);
+
+    const FunctionSymbolTable *get_function_symbol_table(const std::string &func_name) const;
 
     // Bring the print(const std::string &fpath) method into the scope of this class
     // It gets hidden by the method below

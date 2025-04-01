@@ -46,6 +46,7 @@ private:
     static int id_generator();
 
     int id;
+
     std::string value;
 
     NodeType type;
@@ -74,6 +75,8 @@ public:
     ~AST_Node() noexcept;
 
     void add_child(AST_Node *child);
+
+    void add_child(AST_Node *child, size_t index);
 
     void add_children(const std::vector<AST_Node *> &children);
 
@@ -111,6 +114,8 @@ public:
     size_t get_children_count() const;
 
     const AST_Node *get_parent() const;
+
+    AST_Node *get_grandparent();
 
     size_t child_index(const AST_Node *child) const;
 

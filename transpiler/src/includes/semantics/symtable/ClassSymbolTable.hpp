@@ -1,5 +1,6 @@
 #pragma once
 #include "core/SymbolTable.hpp"
+#include <utility>
 
 // Stores class methods and member variables
 class ClassSymbolTable : public SymbolTable
@@ -44,6 +45,12 @@ public:
     const SymtableElement &get_symbol_no_parent(const std::string &name) const;
 
     bool member_accessible(const std::string &name, bool call_within_class) const;
+
+    std::vector<
+        std::pair<std::string, const SymtableElement *>>
+    get_all_class_variables() const;
+
+    void change_access_specifier(const std::string &name, AccessSpecifier new_access_specifier);
 
     using SymbolTable::print;
 

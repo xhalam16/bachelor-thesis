@@ -11,5 +11,7 @@ public:
 
     virtual const PrecedenceTable get_precedence_table() const = 0;
 
+    virtual const std::string get_expression_end_marker() const = 0;
+
     virtual ~ParsingStrategy() noexcept = default;
 };

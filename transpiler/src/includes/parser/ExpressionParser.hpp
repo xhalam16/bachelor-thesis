@@ -30,6 +30,8 @@ class ExpressionParser
 
     Token<TokenType> get_terminal_nearest_top(const DirectAccessStack<StackElement> &stack) const;
 
+    Token<TokenType> get_terminal_furthest_top(const DirectAccessStack<StackElement> &stack) const;
+
     const Rule &find_rule_with_rhs(const std::vector<std::string> &rhs, const std::vector<Rule> &rules) const;
 
     const Rule topmost_rule(const GrammarString &rhs, std::vector<Rule> *right_derivation_sequence = nullptr);

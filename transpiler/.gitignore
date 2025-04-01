@@ -37,6 +37,7 @@
 
 # test files
 *.test.php
+*.test.py
 
 lines.sh
 
@@ -46,3 +47,5 @@ ast.pdf
 
 TODO.*
 output.py
+output.php
+whitespace.sh

@@ -1,0 +1,39 @@
+# Grammar
+<Expression> ::= "(" <Expression> ")"
+<Expression> ::= "not" <Expression>
+<Expression> ::= "-" <Expression>
+<Expression> ::= "+" <Expression>
+<Expression> ::= <Operand>
+<Expression> ::= <Variable>
+<Expression> ::= <Expression> "+" <Expression>
+<Expression> ::= <Expression> "-" <Expression>
+<Expression> ::= <Expression> "*" <Expression>
+<Expression> ::= <Expression> "/" <Expression> 
+<Expression> ::= <Expression> "==" <Expression>
+<Expression> ::= <Expression> "!=" <Expression>
+<Expression> ::= <Expression> "!=" <Expression>
+<Expression> ::= <Expression> "<" <Expression>
+<Expression> ::= <Expression> ">" <Expression>
+<Expression> ::= <Expression> "<=" <Expression>
+<Expression> ::= <Expression> ">=" <Expression>
+<Expression> ::= <Expression> "and" <Expression>
+<Expression> ::= <Expression> "or" <Expression> 
+<Expression> ::= <Expression> "&" <Expression>
+<Expression> ::= <Expression> "|" <Expression>
+<Expression> ::= <Expression> ":=" <Expression>
+<Expression> ::= <Expression> "[" <Expression> "]"
+
+
+
+# <Operand> ::= <Variable> | <RV>
+# <RV> ::= <ImmediateValue> | <FunctionCall>
+
+<Operand> ::= <ImmediateValue> | <Variable> <VarRest>
+<VarRest> ::= <Call> | "." <Identifier> <VarRest> | <ArrayAccessList>
+
+<ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null> | <Array>
+
+<Number> ::= "number"
+<String> ::= "String"
+<Boolean> ::= "True" | "False"
+<Null> ::= "None"

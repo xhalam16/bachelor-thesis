@@ -26,6 +26,8 @@ class Parser
 
     size_t num_of_params;
 
+    const std::string default_exp_end_marker;
+
     std::string end_marker_when_last_param;
 
     void next_token();
@@ -37,9 +39,11 @@ class Parser
 
     bool predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence = nullptr, bool parse_expressions = true);
 
-    void fill_symtables(const std::string &N, bool &in_function, bool &in_class);
-
     size_t count_token_type_till(TokenType type, TokenType end_type);
+
+    std::string translate_end_marker(const Symbol &marker) const;
+
+    std::string first_token_value_of(const std::set<Symbol> &symbols);
 
 public:
     Parser(Scanner<TokenType> &scanner, SemanticAnalyzer &semantic_analyzer, ParsingStrategy *strat);

@@ -8,6 +8,7 @@
 #include "parser/Parser.hpp"
 #include "parser/grammar/Grammar.hpp"
 #include "code_generator/PythonCodeGenerator.hpp"
+#include "code_generator/CodeGenStrategy.hpp"
 
 void *determine_strategy(const Language srcLang)
 {
@@ -30,6 +31,7 @@ void action(const Language src_lang, const std::string &fpath)
     LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(preproc_strategy);
     ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(preproc_strategy);
     SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(preproc_strategy);
+    CodeGenStrategy *codegen_strategy = dynamic_cast<CodeGenStrategy *>(preproc_strategy);
 
     Preprocessor p(fpath);
     p.set_strategy(preproc_strategy);
@@ -40,7 +42,6 @@ void action(const Language src_lang, const std::string &fpath)
 
     SemanticAnalyzer semantic_analyzer(semantic_strategy);
 
-    const std::string S = "Program";
     Parser<T> parser(scanner, semantic_analyzer, parsing_strategy);
     bool result = parser.parse(processed_content);
     if (!result)
@@ -53,26 +54,30 @@ void action(const Language src_lang, const std::string &fpath)
     parser.get_ast().printDot("ast.dot");
     GlobalSymbolTable::get_instance().print("gst.txt");
 
-    PythonCodeGenerator code_generator("output.py", '\n');
-    code_generator.generate_code(parser.get_ast());
+    // PythonCodeGenerator code_generator("output.py", '\n');
+    // code_generator.generate_code(parser.get_ast());
+    std::string file_extension = src_lang == Language::PHP ? ".py" : ".php";
+    CodeGenerator *gen = codegen_strategy->get_code_generator("output" + file_extension);
+
+    gen->generate_code(parser.get_ast());
 }
 
 int main(int argc, char *argv[])
 {
-    const Language source_lang = Language::PHP;
-    const Language target_lang = Language::PYTHON;
+    const Language source_lang = Language::PYTHON;
+    const Language target_lang = Language::PHP;
 
     try
     {
         std::string fpath = "test.test.php";
         if (source_lang == Language::PHP)
         {
-            action<PHPTokenType>(source_lang, fpath);
+            action<PHPTokenType>(source_lang, "test.test.php");
         }
-        // else if (source_lang == Language::PYTHON)
-        // {
-        //     // action<PythonTokenType>(source_lang, fpath);
-        // }
+        else if (source_lang == Language::PYTHON)
+        {
+            action<PythonTokenType>(source_lang, "test.test.py");
+        }
 
         // delete strategy;
         // Parser<PHPTokenType> p(scanner, g);

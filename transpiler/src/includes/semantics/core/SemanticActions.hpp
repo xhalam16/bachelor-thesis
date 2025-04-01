@@ -21,15 +21,15 @@ class SemanticActions : public ISemanticAction<const AST_Node *>
 protected:
     virtual bool is_loop(const AST_Node *node) const = 0;
 
-    virtual bool is_loop_block(const AST_Node *node) const = 0;
+    virtual bool is_loop_block(const AST_Node *node) const;
 
     bool is_inside_loop(const AST_Node *node) const;
 
-    virtual bool is_return(const AST_Node *node) const = 0;
+    bool is_return(const AST_Node *node) const;
 
-    virtual bool is_if_statement(const AST_Node *node) const = 0;
+    bool is_if_statement(const AST_Node *node) const;
 
-    virtual bool is_else_statement(const AST_Node *node) const = 0;
+    bool is_else_statement(const AST_Node *node) const;
 
     virtual bool is_void_return_type(const AST_Node *return_type) const = 0;
 
@@ -54,12 +54,10 @@ protected:
 
     void set_backup_table(ClassSymbolTable *symbol_table);
 
-    virtual bool is_variable(const AST_Node *expression) const = 0;
-
-    virtual bool is_object_property(const AST_Node *expression) const = 0;
+    bool is_variable(const AST_Node *expression) const;
 
     // This theoretically could be non-abstract, because it's the same for all languages
-    virtual bool is_array_element(const AST_Node *expression) = 0;
+    bool is_array_element(const AST_Node *expression);
 
     bool is_assignable(const AST_Node *expression);
 
@@ -67,27 +65,56 @@ protected:
 
     using Node = AST_Node::NodeType;
 
-    virtual void semantic_assign(const AST_Node *expression) = 0;
+    bool is_static_typed(const AST_Node *leftside) const;
 
-    virtual void semantic_function_def(const AST_Node *definition) = 0;
+    void semantic_assign(const AST_Node *expression);
+
+    void semantic_function_def(const AST_Node *definition);
 
     virtual void semantic_method_def(const AST_Node *definition) = 0;
 
-    virtual void semantic_function_call(const AST_Node *call, FunctionSymbolTable *existing_function_table = nullptr) = 0;
+    void semantic_function_call(const AST_Node *call, FunctionSymbolTable *existing_function_table = nullptr);
 
-    virtual void semantic_try_catch_finally(const AST_Node *try_catch_finally) = 0;
+    void semantic_function_argument(const AST_Node *arg, const FunctionSymbolData::FunctionParameter &param, const FunctionSymbolTable *func_table);
 
-    virtual void semantic_if_statement(const AST_Node *if_stmt) = 0;
+    std::unordered_set<DataType> validate_object_chain(const AST_Node *object_chain);
+
+    std::unordered_set<DataType> validate_array_access(const AST_Node *array_access);
+
+    // Note: virtual but NOT abstract
+    virtual void validate_function_call_args(const AST_Node *call, const FunctionSymbolData *func_data, const FunctionSymbolTable *func_table);
+
+    void semantic_try_catch_finally(const AST_Node *try_catch_finally);
+
+    bool semantic_condition(const AST_Node *condition);
+
+    void semantic_if_statement(const AST_Node *if_stmt);
 
     virtual void semantic_for_loop(const AST_Node *for_loop) = 0;
 
-    virtual void semantic_foreach_loop(const AST_Node *foreach_loop) = 0;
+    void semantic_return(const AST_Node *return_stmt);
+
+    void perform_global_statement(const AST_Node *var);
+
+    void semantic_global(const AST_Node *global_stmt);
+
+    void semantic_class_def(const AST_Node *class_def);
+
+    void semantic_throw(const AST_Node *throw_stmt);
 
     virtual bool is_this(const AST_Node *expression) const = 0;
 
-    virtual std::unordered_set<DataType> validate_object_chain(const AST_Node *object_chain) = 0;
+    virtual bool is_operator_new(const std::string &op) const = 0;
 
-    virtual std::unordered_set<DataType> validate_array_access(const AST_Node *array_access) = 0;
+    virtual bool is_pure_assign_op(const std::string &op) const = 0;
+
+    virtual bool is_assign_op(const std::string &op) const = 0;
+
+    virtual bool is_relational_op(const std::string &op) const = 0;
+
+    virtual bool is_logical_op(const std::string &op) const = 0;
+
+    virtual bool is_arithmetic_op(const std::string &op) const = 0;
 
     // For binary operators
     virtual DType determine_type(DataType left, DataType right, const std::string &op, bool strict_assign = false) const = 0;
@@ -101,6 +128,8 @@ protected:
 
     bool value_is_float(const std::string &value) const;
 
+    bool has_previous_sibling_of_lhs(const AST_Node *expression);
+
     std::unordered_set<DataType> determine_compatible_set(const std::unordered_set<DataType> &left, const std::unordered_set<DataType> &right, const std::string &op, bool strict_assign = false) const;
 
     std::unordered_set<DataType> determine_compatible_set(const std::unordered_set<DataType> &operand, const std::string &op) const;
@@ -111,7 +140,13 @@ protected:
 
     void ensure_return_all_paths(const AST_Node *functionDef) const;
 
+    void ensure_only_in_function();
+
+    virtual std::string get_ctor_name() const = 0;
+
 public:
+    static bool is_object_property(const AST_Node *expression);
+
     SemanticActions();
 
     virtual ~SemanticActions() = default;

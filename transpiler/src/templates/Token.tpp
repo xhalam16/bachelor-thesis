@@ -73,9 +73,22 @@ bool Token<TokenType>::is_any(TokenType first, Rest... rest) const
 template <typename TokenType>
 bool Token<TokenType>::val_equals(const std::string &value) const
 {
-    if (this->is_any(TokenType::T_INTEGER, TokenType::T_FLOAT, TokenType::T_IDENTIFIER, TokenType::T_STRING))
+    if (this->is_any(TokenType::T_INTEGER, TokenType::T_FLOAT,
+                     TokenType::T_IDENTIFIER, TokenType::T_STRING))
     {
         return true;
+    }
+    else if (this->type == TokenType::T_EOL)
+    {
+        return value == "EOL";
+    }
+    else if (this->type == TokenType::T_INDENT)
+    {
+        return value == "INDENT";
+    }
+    else if (this->type == TokenType::T_DEDENT)
+    {
+        return value == "DEDENT";
     }
 
     return this->value == value;
