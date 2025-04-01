@@ -1,9 +1,6 @@
 #pragma once
 
 #include "core/CodeGenerator.hpp"
-#include "semantics/core/AccessSpecifier.hpp"
-#include "semantics/symtable/ClassSymbolTable.hpp"
-#include "semantics/symtable/GlobalSymbolTable.hpp"
 
 // Generates Python code from PHP's AST
 class PythonCodeGenerator : public CodeGenerator
@@ -11,59 +8,49 @@ class PythonCodeGenerator : public CodeGenerator
 
     inline void init();
 
-    inline void preambule();
-
-    inline void generate_assign(const AST_Node *node, bool generate_type = false);
+    virtual void generate_assign(const AST_Node *node, bool generate_type = false) override final;
 
     inline void generate_condition_friendly_assign(const AST_Node *node);
 
-    inline void generate_function_def(const AST_Node *node, bool is_method = false);
+    virtual void generate_function_def(const AST_Node *node, bool is_method = false) override final;
 
-    inline void generate_function_params(const AST_Node *params);
+    virtual void generate_function_params(const AST_Node *params) override final;
 
-    inline void generate_if_statement(const AST_Node *node);
+    virtual void generate_class_def(const AST_Node *class_def) override final;
 
-    inline void generate_while_statement(const AST_Node *node);
+    virtual void generate_bin_op(const AST_Node *node) override final;
+
+    virtual void generate_unary_op(const AST_Node *node) override final;
+
+    virtual void generate_if_statement(const AST_Node *node) override final;
+
+    virtual void generate_while_statement(const AST_Node *node) override final;
+
+    virtual void generate_try_catch_finally_statement(const AST_Node *node) override final;
+
+    virtual void generate_object_chain(const AST_Node *node) override final;
 
     inline void generate_condition(const AST_Node *node);
 
-    inline void generate_variable_starting_construct(const AST_Node *node);
+    // inline void generate_variable_starting_construct(const AST_Node *node);
 
-    inline void generate_class_def(const AST_Node *class_def);
+    // inline void generate_expression_operand(const AST_Node *operand);
 
-    inline void generate_expression_operand(const AST_Node *operand);
-
-    inline void generate_function_call(const AST_Node *node);
+    // inline void generate_function_call(const AST_Node *node);
 
     inline void generate_return_statement(const AST_Node *node);
 
-    inline void generate_try_catch_finally_statement(const AST_Node *node);
-
-    inline void generate_array_access(const AST_Node *node);
-
-    inline void generate_object_chain(const AST_Node *node);
-
     inline void generate_for_loop(const AST_Node *node);
 
-    inline void generate_foreach_loop(const AST_Node *node);
+    virtual void generate_foreach_loop(const AST_Node *node) override final;
 
     inline void generate_echo_statement(const AST_Node *node);
 
     inline bool is_plain_variable(const AST_Node *node);
 
-    inline bool is_shortcircuting_op(const AST_Node *node);
+    virtual bool is_shortcircuting_op(const AST_Node *node) const override final;
 
     inline bool ends_with_postfix_op(const AST_Node *node);
-
-    inline std::string translate_operators(const std::string &op, bool short_circuit = true);
-
-    inline std::string translate_identifiers(const std::string &id);
-
-    inline std::string translate_datatypes(DataType type, bool nullable = false);
-
-    inline bool translate_built_in_functions(const AST_Node *node);
-
-    inline std::string generate_type_annotation(const std::unordered_set<DataType> &types);
 
     const std::unordered_set<DataType> &get_class_member_types(const AST_Node *node);
 
@@ -79,7 +66,21 @@ class PythonCodeGenerator : public CodeGenerator
 
     inline bool is_postfix_op(const AST_Node *node);
 
-    inline void generate(const AST_Node *node);
+    virtual void generate(const AST_Node *node) override final;
+
+    virtual void preamble() override final;
+
+    virtual void postamble() override final;
+
+    virtual void postgenerate_action() override final;
+
+    virtual std::string translate_operators(const std::string &op, bool short_circuit = true) override final;
+
+    virtual std::string translate_identifiers(const std::string &id) override final;
+
+    virtual std::string translate_datatypes(DataType type, bool nullable = false) override final;
+
+    virtual bool translate_built_in_functions(const AST_Node *node) override final;
 
     inline void generate_nodes(std::vector<const AST_Node *> &nodes);
 
@@ -96,8 +97,6 @@ class PythonCodeGenerator : public CodeGenerator
 
     std::vector<const AST_Node *> nodes_to_increment_end;
 
-    ClassSymbolTable *current_class;
-
     bool in_ctor;
 
     bool in_return;
@@ -109,11 +108,9 @@ class PythonCodeGenerator : public CodeGenerator
     void write_with_indent(const std::string &code, bool apply_separator = false);
 
 public:
-    PythonCodeGenerator(char separator = ';');
+    PythonCodeGenerator(char separator = '\n');
 
-    PythonCodeGenerator(std::ostream &output, char separator = ';');
+    PythonCodeGenerator(std::ostream &output, char separator = '\n');
 
-    PythonCodeGenerator(const std::string &output_file, char separator = ';');
-
-    virtual void generate_code(const AST &php_ast) override;
+    PythonCodeGenerator(const std::string &output_file, char separator = '\n');
 };
