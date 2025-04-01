@@ -1,0 +1,63 @@
+#pragma once
+
+#include "core/CodeGenerator.hpp"
+
+class PHPCodeGenerator : public CodeGenerator
+{
+
+private:
+    bool adding_strings;
+
+    bool include_braces;
+
+    void generate_class_variables(std::vector<std::pair<std::string, const SymtableElement *>> class_variables);
+
+    std::string unmangle_name(const std::string &var_name, AccessSpecifier spec);
+
+    void generate_iterable(const AST_Node *node);
+
+    virtual void generate(const AST_Node *node) override final;
+
+    virtual void preamble() override final;
+
+    virtual void postamble() override final;
+
+    virtual void postgenerate_action() override final;
+
+    virtual std::string translate_operators(const std::string &op, bool short_circuit = true) override final;
+
+    virtual std::string translate_identifiers(const std::string &id) override final;
+
+    virtual std::string translate_datatypes(DataType type, bool nullable = false) override final;
+
+    virtual bool translate_built_in_functions(const AST_Node *node) override final;
+
+    virtual bool is_shortcircuting_op(const AST_Node *node) const override final;
+
+    virtual void generate_assign(const AST_Node *node, bool generate_type = false) override final;
+
+    virtual void generate_function_def(const AST_Node *node, bool is_method = false) override final;
+
+    virtual void generate_function_params(const AST_Node *params) override final;
+
+    virtual void generate_class_def(const AST_Node *class_def) override final;
+
+    virtual void generate_bin_op(const AST_Node *node) override final;
+
+    virtual void generate_unary_op(const AST_Node *node) override final;
+
+    virtual void generate_if_statement(const AST_Node *node) override final;
+
+    virtual void generate_while_statement(const AST_Node *node) override final;
+
+    virtual void generate_try_catch_finally_statement(const AST_Node *node) override final;
+
+    virtual void generate_object_chain(const AST_Node *node) override final;
+
+    virtual void generate_foreach_loop(const AST_Node *node) override final;
+
+public:
+    PHPCodeGenerator(char separator = ';');
+    PHPCodeGenerator(std::ostream &output, char separator = ';');
+    PHPCodeGenerator(const std::string &output_file, char separator = ';');
+};
