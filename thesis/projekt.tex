@@ -48,9 +48,9 @@
 
 % Pro seznam zkratek lze využít balíček Glossaries - nutno odkomentovat i níže a při kompilaci z konzoly i v Makefile (plnou verzi pro Perl, nebo lite)
 % The Glossaries package can be used for the list of abbreviations - it is necessary to uncomment also below. When compiling from the console also in the Makefile (full version for Perl or lite)
-%\usepackage{glossaries}
-%\usepackage{glossary-superragged}
-%\makeglossaries 
+\usepackage{glossaries}
+\usepackage{glossary-superragged}
+\makeglossaries 
 
 % Nastavení cesty k obrázkům
 % Setting of a path to the pictures
@@ -207,13 +207,20 @@ Uvedl jsem všechny literární prameny, publikace a další zdroje, ze kterých
 
 
 % ====================CUSTOM MACROS====================
-\newcommand{\ii}[1]{\textit{#1}}
+\newcommand{\ii}[1]{\emph{#1}}
 \newcommand{\bb}[1]{\textbf{#1}}
 \newcommand{\subPHP}{\ii{Sub(PHP)}}
 \newcommand{\subPython}{\ii{Sub(Python)}}
+\newcommand{\bs}[1]{\boldsymbol{#1}}
 \newtheorem{theorem}{Definice}[chapter]
+\newtheorem{example}{Příklad}[chapter]
 \usepackage{tablefootnote}
 \usepackage{listings}
+\usepackage[ruled, linesnumbered, czech, noline,resetcount,algochapter]{algorithm2e}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{trees}  % For tree structures
 
 
 \begin{document}
@@ -248,31 +255,84 @@ Uvedl jsem všechny literární prameny, publikace a další zdroje, ze kterých
   % {\hypersetup{hidelinks}\listoftables}
 
   % Seznam zkratek / List of abbreviations
-  %\ifczech
-  %  \renewcommand*\glossaryname{Seznam zkratek}%
-  %  \renewcommand*\entryname{Zkratka}
-  %  \renewcommand*\descriptionname{Význam}
-  %\fi
-  %\ifslovak
-  %  \renewcommand*\glossaryname{Zoznam skratiek}%
-  %  \renewcommand*\entryname{Skratka}
-  %  \renewcommand*\descriptionname{Význam}
-  %\fi
-  %\ifenglish
-  %  \renewcommand*\glossaryname{List of abbreviations}%
-  %  \renewcommand*\entryname{Abbreviation}
-  %  \renewcommand*\descriptionname{Meaning}
-  %\fi
+  \ifczech
+   \renewcommand*\glossaryname{Seznam zkratek}%
+   \renewcommand*\entryname{Zkratka}
+   \renewcommand*\descriptionname{Význam}
+  \fi
+  \ifslovak
+   \renewcommand*\glossaryname{Zoznam skratiek}%
+   \renewcommand*\entryname{Skratka}
+   \renewcommand*\descriptionname{Význam}
+  \fi
+  \ifenglish
+   \renewcommand*\glossaryname{List of abbreviations}%
+   \renewcommand*\entryname{Abbreviation}
+   \renewcommand*\descriptionname{Meaning}
+  \fi
   % Definice zkratek - z textu se odkazují např. \Gls{TF–IDF}
   % Definition of abbreviations - referred from the text e.g. \Gls{TF–IDF}
-  %\newglossaryentry{TF–IDF}
-  %{
+  % \newglossaryentry{TF–IDF}
+  % {
   %  name={TF–IDF},
   %  description={Term Frequency-Inverse Document Frequency}
-  %}
-  % 
-  %\setglossarystyle{superragged}
-  %\printglossaries
+  % }
+
+  \newglossaryentry{KA}{
+    name={KA},
+    description={Konečný automat}
+  }
+
+  \newglossaryentry{DKA}{
+    name={DKA},
+    description={Deterministický konečný automat}
+  }
+
+  \newglossaryentry{RV}{
+    name={RV},
+    description={Regulární výraz}
+  }
+
+  \newglossaryentry{RJ}{
+    name={RJ},
+    description={Regulární jazyk}
+  }
+
+  \newglossaryentry{ZA}{
+    name={ZA},
+    description={Zásobníkový automat}
+  }
+
+  \newglossaryentry{RZA}{
+    name={RZA},
+    description={Rozšířený zásobníkový automat}
+  }
+
+  \newglossaryentry{DZA}{
+    name={DZA},
+    description={Deterministický zásobníkový automat}
+  }
+
+
+  \newglossaryentry{BKG}{
+    name={BKG},
+    description={Bezkontextová gramatika}
+  }
+
+  \newglossaryentry{BKJ}{
+    name={BKJ},
+    description={Bezkontextový jazyk}
+  }
+
+
+
+  \newglossaryentry{AST}{
+    name={AST},
+    description={Abstraktní syntaktický strom}
+  }
+  
+  \setglossarystyle{superragged}
+  \printglossaries
 
 
   \ifODSAZ
