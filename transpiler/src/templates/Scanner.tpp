@@ -142,6 +142,7 @@ Token<TokenType> Scanner<TokenType>::next_token()
     for (const auto &pair : this->regex_mapping)
     {
         TokenType type = pair.first;
+
         RegexType regex = pair.second;
 
         std::smatch match;
@@ -152,6 +153,7 @@ Token<TokenType> Scanner<TokenType>::next_token()
         if (std::regex_search(begin_position, end_position, match, regex, std::regex_constants::match_continuous))
         {
             // if there are capturing groups, we want to return the last one
+
             size_t num_groups = match.size();
             std::string whole_match = match.str();
 
@@ -161,6 +163,12 @@ Token<TokenType> Scanner<TokenType>::next_token()
 
             this->current_pos += whole_match.length();
             // std::cout << "setting last token to " << Token<TokenType>(type, value) << std::endl;
+            if (type == TokenType::T_COMMENT)
+            {
+                this->current_pos += 1; // Skip the newline character
+                last_token = Token<TokenType>(TokenType::T_EOL);
+                return Token<TokenType>(TokenType::T_COMMENT, value);
+            }
             return last_token = Token<TokenType>(type, value);
         }
     }
