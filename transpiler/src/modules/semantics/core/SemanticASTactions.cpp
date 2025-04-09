@@ -4,6 +4,7 @@
 SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root_value),
                                                                         global_symbol_table(GlobalSymbolTable::get_instance()),
                                                                         current_class_symbol_table(),
+                                                                        last_node(ast.get_root()),
                                                                         next_id_type(IDType::NONE),
                                                                         next_identifier_variable(false),
                                                                         next_id_expression(false),
@@ -32,6 +33,23 @@ void SemanticASTactions::set_currently_used_access_specifier(AccessSpecifier spe
 AST &SemanticASTactions::get_ast()
 {
     return this->ast;
+}
+
+void SemanticASTactions::append_comment(const Comment &comment)
+{
+
+    std::cout << "\n\n\n\nINCOMING COMMENT, QUEUE IS" << std::endl;
+    std::cout << comment.content << std::endl;
+    std::cout << "last node is " << this->last_node->get_value() << std::endl;
+    this->print_queue();
+    std::cout << "\n\n\n\n\n\n";
+    if (!this->get_queue().size() || this->get_queue_back(false)->get_type() == Node::BLOCK)
+    {
+        Node type = comment.is_multi_line ? Node::ML_COMMENT : Node::COMMENT;
+        AST_Node *comment_node = new AST_Node(comment.content, type);
+        // Append only if the queue is empty or the last node is a block
+        this->add_tree_node(comment_node, QDIR::BACK, false);
+    }
 }
 
 void SemanticASTactions::set_next_id_type(SemanticASTactions::IDType type)
@@ -896,7 +914,7 @@ void SemanticASTactions::expression_operator_expression(const std::string &op, b
         t = Node::ASSIGN;
     }
 
-    AST_Node *operator_node = new AST_Node(op, t);
+    // AST_Node *operator_node = new AST_Node(op, t);
 
     AST_Node *expression1 = new AST_Node("Expression1", Node::EXPRESSION);
     AST_Node *expression2 = is_binary ? new AST_Node("Expression2", Node::EXPRESSION) : nullptr;
@@ -907,7 +925,12 @@ void SemanticASTactions::expression_operator_expression(const std::string &op, b
         children.push_back(expression2);
     }
 
-    operator_node->add_children(children);
+    // operator_node->add_children(children);
+    AST_Node *operator_node = this->make_tree(op, t, expression1);
+    if (expression2)
+    {
+        operator_node->add_child(expression2);
+    }
 
     this->add_tree_node(operator_node, QDIR::BACK);
 

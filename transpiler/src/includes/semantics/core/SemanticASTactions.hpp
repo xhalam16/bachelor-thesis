@@ -24,6 +24,8 @@ class SemanticASTactions : public ISemanticAction<Rule>
 
     std::deque<AST_Node *> nodes_queue;
 
+    const AST_Node *last_node;
+
 protected:
     enum class QDIR
     {
@@ -227,6 +229,8 @@ public:
     virtual bool is_statement_end(const Rule &r) const = 0;
 
     const AST &get_ast() const;
+
+    void append_comment(const Comment &comment);
 
     virtual ~SemanticASTactions() = default;
 };
