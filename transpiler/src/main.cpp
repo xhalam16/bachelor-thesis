@@ -72,11 +72,11 @@ int main(int argc, char *argv[])
         std::string fpath = "test.test.php";
         if (source_lang == Language::PHP)
         {
-            action<PHPTokenType>(source_lang, "test.test.php");
+            action<PHPTokenType>(source_lang, "comments.test.php");
         }
         else if (source_lang == Language::PYTHON)
         {
-            action<PythonTokenType>(source_lang, "test.test.py");
+            action<PythonTokenType>(source_lang, "output.py");
         }
 
         // delete strategy;
