@@ -160,11 +160,11 @@
 <ConstantExpressionRest> ::= <BinOperator> <ImmediateValue> <ConstantExpressionRest> | E
 
 <ExpressionSw> ::= <Expression>
-<SwitchStatement> ::= "switch" "("<ExpressionSw>")" "{"<SwitchBody>"}"
-<SwitchBody> ::= <Cases> <DefaultCase> <Cases>
-<Cases> ::= <Case> <Cases> | E
-<Case> ::= "case" <ConstantExpression>":" <Block>
-<DefaultCase> ::= "default" ":" <Block> | E
+# <SwitchStatement> ::= "switch" "("<ExpressionSw>")" "{"<SwitchBody>"}"
+# <SwitchBody> ::= <Cases> <DefaultCase> <Cases>
+# <Cases> ::= <Case> <Cases> | E
+# <Case> ::= "case" <ConstantExpression>":" <Block>
+# <DefaultCase> ::= "default" ":" <Block> | E
 
 # <TryCatchStatement> ::= "try" <BracedBody> <CatchStatementList> <FinallyStatementOptional>
 # <CatchStatementList> ::= <CatchStatement> <CatchStatementList> | E
