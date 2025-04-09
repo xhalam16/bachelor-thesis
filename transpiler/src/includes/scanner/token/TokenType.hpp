@@ -199,6 +199,7 @@ enum class PythonTokenType
 
     T_DTYPE_DICT,
 
+    T_COMMENT, // #....
     T_UNKNOWN, // Unknown token => Lexer error
 
     // UNUSED (For now -- we have to ensure that it compiles)
@@ -206,6 +207,7 @@ enum class PythonTokenType
     T_ARRAY_KW,
     T_ECHO,
     T_SEMICOLON,
+    T_MULTILINE_COMMENT, // /* */
 
 };
 
@@ -554,7 +556,10 @@ inline std::string token_type_to_string(PythonTokenType type)
     case PythonTokenType::T_BITWISE_AND:
         return "T_BITWISE_AND";
     case PythonTokenType::T_IN:
-        return "T_EOF";
+        return "T_IN";
+
+    case PythonTokenType::T_COMMENT:
+        return "T_COMMENT";
 
     default:
         return "Unknown token";

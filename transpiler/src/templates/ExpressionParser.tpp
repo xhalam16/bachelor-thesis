@@ -638,6 +638,17 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         // }
         std::cout << "current token at start bottom-up parsing is " << curr_token << std::endl;
 
+        if (this->parent_parser.current_token == TokenType::T_COMMENT ||
+            this->parent_parser.current_token == TokenType::T_MULTILINE_COMMENT)
+        {
+            std::cout << "comment found" << std::endl;
+            Comment c(this->parent_parser.current_token.get_value(), this->parent_parser.current_token == TokenType::T_MULTILINE_COMMENT);
+
+            this->parent_parser.semantic_analyzer.handle_comment(c);
+            this->parent_parser.next_token();
+            continue;
+        }
+
         if (incoming_function_call())
         {
             // Function calls
@@ -664,7 +675,12 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
             while (!(curr_token == TokenType::T_RPAREN && paren_counter == 0))
             {
-                function_call_input += curr_token.get_value();
+
+                if (curr_token != TokenType::T_COMMENT && curr_token != TokenType::T_MULTILINE_COMMENT)
+                {
+                    function_call_input += curr_token.get_value();
+                }
+
                 if (curr_token == TokenType::T_LPAREN)
                 {
                     paren_counter++;
@@ -743,7 +759,10 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
                 std::cout << "bracket counter is " << bracket_counter << std::endl;
 
-                array_literal_input += curr_token.get_value();
+                if (curr_token != TokenType::T_COMMENT && curr_token != TokenType::T_MULTILINE_COMMENT)
+                {
+                    array_literal_input += curr_token.get_value();
+                }
 
                 if (curr_token == start_symbol)
                 {
@@ -817,7 +836,11 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             {
                 Token<TokenType> peek = this->parent_parser.scanner.peek_token();
 
-                array_subscript_input += curr_token.get_value();
+                if (curr_token != TokenType::T_COMMENT && curr_token != TokenType::T_MULTILINE_COMMENT)
+                {
+                    array_subscript_input += curr_token.get_value();
+                }
+
                 if (this->is_end(peek, exp_end_marker) && peek != TokenType::T_RBRACKET)
                 {
                     break;
@@ -884,7 +907,10 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                    unknown_token != TokenType::T_AS && unknown_token != TokenType::T_LPAREN)
             // while (true)
             {
-                unknown_input += unknown_token.get_value();
+                if (curr_token != TokenType::T_COMMENT && curr_token != TokenType::T_MULTILINE_COMMENT)
+                {
+                    unknown_input += unknown_token.get_value();
+                }
 
                 std::cout << "unknown token is " << unknown_token << std::endl;
 
@@ -906,7 +932,12 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             if (curr_token == TokenType::T_LPAREN)
             {
                 size_t paren_counter = 0;
-                unknown_input += curr_token.get_value();
+
+                if (curr_token != TokenType::T_COMMENT && curr_token != TokenType::T_MULTILINE_COMMENT)
+                {
+                    unknown_input += curr_token.get_value();
+                }
+
                 this->parent_parser.next_token();
 
                 while (!(curr_token == TokenType::T_RPAREN && paren_counter == 0))

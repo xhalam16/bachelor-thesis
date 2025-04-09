@@ -3,6 +3,7 @@
 #include "parser/Parser.hpp"
 #include "utils/StrUtils.hpp"
 #include "utils/VectorUtils.hpp"
+#include "preprocessor/Comment.hpp"
 #include <stack>
 #include <algorithm>
 
@@ -305,6 +306,16 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         {
 
             calculated = false;
+        }
+
+        if (this->current_token == TokenType::T_COMMENT || this->current_token == TokenType::T_MULTILINE_COMMENT)
+        {
+            std::cout << "comment found" << std::endl;
+            Comment c(this->current_token.get_value(), this->current_token == TokenType::T_MULTILINE_COMMENT);
+
+            this->semantic_analyzer.handle_comment(c);
+            this->next_token();
+            continue;
         }
 
         std::string &top = stack.top();

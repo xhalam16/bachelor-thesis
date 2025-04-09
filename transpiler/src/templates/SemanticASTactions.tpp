@@ -6,5 +6,7 @@ AST_Node *SemanticASTactions::make_tree(const std::string &value, Node type, Chi
     AST_Node *node = new AST_Node(value, type);
     node->add_children({children...});
 
+    this->last_node = node;
+
     return node;
 }

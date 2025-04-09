@@ -871,12 +871,35 @@ void PythonCodeGenerator::generate_unary_op(const AST_Node *node)
     }
 }
 
+void PythonCodeGenerator::transpile_comment(const std::string &comment)
+{
+    // Generate code for a comment node
+    std::string trimmed_comment = comment;
+    StrUtils::trim_whitespace(trimmed_comment);
+    if (!trimmed_comment.empty())
+        this->writeLn("# " + trimmed_comment);
+}
+
+void PythonCodeGenerator::generate_ml_comment(const AST_Node *node)
+{
+    // Generate code for a multi-line comment node
+    std::vector<std::string> lines = StrUtils::split(node->get_value(), "\n");
+    this->transpile_comment(lines[0]);
+
+    for (size_t i = 1; i < lines.size(); i++)
+    {
+        std::string line = lines[i];
+        StrUtils::trim_whitespace(line);
+        if (!line.empty())
+            this->write_with_indent("# " + line, true);
+    }
+}
+
 void PythonCodeGenerator::generate(const AST_Node *node)
 {
     // Generate code for a node
-    const Node type = node->get_type();
 
-    std::cout << "Node type is " << static_cast<int>(type) << std::endl;
+    const Node type = node->get_type();
 
     switch (type)
     {
@@ -917,11 +940,11 @@ void PythonCodeGenerator::generate(const AST_Node *node)
     case Node::NUMBER:
     case Node::BOOLEAN:
     {
+
         std::string boolVal = node->get_value();
         StrUtils::capitalize(boolVal);
 
         this->write(boolVal);
-
         break;
     }
     case Node::STRING:
@@ -982,10 +1005,11 @@ void PythonCodeGenerator::generate(const AST_Node *node)
         }
         else
         {
-            for (size_t i = 0; i < node->get_children_count(); i++)
+            std::vector<const AST_Node *> children = node->get_children_mixed();
+            for (size_t i = 0; i < children.size(); i++)
             {
                 this->write(this->get_current_indent());
-                this->generate(node->get_child(i));
+                this->generate(children[i]);
             }
         }
         // this->nodes_to_increment_start.clear();
@@ -1100,6 +1124,18 @@ void PythonCodeGenerator::generate(const AST_Node *node)
             }
         }
         this->write("}");
+        break;
+    }
+    case Node::COMMENT:
+    {
+        this->generate_comment(node);
+        break;
+    }
+    case Node::ML_COMMENT:
+    {
+        // Split into multiple single-line comments
+        this->generate_ml_comment(node);
+
         break;
     }
     }

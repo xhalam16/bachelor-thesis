@@ -450,6 +450,25 @@ void PHPCodeGenerator::generate_foreach_loop(const AST_Node *node)
     this->generate(body);
 }
 
+void PHPCodeGenerator::transpile_comment(const std::string &comment)
+{
+    // Generate code for a comment node
+    std::string trimmed_comment = comment;
+    StrUtils::trim_whitespace(trimmed_comment);
+    if (!trimmed_comment.empty())
+        this->writeLn("// " + trimmed_comment);
+}
+
+void PHPCodeGenerator::generate_ml_comment(const AST_Node *node)
+{
+    // Generate code for a multi-line comment node
+    std::vector<std::string> lines = StrUtils::split(node->get_value(), "\n");
+    for (const auto &line : lines)
+    {
+        this->generate_comment(node);
+    }
+}
+
 void PHPCodeGenerator::generate(const AST_Node *node)
 {
     const Node type = node->get_type();
@@ -460,7 +479,7 @@ void PHPCodeGenerator::generate(const AST_Node *node)
         this->write("null");
         break;
     case Node::BOOLEAN:
-        this->write(node->get_value() == "true" ? "true" : "false");
+        this->write(node->get_value() == "True" ? "true" : "false");
         break;
     case Node::NUMBER:
     case Node::STRING:
@@ -511,9 +530,10 @@ void PHPCodeGenerator::generate(const AST_Node *node)
         if (braces)
             this->writeLn("{");
 
-        for (size_t i = 0; i < node->get_children_count(); i++)
+        std::vector<const AST_Node *> children = node->get_children_mixed();
+        for (size_t i = 0; i < children.size(); i++)
         {
-            this->generate(node->get_child(i));
+            this->generate(children[i]);
         }
 
         if (braces)
@@ -599,6 +619,12 @@ void PHPCodeGenerator::generate(const AST_Node *node)
 
         break;
     }
+    case Node::COMMENT:
+        this->generate_comment(node);
+        break;
+    case Node::ML_COMMENT:
+        this->generate_ml_comment(node);
+        break;
 
     default:
         break;

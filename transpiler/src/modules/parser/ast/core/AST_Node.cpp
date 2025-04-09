@@ -111,24 +111,66 @@ void AST_Node::print(std::ostream &os, int indent) const
 
 void AST_Node::printDot(std::ofstream &file) const
 {
-    // Print this node's label using its unique ID and value
-
+    // Print this node
     file << "    " << this->id << " [label=\"" << StrUtils::escape_double_quotes(this->value) << "\"];\n";
-
-    // Print edges to children
-    for (const AST_Node *child : this->children)
+    if (this->is_comment())
     {
-        if (child) // Avoid null pointers
+        file << "    " << this->id << " [label=\"" << StrUtils::escape_double_quotes(this->value) << "\", shape=note, style=filled, fillcolor=lightyellow];\n";
+    }
+
+    // Handle comments that come *before all children*
+    // for (const auto &comment_pair : this->comments)
+    // {
+    //     if (comment_pair.first == nullptr)
+    //     {
+    //         const AST_Node *comment = comment_pair.second;
+    //         file << "    " << this->id << " -> " << comment->id << " [style=dotted,label=\"comment\"];\n";
+    //         file << "    " << comment->id << " [label=\"" << StrUtils::escape_double_quotes(comment->value) << "\", shape=note, style=filled, fillcolor=lightyellow];\n";
+    //         comment->printDot(file);
+    //     }
+    // }
+
+    // Map children to detect their order and attach comments in the right spots
+    for (const AST_Node *child : this->get_children_mixed())
+    {
+
+        // Then print the child
+        if (child)
         {
-            file << "    " << this->id << " -> " << child->id << ";\n";
-            child->printDot(file); // Recursive call for children
+            file << "    " << this->id << " -> " << child->id;
+            if (child->is_comment())
+            {
+                file << " [style=dotted]";
+            }
+            file << ";\n";
+
+            child->printDot(file);
         }
+
+        // First, print comments that come *before* this child
+        // for (const auto &comment_pair : this->comments)
+        // {
+        //     if (comment_pair.first == child)
+        //     {
+        //         const AST_Node *comment = comment_pair.second;
+        //         file << "    " << this->id << " -> " << comment->id << " [style=dotted,label=\"comment\"];\n";
+        //         file << "    " << comment->id << " [label=\"" << StrUtils::escape_double_quotes(comment->value) << "\", shape=note, style=filled, fillcolor=lightyellow];\n";
+        //         comment->printDot(file); // If comment has children (like doc comments), recurse
+        //     }
+        // }
     }
 }
 
 void AST_Node::add_child(AST_Node *child)
 {
     child->parent = this;
+
+    if (child->get_type() == NodeType::COMMENT || child->get_type() == NodeType::ML_COMMENT)
+    {
+        this->add_comment(child);
+        return;
+    }
+
     children.push_back(child);
 }
 
@@ -259,9 +301,11 @@ const AST_Node *AST_Node::get_rightmost_child() const
     return this->children.back();
 }
 
-size_t AST_Node::get_children_count() const
+size_t AST_Node::get_children_count(bool include_comments) const
 {
-    return this->children.size();
+    size_t addon = include_comments ? this->comments.size() : 0;
+
+    return this->children.size() + addon;
 }
 
 AST_Node *AST_Node::get_furthest_parent()
@@ -374,4 +418,44 @@ AST_Node *AST_Node::get_grandparent()
     }
 
     return this->parent->parent;
+}
+
+void AST_Node::add_comment(const AST_Node *comment)
+{
+    const AST_Node *last_child = this->get_rightmost_child();
+
+    this->comments.push_back(std::make_pair(last_child, comment));
+}
+
+std::vector<const AST_Node *> AST_Node::get_children_mixed() const
+{
+    std::vector<const AST_Node *> mixed_children;
+    // Leading comments
+    for (const auto &comment_pair : this->comments)
+    {
+        if (comment_pair.first == nullptr)
+        {
+            mixed_children.push_back(comment_pair.second);
+        }
+    }
+
+    for (const auto &child : this->children)
+    {
+        mixed_children.push_back(child);
+
+        for (const auto &comment_pair : this->comments)
+        {
+            if (comment_pair.first == child)
+            {
+                mixed_children.push_back(comment_pair.second);
+            }
+        }
+    }
+
+    return mixed_children;
+}
+
+constexpr bool AST_Node::is_comment() const
+{
+    return this->type == NodeType::COMMENT || this->type == NodeType::ML_COMMENT;
 }

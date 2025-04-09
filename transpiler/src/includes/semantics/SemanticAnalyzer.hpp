@@ -18,4 +18,6 @@ public:
     SemanticAnalyzer(SemanticStrategy *semantic_strategy);
 
     bool semantic_analysis(const Rule &r);
+
+    void handle_comment(const Comment &comment);
 };

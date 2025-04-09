@@ -37,7 +37,7 @@ public:
         while (nPos != std::string::npos)
         {
             count++;
-            nPos = str.find(substr, nPos + 1);
+            nPos = str.find(substr, nPos + 1); // (n+1)th occurrence
         }
 
         return count;
@@ -75,16 +75,71 @@ public:
 
     static inline void trim(std::string &str, char left, char right)
     {
+        // size_t start_ix = 0;
+        // size_t end_ix = str.size();
+
+        // while (start_ix < end_ix && str[start_ix] == left && str[end_ix - 1] == right)
+        // {
+        //     start_ix++;
+        //     end_ix--;
+        // }
+
+        // str = str.substr(start_ix, end_ix - start_ix);
+        ltrim(str, left);
+        rtrim(str, right);
+    }
+
+    static inline void trim(std::string &str, char c)
+    {
+        return trim(str, c, c);
+    }
+
+    static inline void trim_whitespace(std::string &str)
+    {
+        ltrim_whitespace(str);
+        rtrim_whitespace(str);
+    }
+
+    static inline void ltrim(std::string &str, char c)
+    {
         size_t start_ix = 0;
         size_t end_ix = str.size();
 
-        while (start_ix < end_ix && str[start_ix] == left && str[end_ix - 1] == right)
+        while (start_ix < end_ix && str[start_ix] == c)
         {
             start_ix++;
+        }
+
+        str = str.substr(start_ix, end_ix - start_ix);
+    }
+
+    static inline void ltrim_whitespace(std::string &str)
+    {
+        ltrim(str, ' ');
+        ltrim(str, '\t');
+        ltrim(str, '\n');
+        ltrim(str, '\r');
+    }
+
+    static inline void rtrim(std::string &str, char c)
+    {
+        size_t start_ix = 0;
+        size_t end_ix = str.size();
+
+        while (start_ix < end_ix && str[end_ix - 1] == c)
+        {
             end_ix--;
         }
 
         str = str.substr(start_ix, end_ix - start_ix);
+    }
+
+    static inline void rtrim_whitespace(std::string &str)
+    {
+        rtrim(str, ' ');
+        rtrim(str, '\t');
+        rtrim(str, '\n');
+        rtrim(str, '\r');
     }
 
     static inline std::string escape_double_quotes(const std::string &str)
@@ -122,5 +177,23 @@ public:
     static inline std::string replace_all(const std::string &str, const std::regex &pattern, const std::string &replacement)
     {
         return std::regex_replace(str, pattern, replacement);
+    }
+
+    static inline std::vector<std::string> split(const std::string &str, const std::string &delimiter)
+    {
+        std::vector<std::string> tokens;
+        size_t start = 0;
+        size_t end = str.find(delimiter);
+
+        while (end != std::string::npos)
+        {
+            tokens.push_back(str.substr(start, end - start));
+            start = end + delimiter.length();
+            end = str.find(delimiter, start);
+        }
+
+        tokens.push_back(str.substr(start, end));
+
+        return tokens;
     }
 };

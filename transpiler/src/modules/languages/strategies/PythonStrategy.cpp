@@ -59,6 +59,7 @@ void PythonStrategy::process(std::string &code)
         }
     }
 
+    std::cout << "Processed code: " << result << std::endl;
     code = result;
 }
 
@@ -100,6 +101,8 @@ const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping()
         {PythonTokenType::T_STAR_ASSIGN, REGEX(R"(\*=)")},
         {PythonTokenType::T_DOUBLE_SLASH_ASSIGN, REGEX(R"(//=)")},
         {PythonTokenType::T_SLASH_ASSIGN, REGEX(R"(/=)")},
+
+        {PythonTokenType::T_COMMENT, std::regex(R"((?:#)(.*))")},
 
         {PythonTokenType::T_ARROW, REGEX(R"(->)")},
         {PythonTokenType::T_PLUS, REGEX(R"(\+)")},

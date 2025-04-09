@@ -59,6 +59,10 @@ protected:
 
     virtual std::string translate_datatypes(DataType type, bool nullable = false) = 0;
 
+    virtual void transpile_comment(const std::string &comment) = 0;
+
+    virtual void generate_ml_comment(const AST_Node *node) = 0;
+
     virtual bool translate_built_in_functions(const AST_Node *node) = 0;
 
     virtual bool is_shortcircuting_op(const AST_Node *node) const = 0;
@@ -74,6 +78,8 @@ protected:
     void generate_variable_starting_construct(const AST_Node *node);
 
     void generate_array_access(const AST_Node *node);
+
+    void generate_comment(const AST_Node *node);
 
     // Generate functions
     virtual void generate_assign(const AST_Node *node, bool generate_type = false) = 0;

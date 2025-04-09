@@ -59,3 +59,8 @@ void SemanticAnalyzer::semantic_build_ast(const Rule &r)
 {
     this->semantic_ast_actions->perform_semantic_action(r);
 }
+
+void SemanticAnalyzer::handle_comment(const Comment &comment)
+{
+    this->semantic_ast_actions->append_comment(comment);
+}
