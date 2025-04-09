@@ -3,6 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <optional>
+#include "preprocessor/Comment.hpp"
 
 class AST_Node
 {
@@ -38,6 +39,8 @@ public:
         DATATYPE,
         DATATYPE_CLASS,
         KEY,
+        COMMENT,
+        ML_COMMENT,
 
         UNKNOWN
     };
@@ -54,6 +57,10 @@ private:
     AST_Node *parent;
 
     std::vector<AST_Node *> children;
+
+    // vector of (x, y) pairs, where x is the pointer to preceding child node
+    // and y is the comment
+    std::vector<std::pair<const AST_Node *, const AST_Node *>> comments;
 
 public:
     AST_Node(const std::string &value, const NodeType type = NodeType::UNKNOWN);
@@ -111,7 +118,7 @@ public:
 
     void inorder_traversal(const std::function<void(const AST_Node *)> &callback) const;
 
-    size_t get_children_count() const;
+    size_t get_children_count(bool include_comments = false) const;
 
     const AST_Node *get_parent() const;
 
@@ -124,4 +131,10 @@ public:
     bool eq(const AST_Node *other) const;
 
     void transfer_children_to_parent();
+
+    void add_comment(const AST_Node *comment);
+
+    std::vector<const AST_Node *> get_children_mixed() const;
+
+    constexpr bool is_comment() const;
 };
