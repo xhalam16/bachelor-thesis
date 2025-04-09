@@ -92,7 +92,7 @@ void CodeGenerator::generate_code(const AST &ast)
 {
     this->preamble();
 
-    for (const auto &node : ast.get_root()->get_children())
+    for (const auto &node : ast.get_root()->get_children_mixed())
     {
         this->generate(node);
         this->postgenerate_action();
@@ -226,4 +226,10 @@ void CodeGenerator::generate_array_access(const AST_Node *node)
             this->write("]");
         }
     }
+}
+
+void CodeGenerator::generate_comment(const AST_Node *node)
+{
+    // Generate code for a comment node
+    this->transpile_comment(node->get_value());
 }

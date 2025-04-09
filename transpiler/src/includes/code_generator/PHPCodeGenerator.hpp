@@ -30,6 +30,10 @@ private:
 
     virtual std::string translate_datatypes(DataType type, bool nullable = false) override final;
 
+    virtual void transpile_comment(const std::string &comment) override final;
+
+    virtual void generate_ml_comment(const AST_Node *node) override final;
+
     virtual bool translate_built_in_functions(const AST_Node *node) override final;
 
     virtual bool is_shortcircuting_op(const AST_Node *node) const override final;
