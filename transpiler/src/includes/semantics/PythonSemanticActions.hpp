@@ -15,7 +15,8 @@ class PythonSemanticActions : public SemanticActions
 
     // virtual void semantic_function_call(const AST_Node *call, FunctionSymbolTable *existing_function_table = nullptr) override final;
 
-    virtual void validate_function_call_args(const AST_Node *call, const FunctionSymbolData *func_data, const FunctionSymbolTable *func_table) override final;
+    // virtual void validate_function_call_args(const AST_Node *call, const FunctionSymbolData *func_data, const FunctionSymbolTable *func_table) override final;
+    virtual size_t get_method_args_offset() override final;
 
     // virtual void semantic_if_statement(const AST_Node *if_stmt) override final;
 
@@ -46,6 +47,8 @@ class PythonSemanticActions : public SemanticActions
     // virtual std::unordered_set<DataType> validate_array_access(const AST_Node *array_access) override final;
 
     virtual std::string get_ctor_name() const override final;
+
+    void perform_function_call_transformation(const AST_Node *call, const FunctionSymbolTable *func_table) override final;
 
     void semantic_ctor(const AST_Node *ctor);
 

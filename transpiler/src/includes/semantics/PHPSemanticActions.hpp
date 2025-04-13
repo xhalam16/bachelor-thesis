@@ -67,6 +67,8 @@ protected:
 
     virtual std::string get_ctor_name() const override final;
 
+    void perform_function_call_transformation(const AST_Node *call, const FunctionSymbolTable *func_table) override final;
+
 public:
     PHPSemanticActions();
 
