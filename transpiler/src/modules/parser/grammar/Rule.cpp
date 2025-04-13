@@ -90,12 +90,14 @@ bool Rule::is_recursive(std::string &recurisve_nonterminal) const
             return true;
         }
     }
+
+    return false;
 }
 
 std::vector<int> Rule::nonterminal_position(const std::string &nonterminal) const
 {
     std::vector<int> positions;
-    for (int i = 0; i < this->rhs.size(); i++)
+    for (size_t i = 0; i < this->rhs.size(); i++)
     {
         if (this->rhs[i] == nonterminal)
         {
@@ -111,7 +113,7 @@ void Rule::apply_on(std::vector<std::string> &rhs, const size_t n) const
     // Only one step
     std::vector<std::string> new_rhs;
     size_t nonterminal_cnt = 0;
-    for (int i = 0; i < rhs.size(); i++)
+    for (size_t i = 0; i < rhs.size(); i++)
     {
         if (rhs[i] == this->lhs && nonterminal_cnt < n)
         {
@@ -191,7 +193,7 @@ const std::string Rule::key() const
 
     key += this->rhs.front();
 
-    for (int i = 1; i < this->rhs.size(); i++)
+    for (size_t i = 1; i < this->rhs.size(); i++)
     {
         key += " " + this->rhs[i];
     }

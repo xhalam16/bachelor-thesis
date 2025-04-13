@@ -107,15 +107,6 @@ AST &AST::operator=(AST &&other)
     return *this;
 }
 
-void AST::merge(const AST &other)
-{
-}
-
-void AST::operator+=(const AST &other)
-{
-    merge(other);
-}
-
 std::ostream &operator<<(std::ostream &os, const AST &ast)
 {
     ast.print(os);

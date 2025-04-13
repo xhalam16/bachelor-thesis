@@ -547,7 +547,7 @@ void Grammar::construct_table_form()
     for (const Rule &rule : this->R)
     {
         const Symbol &A = rule.get_lhs();
-        const GrammarString &rhs = rule.get_rhs();
+        // const GrammarString &rhs = rule.get_rhs();
         std::set<Symbol> predict = predict_set[rule.to_string()];
 
         for (const Symbol &a : predict)

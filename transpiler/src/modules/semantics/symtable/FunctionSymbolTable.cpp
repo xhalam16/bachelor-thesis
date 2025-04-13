@@ -64,7 +64,6 @@ const ClassSymbolTable *FunctionSymbolTable::get_class() const
 
 const std::vector<FunctionSymbolData::FunctionParameter> &FunctionSymbolTable::get_parameters() const
 {
-    FunctionSymbolData *data = nullptr;
     const SymbolTable *table = &GlobalSymbolTable::get_instance();
     if (this->is_method())
     {
