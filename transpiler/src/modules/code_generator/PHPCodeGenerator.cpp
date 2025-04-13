@@ -1,6 +1,7 @@
 #include "code_generator/PHPCodeGenerator.hpp"
 #include "utils/StrUtils.hpp"
 #include "semantics/core/SemanticActions.hpp"
+#include "utils/Utility.hpp"
 
 PHPCodeGenerator::PHPCodeGenerator(char separator)
     : CodeGenerator(separator), include_braces(true)
@@ -60,6 +61,10 @@ std::string PHPCodeGenerator::translate_operators(const std::string &op, bool sh
     {
         return ".";
     }
+    else if (op == "//")
+    {
+        return "intdiv";
+    }
 
     return op;
 }
@@ -75,6 +80,34 @@ std::string PHPCodeGenerator::translate_identifiers(const std::string &id)
     else if (id == "__init__")
     {
         return "__construct";
+    }
+    else if (id == "int")
+    {
+        return "intval";
+    }
+    else if (id == "str")
+    {
+        return "strval";
+    }
+    else if (id == "float")
+    {
+        return "floatval";
+    }
+    else if (id == "bool")
+    {
+        return "boolval";
+    }
+    else if (id == "str_len")
+    {
+        return "strlen";
+    }
+    else if (id == "len")
+    {
+        return "count";
+    }
+    else if (id == "type")
+    {
+        return "gettype";
     }
 
     return id;
@@ -113,6 +146,8 @@ std::string PHPCodeGenerator::translate_datatypes(DataType type, bool nullable)
 
         res = type.additional_info.value();
         break;
+    default:
+        break;
     }
 
     if (nullable && res != "null")
@@ -126,11 +161,22 @@ std::string PHPCodeGenerator::translate_datatypes(DataType type, bool nullable)
 bool PHPCodeGenerator::translate_built_in_functions(const AST_Node *node)
 {
     // todo
+    const std::string &func_name = node->get_value();
+    if (func_name == "print")
+    {
+        this->write("echo ");
+        this->generate_function_args(node);
+        return true;
+    }
+
     return false;
 }
 
 void PHPCodeGenerator::generate_assign(const AST_Node *node, bool generate_type)
 {
+    // Avoid warning for unused variable
+    // generate_type is not relevant in PHP
+    UNUSED(generate_type);
     // todo
     const AST_Node *lhs = node->get_leftmost_child();
     const AST_Node *rhs = node->get_rightmost_child();
@@ -139,7 +185,7 @@ void PHPCodeGenerator::generate_assign(const AST_Node *node, bool generate_type)
     this->generate(lhs);
     this->write(" " + this->translate_operators(oper) + " ");
     this->generate(rhs);
-    this->writeSeparator();
+    // this->writeSeparator();
 }
 
 void PHPCodeGenerator::generate_function_def(const AST_Node *node, bool is_method)
@@ -270,17 +316,174 @@ bool PHPCodeGenerator::is_shortcircuting_op(const AST_Node *node) const
     return node->get_value() == "and" || node->get_value() == "or";
 }
 
+bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_Node **a, const AST_Node **b)
+{
+    // Check for triple equals (===) and not equals (!==)
+    const AST_Node *left = node->get_child(0);
+    const AST_Node *right = node->get_child(1);
+
+    const std::string &right_op = right->get_value();
+    const std::string &left_op = left->get_value();
+
+    bool left_comparison = left_op == "==" || left_op == "!=";
+    bool right_comparison = right_op == "==" || right_op == "!=";
+
+    if (!left_comparison || !right_comparison)
+    {
+        std::cout << "Not a comparison operator" << std::endl;
+        return false;
+    }
+
+    if (node->get_value() == "or")
+    {
+        if (left_op != "!=" && right_op != "!=")
+        {
+            return false;
+        }
+    }
+    else if (node->get_value() == "and")
+    {
+        if (left_op != "==" && right_op != "==")
+        {
+            return false;
+        }
+    }
+
+    if (left_op != right_op)
+    {
+        // Different comparison operators
+        std::cout << "Different comparison operators" << std::endl;
+        return false;
+    }
+
+    const AST_Node *left_operand_1 = left->get_child(0);
+    bool left_operand_1_type = left_operand_1->get_value() == "type";
+    const AST_Node *left_operand_2 = left->get_child(1);
+    bool left_operand_2_type = left_operand_2->get_value() == "type";
+
+    const AST_Node *right_operand_1 = right->get_child(0);
+    bool right_operand_1_type = right_operand_1->get_value() == "type";
+    const AST_Node *right_operand_2 = right->get_child(1);
+    bool right_operand_2_type = right_operand_2->get_value() == "type";
+
+    if (left_operand_1_type && left_operand_2_type &&
+        right_operand_1_type && right_operand_2_type)
+    {
+        // All operands are type checks - not allowed
+        std::cout << "All operands are type checks" << std::endl;
+        return false;
+    }
+
+    if (left_operand_1_type || left_operand_2_type)
+    {
+        if (left_operand_1_type != left_operand_2_type)
+        {
+            std::cout << "Left operand types do not match" << std::endl;
+            return false;
+        }
+    }
+    else if (right_operand_1_type || right_operand_2_type)
+    {
+        if (right_operand_1_type != right_operand_2_type)
+        {
+            std::cout << "Right operand types do not match" << std::endl;
+            return false;
+        }
+    }
+    else
+    {
+        // Neither operand is a type check
+        std::cout << "Neither operand is a type check" << std::endl;
+        return false;
+    }
+    // Now we know that atleast one side has a type check
+    if (left_operand_1_type)
+    {
+        // left side is type check
+        const AST_Node *left_arg = left_operand_1->get_child(0);
+        const AST_Node *right_arg = left_operand_2->get_child(0);
+
+        if (!left_arg->equals(right_operand_1) && !left_arg->equals(right_operand_2))
+        {
+            std::cout << "Left operand types do not match" << std::endl;
+            return false;
+        }
+
+        if (!right_arg->equals(right_operand_1) && !right_arg->equals(right_operand_2))
+        {
+            std::cout << "Right operand types do not match" << std::endl;
+            return false;
+        }
+
+        *a = right_operand_1;
+        *b = right_operand_2;
+        return true;
+    }
+    else
+    {
+        // right side is type check
+        const AST_Node *left_arg = right_operand_1->get_child(0);
+        const AST_Node *right_arg = right_operand_2->get_child(0);
+
+        if (!left_arg->equals(left_operand_1) && !left_arg->equals(left_operand_2))
+        {
+            std::cout << "Left operand types do not match" << std::endl;
+            return false;
+        }
+
+        if (!right_arg->equals(left_operand_1) && !right_arg->equals(left_operand_2))
+        {
+            std::cout << "Right operand types do not match" << std::endl;
+            return false;
+        }
+
+        *a = left_operand_1;
+        *b = left_operand_2;
+
+        return true;
+    }
+
+    return false;
+}
+
 void PHPCodeGenerator::generate_bin_op(const AST_Node *node)
 {
     // Generate code for a binary operation node
     const AST_Node *left = node->get_child(0);
     const AST_Node *right = node->get_child(1);
+    std::string op = this->translate_operators(node->get_meta_or_val());
+
+    if (node->get_value() == "//")
+    {
+        this->write(op + "(");
+        this->generate(left);
+        this->write(", ");
+        this->generate(right);
+        this->write(")");
+        return;
+    }
+
+    if (node->get_value() == "and" || node->get_value() == "or")
+    {
+        // Check for potential === and !==
+        // a === b <=> a == b and type(a) == type(b), or possibly other way around
+        // a !== b <=> a != b or type(a) != type(b), or possibly other way around
+
+        const AST_Node *a = nullptr;
+        const AST_Node *b = nullptr;
+        if (check_for_triple_equals(node, &a, &b))
+        {
+            this->generate_expression_operand(a);
+            std::string op = node->get_value() == "and" ? "===" : "!==";
+            this->write(" " + op + " ");
+            this->generate_expression_operand(b);
+            return;
+        }
+    }
 
     this->generate_expression_operand(left);
 
     // bool non_short_circuit = is_shortcircuting_op(node);
-
-    std::string op = this->translate_operators(node->get_value());
 
     this->write(" " + op + " ");
 
@@ -379,21 +582,27 @@ void PHPCodeGenerator::generate_object_chain(const AST_Node *node)
     {
         // Object chaining
         lead = lead->get_rightmost_child();
+        this->write("->");
 
         if (lead->get_type() == Node::IDENTIFIER)
         {
             std::string value = lead->get_value();
-            this->write("->" + value);
+            this->write(value);
         }
         else if (lead->get_type() == Node::FUNCTION_CALL)
         {
-            this->write("->");
             this->generate_function_call(lead);
+        }
+        else if (lead->get_type() == Node::ARRAY_ACCESS)
+        {
+            // this->generate(lead);
+            this->generate_variable_starting_construct(lead);
         }
 
     } while (lead->get_rightmost_child() != nullptr &&
              (lead->get_rightmost_child()->get_type() == Node::IDENTIFIER ||
-              lead->get_rightmost_child()->get_type() == Node::FUNCTION_CALL));
+              lead->get_rightmost_child()->get_type() == Node::FUNCTION_CALL ||
+              lead->get_rightmost_child()->get_type() == Node::ARRAY_ACCESS));
 }
 
 void PHPCodeGenerator::generate_iterable(const AST_Node *node)
@@ -463,7 +672,7 @@ void PHPCodeGenerator::generate_ml_comment(const AST_Node *node)
 {
     // Generate code for a multi-line comment node
     std::vector<std::string> lines = StrUtils::split(node->get_value(), "\n");
-    for (const auto &line : lines)
+    for ([[maybe_unused]] const auto &_ : lines)
     {
         this->generate_comment(node);
     }
@@ -472,6 +681,8 @@ void PHPCodeGenerator::generate_ml_comment(const AST_Node *node)
 void PHPCodeGenerator::generate(const AST_Node *node)
 {
     const Node type = node->get_type();
+
+    std::cout << "type is " << node->type_to_string() << std::endl;
 
     switch (type)
     {
@@ -528,16 +739,20 @@ void PHPCodeGenerator::generate(const AST_Node *node)
         bool braces = this->include_braces;
         this->include_braces = true;
         if (braces)
-            this->writeLn("{");
+            this->write_with_indent("{\n");
 
+        this->increment_indent();
         std::vector<const AST_Node *> children = node->get_children_mixed();
         for (size_t i = 0; i < children.size(); i++)
         {
+            this->write_current_indent();
             this->generate(children[i]);
+            this->ensure_separator(children[i]);
         }
 
+        this->decrement_indent();
         if (braces)
-            this->writeLn("}");
+            this->write_with_indent("}\n");
         // this->indent_level--;
         break;
     }
@@ -567,6 +782,12 @@ void PHPCodeGenerator::generate(const AST_Node *node)
         break;
     case Node::FUNCTION_CALL:
         // todo: is ctor? add `new` keyword
+        std::cout << "function call is " << node->get_value() << std::endl;
+        if (this->translate_built_in_functions(node))
+        {
+            return;
+        }
+
         if (GlobalSymbolTable::get_instance().class_exists(node->get_value()))
         {
             this->write("new ");
