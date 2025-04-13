@@ -513,9 +513,10 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         this->pop(QDIR::BACK);
     }
     else if (rule_key == "VARREST->ARRAYACCESSLIST" ||
+             rule_key == "C->ARRAYACCESSLIST" ||
              rule_key == "ARRAYACCESSLISTREST->SUBSCRIPT ARRAYACCESSLISTREST")
     {
-        if (rule_key == "VARREST->ARRAYACCESSLIST")
+        if (rule_key == "VARREST->ARRAYACCESSLIST" || rule_key == "C->ARRAYACCESSLIST")
         {
             this->get_queue_back(false)->set_type(Node::ARRAY_ACCESS);
         }
@@ -523,7 +524,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         this->ast_INDEX();
     }
     else if (rule_key == "VARREST->OBJECTPROPERTYSELECT" ||
-             rule_key == "OBJECTACCESSREST->. IDENTIFIER CALL OBJECTACCESSREST")
+             rule_key == "OBJECTACCESSREST->. IDENTIFIER C OBJECTACCESSREST")
     {
         this->set_next_id_expression(false);
         this->set_next_id_type(IDType::OBJECT_PROPERTY);

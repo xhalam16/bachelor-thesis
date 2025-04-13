@@ -690,9 +690,11 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         this->pop(QDIR::BACK);
     }
     else if (rule_key == "VARIABLELVALUETRANSFORM->ARRAYACCESSLIST" ||
+             rule_key == "CALLORACCESS->ARRAYACCESSLIST" ||
              rule_key == "ARRAYACCESSLISTREST->SUBSCRIPT ARRAYACCESSLISTREST")
     {
-        if (rule_key == "VARIABLELVALUETRANSFORM->ARRAYACCESSLIST")
+        if (rule_key == "VARIABLELVALUETRANSFORM->ARRAYACCESSLIST" ||
+            rule_key == "CALLORACCESS->ARRAYACCESSLIST")
         {
             this->get_queue_back(false)->set_type(Node::ARRAY_ACCESS);
         }

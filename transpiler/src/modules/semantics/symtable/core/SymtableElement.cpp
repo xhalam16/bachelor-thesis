@@ -72,7 +72,17 @@ void SymtableElement::add_data_type(const DataType &data_type)
     }
     else
     {
-        this->possible_data_types.insert(data_type);
+        auto it = possible_data_types.find(data_type);
+        if (it != possible_data_types.end())
+        {
+            if ((data_type.type_name == DataType::DataTypeEnum::ARRAY ||
+                 data_type.type_name == DataType::DataTypeEnum::DICTIONARY) &&
+                it->array_types == nullptr && data_type.array_types != nullptr)
+            {
+                possible_data_types.erase(it);
+            }
+        }
+        possible_data_types.insert(data_type);
     }
 }
 

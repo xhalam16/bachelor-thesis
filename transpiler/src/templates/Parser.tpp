@@ -217,7 +217,7 @@ std::string Parser<TokenType>::first_token_value_of(const std::set<Symbol> &symb
     Token<TokenType> token_save = this->current_token;
 
     std::string value;
-    while (this->current_token != TokenType::T_EOF)
+    while (value != this->default_exp_end_marker)
     {
         if (symbols.find(this->current_token.get_value()) != symbols.end())
         {
@@ -226,6 +226,7 @@ std::string Parser<TokenType>::first_token_value_of(const std::set<Symbol> &symb
         }
 
         this->next_token();
+        value = this->current_token.get_value();
     }
 
     this->scanner = save;
@@ -310,7 +311,6 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
 
         if (this->current_token == TokenType::T_COMMENT || this->current_token == TokenType::T_MULTILINE_COMMENT)
         {
-            std::cout << "comment found" << std::endl;
             Comment c(this->current_token.get_value(), this->current_token == TokenType::T_MULTILINE_COMMENT);
 
             this->semantic_analyzer.handle_comment(c);
@@ -448,7 +448,7 @@ bool Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                 }
 
                 // std::cout << "parse expression is " << parse_expressions << std::endl;
-                if (parse_expressions)
+                if (build_tree)
                 {
                     if (!this->semantic_analyzer.semantic_analysis(r_copy))
                     {
@@ -504,21 +504,4 @@ template <typename TokenType>
 const AST &Parser<TokenType>::get_ast() const
 {
     return this->semantic_analyzer.get_ast();
-}
-
-template <typename TokenType>
-void Parser<TokenType>::expand_ast(const Rule &rule, Grammar::DerivationType derivation, AST *ast)
-{
-}
-
-template <typename TokenType>
-void Parser<TokenType>::expand_ast(const std::vector<Rule> &derivation_sequence, Grammar::DerivationType derivation, AST *ast)
-{
-    bool leftmost = derivation == Grammar::DerivationType::LEFTMOST;
-    const std::vector<Rule> seq = leftmost ? derivation_sequence : VectorUtils::reverse_copy(derivation_sequence);
-
-    for (const Rule &r : seq)
-    {
-        this->expand_ast(r, derivation, ast);
-    }
 }
