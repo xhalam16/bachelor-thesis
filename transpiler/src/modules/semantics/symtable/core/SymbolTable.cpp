@@ -103,7 +103,6 @@ void SymbolTable::add_var(const std::string &name, const DataType &type, AccessS
 
 void SymbolTable::add_var(const std::string &name, const std::unordered_set<DataType> &types, AccessSpecifier access_spec, bool static_typed)
 {
-    const DataType &first = *types.begin();
     this->add_var(name, DataType(), access_spec, static_typed);
 
     SymtableElement &elem = this->get_symbol(name);
@@ -111,7 +110,7 @@ void SymbolTable::add_var(const std::string &name, const std::unordered_set<Data
     elem.set_data_types(types);
 }
 
-void SymbolTable::add_func_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_method)
+void SymbolTable::add_func_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_method, bool is_variadic)
 {
     const std::string subject = is_method ? "Method" : "Function";
     if (!this->function_exists(func_name))
@@ -132,7 +131,7 @@ void SymbolTable::add_func_parameter(const std::string &func_name, const std::st
         throw std::runtime_error(subject + " " + func_name + " has no data");
     }
 
-    if (!func_data->add_parameter(FunctionSymbolData::FunctionParameter(param_name, data_types)))
+    if (!func_data->add_parameter(FunctionSymbolData::FunctionParameter(param_name, data_types, is_variadic)))
     {
         throw std::runtime_error("Parameter " + param_name + " already exists in " + subject + " " + func_name);
     }

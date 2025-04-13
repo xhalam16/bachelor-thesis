@@ -38,11 +38,11 @@ AST &SemanticASTactions::get_ast()
 void SemanticASTactions::append_comment(const Comment &comment)
 {
 
-    std::cout << "\n\n\n\nINCOMING COMMENT, QUEUE IS" << std::endl;
-    std::cout << comment.content << std::endl;
-    std::cout << "last node is " << this->last_node->get_value() << std::endl;
-    this->print_queue();
-    std::cout << "\n\n\n\n\n\n";
+    // std::cout << "\n\n\n\nINCOMING COMMENT, QUEUE IS" << std::endl;
+    // std::cout << comment.content << std::endl;
+    // std::cout << "last node is " << this->last_node->get_value() << std::endl;
+    // this->print_queue();
+    // std::cout << "\n\n\n\n\n\n";
     if (!this->get_queue().size() || this->get_queue_back(false)->get_type() == Node::BLOCK)
     {
         Node type = comment.is_multi_line ? Node::ML_COMMENT : Node::COMMENT;
@@ -388,17 +388,11 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             if (this->current_class_symbol_table != nullptr)
             {
                 symbol_table = this->current_class_symbol_table;
-
-                // if (current_function_name == "__construct")
-                // {
-                //     throw std::runtime_error("Constructor cannot have a return type");
-                //     return;
-                // }
             }
 
             symbol_table->get_symbol(current_function_name).set_data_types(this->types_from_string(id));
             symbol_table->print();
-            next_data_type_str = ""; // Reset
+            // next_data_type_str = ""; // Reset
         }
     }
 
@@ -476,7 +470,8 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             this->fill_function_param(id, next_data_type_str, current_function_name);
 
             // this->current_function_symbol_table->add_parameter(id, param_tpes); // Adds param as a variable straight into the table
-            next_data_type_str = ""; // Reset
+            next_data_type_str = "";  // Reset
+            next_parameter_name = ""; // Reset
         }
         else
         {
@@ -1189,7 +1184,7 @@ void SemanticASTactions::ast_FUNCTION_ARGUMENT()
 {
     AST_Node *expression = this->make_tree("Expression", Node::EXPRESSION);
 
-    AST_Node *arguments = this->get_queue_back(false);
+    // AST_Node *arguments = this->get_queue_back(false);
 
     this->add_tree_node(expression, QDIR::BACK, false);
     this->add_to_queue(expression);

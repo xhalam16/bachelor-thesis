@@ -263,8 +263,6 @@ Token<TokenType> Scanner<TokenType>::tokenize(const std::string &value)
 template <typename TokenType>
 void Scanner<TokenType>::handle_indentation()
 {
-
-    size_t start_pos = current_pos;
     size_t indent_count = 0;
     bool using_tabs = false, using_spaces = false;
 
@@ -296,7 +294,7 @@ void Scanner<TokenType>::handle_indentation()
     }
     // std::cout << "indent_count: " << indent_count << std::endl;
 
-    int prev_indent = indent_stack.top();
+    unsigned prev_indent = indent_stack.top();
 
     // std::cout << "prev_indent: " << prev_indent << std::endl;
 
