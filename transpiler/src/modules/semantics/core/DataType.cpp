@@ -8,12 +8,68 @@ DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &a
 {
 }
 
-DataType::DataType(const DataType &other) : type_name(other.type_name), additional_info(other.additional_info), array_types(other.array_types)
+DataType::DataType(DataType &&other) noexcept : type_name(std::move(other.type_name)),
+                                                additional_info(std::move(other.additional_info)),
+                                                array_types(other.array_types)
+{
+    other.array_types = nullptr;
+}
+DataType::DataType(const DataType &other) : type_name(other.type_name), additional_info(other.additional_info)
+{
+    if (other.array_types != nullptr)
+    {
+        this->array_types = new std::unordered_set<DataType>(*other.array_types);
+    }
+    else
+    {
+        this->array_types = nullptr;
+    }
+}
+
+DataType::DataType() : type_name(DataTypeEnum::UNKNOWN), additional_info(std::nullopt), array_types(nullptr)
 {
 }
 
-DataType::DataType() : type_name(DataTypeEnum::UNKNOWN)
+DataType &DataType::operator=(const DataType &other)
 {
+    if (this != &other)
+    {
+        this->type_name = other.type_name;
+        this->additional_info = other.additional_info;
+
+        if (this->array_types != nullptr)
+        {
+            delete this->array_types;
+        }
+
+        if (other.array_types != nullptr)
+        {
+            this->array_types = new std::unordered_set<DataType>(*other.array_types);
+        }
+        else
+        {
+            this->array_types = nullptr;
+        }
+    }
+    return *this;
+}
+
+DataType &DataType::operator=(DataType &&other) noexcept
+{
+    if (this != &other)
+    {
+        this->type_name = std::move(other.type_name);
+        this->additional_info = std::move(other.additional_info);
+
+        if (this->array_types != nullptr)
+        {
+            delete this->array_types;
+        }
+
+        this->array_types = other.array_types;
+        other.array_types = nullptr;
+    }
+    return *this;
 }
 
 bool DataType::operator==(const DataType &other) const
@@ -130,9 +186,16 @@ std::ostream &operator<<(std::ostream &os, const DataType &dt)
 
 bool DataType::is_polymorphic_assignable(const DataType &other) const
 {
+
     if (other.type_name != DataTypeEnum::CLASS_INSTANCE || this->type_name != DataTypeEnum::CLASS_INSTANCE)
     {
         throw std::runtime_error("is_polymorphic_assignable() called on non-class DataType");
+    }
+
+    if (!other.additional_info.has_value())
+    {
+        // Special case: left side accepts any class
+        return true;
     }
 
     const std::string &left_side_classname = this->additional_info.value();
@@ -185,7 +248,9 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
             {"float", DataType::DataTypeEnum::FLOAT},
             {"str", DataType::DataTypeEnum::STRING},
             {"bool", DataType::DataTypeEnum::BOOL},
-            {"None", DataType::DataTypeEnum::NIL}};
+            {"None", DataType::DataTypeEnum::NIL},
+            {"list", DataType::DataTypeEnum::ARRAY},
+            {"dict", DataType::DataTypeEnum::DICTIONARY}};
     }
 
     bool found = false;
@@ -240,11 +305,28 @@ const std::unordered_set<DataType> &DataType::get_array_types() const
 
 void DataType::set_array_types(const std::unordered_set<DataType> &array_types)
 {
+    std::cout << "setting arr types" << std::endl;
+    std::cout << "array types: " << array_types.size() << std::endl;
     this->array_types = new std::unordered_set<DataType>(array_types);
+    std::cout << "array types set size: " << this->array_types->size() << std::endl;
+    // exit(1);
+}
+
+std::unordered_set<DataType> DataType::datatype_any()
+{
+
+    std::unordered_set<DataType> types;
+    types.insert(DataType(DataType::DataTypeEnum::INT));
+    types.insert(DataType(DataType::DataTypeEnum::FLOAT));
+    types.insert(DataType(DataType::DataTypeEnum::STRING));
+    types.insert(DataType(DataType::DataTypeEnum::BOOL));
+    types.insert(DataType(DataType::DataTypeEnum::VOID));
+    types.insert(DataType(DataType::DataTypeEnum::CLASS_INSTANCE));
+    return types;
 }
 
 DataType::~DataType()
 {
 
-    // delete this->array_types;
+    delete this->array_types;
 }
