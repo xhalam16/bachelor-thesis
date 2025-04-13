@@ -3,6 +3,7 @@
 #include <string>
 #include <fstream>
 #include "SymtableElement.hpp"
+#include "utils/Utility.hpp"
 
 class FunctionSymbolTable;
 
@@ -25,7 +26,7 @@ protected:
 
     void add_func(const std::string &name, const DataType &return_type, FunctionSymbolTable *table, AccessSpecifier access_spec = AccessSpecifier::UNUSED);
 
-    void add_func_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_method = false);
+    void add_func_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_method = false, bool is_variadic = false);
 
 public:
     SymbolTable() = default;
@@ -44,7 +45,7 @@ public:
 
     virtual void print(std::ostream &os = std::cout) const;
 
-    virtual Type get_type() const = 0;
+    virtual Type get_type() const abstract;
 
     // Calls the virtual print with opened file
     void print(const std::string &fpath) const;
