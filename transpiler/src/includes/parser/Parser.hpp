@@ -32,11 +32,6 @@ class Parser
 
     void next_token();
 
-    // if ast == nullptr, then this->ast is used
-    void expand_ast(const Rule &rule, Grammar::DerivationType derivation = Grammar::DerivationType::LEFTMOST, AST *ast = nullptr);
-
-    void expand_ast(const std::vector<Rule> &derivation_sequence, Grammar::DerivationType derivation = Grammar::DerivationType::LEFTMOST, AST *ast = nullptr);
-
     bool predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence = nullptr, bool parse_expressions = true);
 
     size_t count_token_type_till(TokenType type, TokenType end_type);

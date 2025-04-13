@@ -64,15 +64,17 @@ void action(const Language src_lang, const std::string &fpath)
 
 int main(int argc, char *argv[])
 {
-    const Language source_lang = Language::PYTHON;
-    const Language target_lang = Language::PHP;
+    (void)argc;
+    (void)argv;
+    const Language source_lang = Language::PHP;
+    // const Language target_lang = Language::PHP;
 
     try
     {
         std::string fpath = "test.test.php";
         if (source_lang == Language::PHP)
         {
-            action<PHPTokenType>(source_lang, "comments.test.php");
+            action<PHPTokenType>(source_lang, "output.php");
         }
         else if (source_lang == Language::PYTHON)
         {
