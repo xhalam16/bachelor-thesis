@@ -95,6 +95,7 @@ const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping()
         {PythonTokenType::T_INTEGER, REGEX(R"(\d+)")},
         {PythonTokenType::T_STRING, REGEX(R"(".*?"|'.*?')")},
 
+        {PythonTokenType::T_EQUAL, REGEX(R"(==)")},
         {PythonTokenType::T_ASSIGN, REGEX(R"(=)")},
         {PythonTokenType::T_PLUS_ASSIGN, REGEX(R"(\+=)")},
         {PythonTokenType::T_MINUS_ASSIGN, REGEX(R"(-=)")},
@@ -102,7 +103,7 @@ const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping()
         {PythonTokenType::T_DOUBLE_SLASH_ASSIGN, REGEX(R"(//=)")},
         {PythonTokenType::T_SLASH_ASSIGN, REGEX(R"(/=)")},
 
-        {PythonTokenType::T_COMMENT, std::regex(R"((?:#)(.*))")},
+        {PythonTokenType::T_COMMENT, REGEX(R"((?:#)(.*))")},
 
         {PythonTokenType::T_ARROW, REGEX(R"(->)")},
         {PythonTokenType::T_PLUS, REGEX(R"(\+)")},
@@ -111,7 +112,6 @@ const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping()
         {PythonTokenType::T_DOUBLE_SLASH, REGEX(R"(//)")},
         {PythonTokenType::T_SLASH, REGEX(R"(/)")},
         {PythonTokenType::T_DOT, REGEX(R"(\.)")},
-        {PythonTokenType::T_EQUAL, REGEX(R"(==)")},
         {PythonTokenType::T_NOT_EQUAL, REGEX(R"(!=)")},
         {PythonTokenType::T_GREATER, REGEX(R"(>)")},
         {PythonTokenType::T_LESS, REGEX(R"(<)")},
