@@ -80,7 +80,7 @@
 
 
 <ObjectPropertySelect> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest>
-<CallOrAccess> ::= "(" <Arguments> ")" | E
+<CallOrAccess> ::= "(" <Arguments> ")" | <ArrayAccessList> | E
 <ObjectAccessRest> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest> | E
 
 <Variable> ::= "$"<Identifier>

@@ -132,9 +132,10 @@
 
 
 
-<ObjectPropertySelect> ::= "." <Identifier><Call><ObjectAccessRest>
+<ObjectPropertySelect> ::= "." <Identifier><C><ObjectAccessRest>
+<C> ::= <Call> | <ArrayAccessList>
 <Call> ::= "(" <Arguments> ")" | E
-<ObjectAccessRest> ::= "."<Identifier><Call><ObjectAccessRest> | E
+<ObjectAccessRest> ::= "."<Identifier><C><ObjectAccessRest> | E
 # END OF SECTION NOT HANDLED BY LL(1) PARSER
 
 
