@@ -54,8 +54,6 @@ void action(const Language src_lang, const std::string &fpath)
     parser.get_ast().printDot("ast.dot");
     GlobalSymbolTable::get_instance().print("gst.txt");
 
-    // PythonCodeGenerator code_generator("output.py", '\n');
-    // code_generator.generate_code(parser.get_ast());
     std::string file_extension = src_lang == Language::PHP ? ".py" : ".php";
     CodeGenerator *gen = codegen_strategy->get_code_generator("output" + file_extension);
 
