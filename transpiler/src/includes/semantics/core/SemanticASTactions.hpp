@@ -9,6 +9,7 @@
 #include "parser/grammar/Rule.hpp"
 #include <deque>
 #include <stack>
+#include "utils/Utility.hpp"
 
 class SemanticASTactions : public ISemanticAction<Rule>
 {
@@ -150,7 +151,7 @@ protected:
 
     void fill_function_param(const std::string &id, const std::string &type, const std::string &function_name);
 
-    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const = 0;
+    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const abstract;
 
     // AST actions
 
@@ -162,9 +163,9 @@ protected:
 
     void expression_operator_expression(const std::string &op, bool is_binary = true);
 
-    virtual bool is_assign_op(const std::string &op) const = 0;
+    virtual bool is_assign_op(const std::string &op) const abstract;
 
-    virtual void ast_handle_param(AST_Node *param) = 0;
+    virtual void ast_handle_param(AST_Node *param) abstract;
 
     void ast_object_property(const std::string &prop_name);
 
@@ -226,7 +227,7 @@ public:
 
     SemanticASTactions(const std::string &root_value);
 
-    virtual bool is_statement_end(const Rule &r) const = 0;
+    virtual bool is_statement_end(const Rule &r) const abstract;
 
     const AST &get_ast() const;
 
