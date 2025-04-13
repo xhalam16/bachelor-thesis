@@ -43,6 +43,10 @@ void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbo
 {
     try
     {
+        if (function_symbol_table == nullptr)
+        {
+            function_symbol_table = new FunctionSymbolTable(func_name);
+        }
         this->add_func(func_name, return_type, function_symbol_table);
     }
     catch (...)
@@ -51,16 +55,28 @@ void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbo
     }
 }
 
-void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table,
+void GlobalSymbolTable::add_function(const std::string &func_name,
                                      const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                                     DataType return_type)
+                                     DataType return_type,
+                                     FunctionSymbolTable *function_symbol_table)
 {
     this->add_function(func_name, function_symbol_table, return_type);
 
     for (const FunctionSymbolData::FunctionParameter &param : parameters)
     {
-        this->add_function_parameter(func_name, param.name, param.data_types);
+        this->add_function_parameter(func_name, param);
     }
+}
+
+void GlobalSymbolTable::add_function(const std::string &func_name,
+                                     const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
+                                     const std::unordered_set<DataType> &return_types,
+                                     FunctionSymbolTable *function_symbol_table)
+{
+    this->add_function(func_name, parameters, DataType(), function_symbol_table);
+
+    SymtableElement &elem = this->get_symbol(func_name);
+    elem.set_data_types(return_types);
 }
 
 bool GlobalSymbolTable::class_exists(const std::string &name) const
@@ -94,7 +110,7 @@ ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &c
 
 const ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &class_name) const
 {
-    return const_cast<const ClassSymbolTable *>(this->get_class_symbol_table(class_name));
+    return const_cast<GlobalSymbolTable *>(this)->get_class_symbol_table(class_name);
 }
 
 FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name)
@@ -123,7 +139,7 @@ FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::str
 
 const FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::string &func_name) const
 {
-    return const_cast<const FunctionSymbolTable *>(this->get_function_symbol_table(func_name));
+    return const_cast<GlobalSymbolTable *>(this)->get_function_symbol_table(func_name);
 }
 
 void GlobalSymbolTable::print(std::ostream &os) const
@@ -139,15 +155,21 @@ void GlobalSymbolTable::print(std::ostream &os) const
     SymbolTable::print(os);
 }
 
-void GlobalSymbolTable::add_function_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types)
+void GlobalSymbolTable::add_function_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_variadic)
 {
     // Adds function parameter to the vector of parameters associated with the symbol
-    this->add_func_parameter(func_name, param_name, data_types);
+    this->add_func_parameter(func_name, param_name, data_types, false, is_variadic);
 
     FunctionSymbolTable *func_table = this->get_function_symbol_table(func_name);
 
     // Adds parameter as a variable to the function symbol table
-    func_table->add_parameter(param_name, data_types);
+    if (!is_variadic)
+        func_table->add_parameter(param_name, data_types);
+}
+
+void GlobalSymbolTable::add_function_parameter(const std::string &func_name, const FunctionSymbolData::FunctionParameter &param)
+{
+    this->add_function_parameter(func_name, param.name, param.data_types, param.is_variadic);
 }
 
 SymbolTable::Type GlobalSymbolTable::get_type() const
