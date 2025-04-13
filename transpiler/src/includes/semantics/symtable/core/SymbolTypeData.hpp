@@ -5,6 +5,7 @@
 #include <iostream>
 #include <unordered_set>
 #include "semantics/core/DataType.hpp"
+#include "utils/Utility.hpp"
 
 class ClassSymbolTable;
 class FunctionSymbolTable;
@@ -14,7 +15,7 @@ struct SymtableElement;
 class SymbolTypeData
 {
 public:
-    virtual void print(std::ostream &os = std::cout) const = 0;
+    virtual void print(std::ostream &os = std::cout) const abstract;
 
     virtual ~SymbolTypeData() = default;
 };
@@ -27,13 +28,19 @@ public:
         std::string name;
         std::unordered_set<DataType> data_types;
 
+        bool is_variadic; // variadic parameters should have empty name
+
         bool operator==(const FunctionParameter &other) const;
 
-        FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types);
+        FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types, bool is_variadic = false);
+
+        FunctionParameter(const FunctionParameter &other);
     };
 
 private:
     std::vector<FunctionParameter> parameters;
+
+    size_t non_variadic_count;
 
     FunctionSymbolTable *function_symbol_table;
 
@@ -42,9 +49,17 @@ public:
 
     const std::vector<FunctionParameter> &get_parameters() const;
 
+    std::vector<FunctionParameter> get_non_variadic_params() const;
+
+    const FunctionParameter &get_variadic_param() const;
+
     FunctionSymbolTable *get_function_symbol_table();
 
     bool add_parameter(const FunctionParameter &parameter);
+
+    size_t get_non_variadic_count() const;
+
+    bool has_variadic_params() const;
 
     virtual void print(std::ostream &os = std::cout) const override;
 };

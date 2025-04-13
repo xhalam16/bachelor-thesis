@@ -19,9 +19,6 @@ class GlobalSymbolTable : public SymbolTable
 
     GlobalSymbolTable &operator=(GlobalSymbolTable &&) = delete;
 
-    // Delete address-of operator
-    // GlobalSymbolTable *operator&() = delete;
-
 public:
     static GlobalSymbolTable &get_instance();
 
@@ -31,13 +28,21 @@ public:
 
     void add_class(const std::string &class_name);
 
-    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table, DataType return_type = DataType(DataType::DataTypeEnum::VOID));
+    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table = nullptr, DataType return_type = DataType(DataType::DataTypeEnum::VOID));
 
-    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table,
+    void add_function(const std::string &func_name,
                       const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                      DataType return_type = DataType(DataType::DataTypeEnum::VOID));
+                      DataType return_type = DataType(DataType::DataTypeEnum::VOID),
+                      FunctionSymbolTable *function_symbol_table = nullptr);
 
-    void add_function_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types);
+    void add_function(const std::string &func_name,
+                      const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
+                      const std::unordered_set<DataType> &return_types,
+                      FunctionSymbolTable *function_symbol_table = nullptr);
+
+    void add_function_parameter(const std::string &func_name, const std::string &param_name, const std::unordered_set<DataType> &data_types, bool is_variadic = false);
+
+    void add_function_parameter(const std::string &func_name, const FunctionSymbolData::FunctionParameter &param);
 
     ClassSymbolTable *get_class_symbol_table(const std::string &class_name);
 

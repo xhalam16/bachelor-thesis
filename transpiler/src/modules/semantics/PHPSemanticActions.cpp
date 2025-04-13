@@ -2,10 +2,19 @@
 #include <vector>
 #include <functional>
 #include <sstream>
+#include "utils/Utility.hpp"
 
 PHPSemanticActions::PHPSemanticActions()
 {
     this->add_builtin_features();
+}
+
+void PHPSemanticActions::perform_function_call_transformation(const AST_Node *call, const FunctionSymbolTable *func_table)
+{
+    // Suppress unused variable warning
+    UNUSED(call);
+    UNUSED(func_table);
+    // No-op
 }
 
 void PHPSemanticActions::add_builtin_features()
@@ -15,73 +24,84 @@ void PHPSemanticActions::add_builtin_features()
     using Param = FunctionSymbolData::FunctionParameter;
 
     // Math functions
-    // Min, max -- todo: variable number of arguments
+    Param mandatory1("a", {DataType(DType::INT), DataType(DType::FLOAT)});
+    Param mandatory2("b", {DataType(DType::INT), DataType(DType::FLOAT)});
+    Param optional("", {DataType(DType::INT), DataType(DType::FLOAT)}, true);
+
+    global_table.add_function("min", {mandatory1, mandatory2, optional}, {DataType(DType::INT), DataType(DType::FLOAT)});
+
+    global_table.add_function("max", {mandatory1, mandatory2, optional}, {DataType(DType::INT), DataType(DType::FLOAT)});
 
     // Intdiv
-    FunctionSymbolTable *intdiv_table = new FunctionSymbolTable("intdiv");
+    // FunctionSymbolTable *intdiv_table = new FunctionSymbolTable("intdiv");
     Param p1("dividend", {DataType(DType::INT)});
     Param p2("divisor", {DataType(DType::INT)});
 
-    global_table.add_function("intdiv", intdiv_table, {p1, p2}, DataType(DType::INT));
+    global_table.add_function("intdiv", {p1, p2}, DataType(DType::INT));
 
     // Abs
-    FunctionSymbolTable *abs_table = new FunctionSymbolTable("abs");
+    // FunctionSymbolTable *abs_table = new FunctionSymbolTable("abs");
     Param p3("number", {DataType(DType::INT), DataType(DType::FLOAT)});
-    global_table.add_function("abs", abs_table, {p3}, DataType(DType::INT));
+    global_table.add_function("abs", {p3}, DataType(DType::INT));
 
     // String functions
     // Strlen
-    FunctionSymbolTable *strlen_table = new FunctionSymbolTable("strlen");
+    // FunctionSymbolTable *strlen_table = new FunctionSymbolTable("strlen");
     Param p4("string", {DataType(DType::STRING)});
-    global_table.add_function("strlen", strlen_table, {p4}, DataType(DType::INT));
+    global_table.add_function("strlen", {p4}, DataType(DType::INT));
 
     // Explode
-    FunctionSymbolTable *explode_table = new FunctionSymbolTable("explode");
-    Param p5("delimiter", {DataType(DType::STRING)});
-    Param p6("string", {DataType(DType::STRING)});
-    Param p7("limit", {DataType(DType::INT)});
-    global_table.add_function("explode", explode_table, {p5, p6, p7}, DataType(DType::ARRAY));
+    // FunctionSymbolTable *explode_table = new FunctionSymbolTable("explode");
+    // Param p5("delimiter", {DataType(DType::STRING)});
+    // Param p6("string", {DataType(DType::STRING)});
+    // Param p7("limit", {DataType(DType::INT)});
+    // global_table.add_function("explode", explode_table, {p5, p6, p7}, DataType(DType::ARRAY));
 
-    // Implode
-    FunctionSymbolTable *implode_table = new FunctionSymbolTable("implode");
-    Param p8("glue", {DataType(DType::STRING)});
-    Param p9("pieces", {DataType(DType::ARRAY)});
-    global_table.add_function("implode", implode_table, {p8, p9}, DataType(DType::STRING));
+    // // Implode
+    // FunctionSymbolTable *implode_table = new FunctionSymbolTable("implode");
+    // Param p8("glue", {DataType(DType::STRING)});
+    // Param p9("pieces", {DataType(DType::ARRAY)});
+    // global_table.add_function("implode", implode_table, {p8, p9}, DataType(DType::STRING));
 
     // Array functions
     // Count
-    FunctionSymbolTable *count_table = new FunctionSymbolTable("count");
+    // FunctionSymbolTable *count_table = new FunctionSymbolTable("count");
     Param p10("array", {DataType(DType::ARRAY)});
-    global_table.add_function("count", count_table, {p10}, DataType(DType::INT));
+    global_table.add_function("count", {p10}, DataType(DType::INT));
 
     // Todo: array_push, array_merge
 
     // Type functions
     // intval
-    FunctionSymbolTable *intval_table = new FunctionSymbolTable("intval");
+    // FunctionSymbolTable *intval_table = new FunctionSymbolTable("intval");
     Param p11("value", {DataType(DType::INT), DataType(DType::FLOAT), DataType(DType::STRING)});
-    global_table.add_function("intval", intval_table, {p11}, DataType(DType::INT));
+    global_table.add_function("intval", {p11}, DataType(DType::INT));
 
     // floatval
-    FunctionSymbolTable *floatval_table = new FunctionSymbolTable("floatval");
+    // FunctionSymbolTable *floatval_table = new FunctionSymbolTable("floatval");
     Param p12("value", {DataType(DType::INT), DataType(DType::FLOAT), DataType(DType::STRING)});
-    global_table.add_function("floatval", floatval_table, {p12}, DataType(DType::FLOAT));
+    global_table.add_function("floatval", {p12}, DataType(DType::FLOAT));
 
     // strval
-    FunctionSymbolTable *strval_table = new FunctionSymbolTable("strval");
+    // FunctionSymbolTable *strval_table = new FunctionSymbolTable("strval");
     Param p13("value", {DataType(DType::INT), DataType(DType::FLOAT), DataType(DType::STRING)});
-    global_table.add_function("strval", strval_table, {p13}, DataType(DType::STRING));
+    global_table.add_function("strval", {p13}, DataType(DType::STRING));
 
     // boolval
-    FunctionSymbolTable *boolval_table = new FunctionSymbolTable("boolval");
+    // FunctionSymbolTable *boolval_table = new FunctionSymbolTable("boolval");
     Param p14("value", {DataType(DType::INT), DataType(DType::FLOAT), DataType(DType::STRING)});
-    global_table.add_function("boolval", boolval_table, {p14}, DataType(DType::BOOL));
+    global_table.add_function("boolval", {p14}, DataType(DType::BOOL));
 
     // Utility
     // exit
-    FunctionSymbolTable *exit_table = new FunctionSymbolTable("exit");
-    Param p15("status", {DataType(DType::INT), DataType(DType::STRING)});
-    global_table.add_function("exit", exit_table, {p15}, DataType(DType::VOID));
+    // FunctionSymbolTable *exit_table = new FunctionSymbolTable("exit");
+    // Param p15("status", {DataType(DType::INT), DataType(DType::STRING)});
+    // global_table.add_function("exit", exit_table, {p15}, DataType(DType::VOID));
+
+    // gettype
+    // FunctionSymbolTable *gettype_table = new FunctionSymbolTable("gettype");
+    Param p16("var", DataType::datatype_any());
+    global_table.add_function("gettype", {p16}, DataType(DType::STRING));
 
     // Exception class
     ClassSymbolTable *exception_table = new ClassSymbolTable("Exception");
@@ -390,13 +410,22 @@ void PHPSemanticActions::semantic_foreach_loop(const AST_Node *foreach_loop)
     // 6. Check if the value variable is of the same type as the array elements
 
     const AST_Node *array = foreach_loop->get_leftmost_child();
-    const AST_Node *key = foreach_loop->get_children_count() == 4 ? foreach_loop->get_child(1) : nullptr;
-    const AST_Node *value = foreach_loop->get_child(foreach_loop->get_children_count() / 2);
+    // const AST_Node *key = foreach_loop->get_children_count() == 4 ? foreach_loop->get_child(1) : nullptr;
+    // const AST_Node *value = foreach_loop->get_child(foreach_loop->get_children_count() / 2);
     const AST_Node *block = foreach_loop->get_rightmost_child();
 
     this->perform_semantic_action(array);
 
     std::unordered_set<DataType> array_types = this->infer_type(array);
+
+    if (array_types.find(DataType(DType::DICTIONARY)) != array_types.end())
+    {
+        array->set_meta_value("dict");
+    }
+    else if (array_types.find(DataType(DType::ARRAY)) != array_types.end())
+    {
+        array->set_meta_value("array");
+    }
 
     std::unordered_set<DataType> compatible =
         this->determine_compatible_set(array_types, "[]");
@@ -456,6 +485,7 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
         break;
     }
     case Node::VARIABLE:
+    case Node::ARRAY_ACCESS:
     {
         this->infer_type(ast);
         break;

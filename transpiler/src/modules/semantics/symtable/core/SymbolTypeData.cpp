@@ -5,10 +5,27 @@
 FunctionSymbolData::FunctionSymbolData(FunctionSymbolTable *function_symbol_table, const std::vector<FunctionParameter> &parameters)
     : parameters(parameters), function_symbol_table(function_symbol_table)
 {
+    this->non_variadic_count = 0;
+    for (const FunctionParameter &param : parameters)
+    {
+        if (!param.is_variadic)
+        {
+            this->non_variadic_count++;
+        }
+    }
 }
 
-FunctionSymbolData::FunctionParameter::FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types)
-    : name(name), data_types(data_types)
+FunctionSymbolData::FunctionParameter::FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types, bool is_variadic)
+    : name(name), data_types(data_types), is_variadic(is_variadic)
+{
+    if (!name.empty() && is_variadic)
+    {
+        throw std::runtime_error("Variadic parameter cannot have a name");
+    }
+}
+
+FunctionSymbolData::FunctionParameter::FunctionParameter(const FunctionParameter &other)
+    : name(other.name), data_types(other.data_types), is_variadic(other.is_variadic)
 {
 }
 
@@ -19,7 +36,13 @@ bool FunctionSymbolData::FunctionParameter::operator==(const FunctionParameter &
 
 const std::vector<FunctionSymbolData::FunctionParameter> &FunctionSymbolData::get_parameters() const
 {
-    return parameters;
+
+    return this->parameters;
+}
+
+std::vector<FunctionSymbolData::FunctionParameter> FunctionSymbolData::get_non_variadic_params() const
+{
+    return std::vector<FunctionParameter>(this->parameters.begin(), this->parameters.begin() + this->non_variadic_count);
 }
 
 bool FunctionSymbolData::add_parameter(const FunctionParameter &parameter)
@@ -30,6 +53,11 @@ bool FunctionSymbolData::add_parameter(const FunctionParameter &parameter)
     }
 
     this->parameters.push_back(parameter);
+
+    if (!parameter.is_variadic)
+    {
+        this->non_variadic_count++;
+    }
 
     return true;
 }
@@ -56,11 +84,39 @@ void FunctionSymbolData::print(std::ostream &os) const
         for (const DataType &dt : param.data_types)
         {
             os << dt << " ";
+
+            if (param.is_variadic)
+            {
+                os << "(variadic)";
+            }
         }
         os << std::endl;
     }
 
     os << "and function symbol table: " << this->function_symbol_table << std::endl;
+}
+
+size_t FunctionSymbolData::get_non_variadic_count() const
+{
+    return this->non_variadic_count;
+}
+
+bool FunctionSymbolData::has_variadic_params() const
+{
+    return this->non_variadic_count != this->parameters.size();
+}
+
+const FunctionSymbolData::FunctionParameter &FunctionSymbolData::get_variadic_param() const
+{
+    std::cout << "this parameters size is " << this->parameters.size() << std::endl;
+    if (this->parameters.size() == 0)
+    {
+        throw std::runtime_error("get_variadic_param() called on function with no parameters");
+    }
+
+    std::cout << "this parameters size is " << this->parameters.size() << std::endl;
+
+    return this->parameters.back();
 }
 
 // ---------------------------- ClassSymbolData ----------------------------
