@@ -1,14 +1,17 @@
 #include "code_generator/core/CodeGenerator.hpp"
 
-CodeGenerator::CodeGenerator(char separator) : output_stream(nullptr), command_separator(separator)
+CodeGenerator::CodeGenerator(char separator, const std::string &indent)
+    : output_stream(nullptr), file_stream(), command_separator(separator), current_class(nullptr), indent_level(0), indent(indent)
 {
 }
 
-CodeGenerator::CodeGenerator(std::ostream &output, char separator) : output_stream(&output), command_separator(separator)
+CodeGenerator::CodeGenerator(std::ostream &output, char separator, const std::string &indent)
+    : output_stream(&output), file_stream(), command_separator(separator), current_class(nullptr), indent_level(0), indent(indent)
 {
 }
 
-CodeGenerator::CodeGenerator(const std::string &output_file, char separator) : output_stream(nullptr), file_stream(output_file), command_separator(separator), fname(output_file)
+CodeGenerator::CodeGenerator(const std::string &output_file, char separator, const std::string &indent)
+    : output_stream(nullptr), file_stream(output_file), fname(output_file), command_separator(separator), current_class(nullptr), indent_level(0), indent(indent)
 {
     if (!file_stream.is_open())
     {
@@ -88,6 +91,47 @@ void CodeGenerator::flush()
     }
 }
 
+void CodeGenerator::ensure_separator(const AST_Node *node)
+{
+    // if its standalone thing like operand, function_call, array literal, array subscript...
+    // write separator
+
+    // standalone = parent == program or parent == block
+
+    if (node->get_parent() == nullptr)
+        return;
+
+    using N = AST_Node::NodeType;
+
+    N type = node->get_type();
+
+    switch (type)
+    {
+    case N::ACCESS_MODIFIER:
+    case N::CLASSDEF:
+    case N::UNKNOWN:
+    case N::BLOCK:
+    case N::FUNCTION:
+    case N::COMMENT:
+    case N::ML_COMMENT:
+    case N::DATATYPE:
+    case N::DATATYPE_CLASS:
+    case N::PROGRAM:
+    case N::KEY:
+    case N::CONDITION:
+    case N::METHOD:
+        break;
+
+    default:
+        std::cout << "writing separator" << std::endl;
+        this->writeSeparator();
+        break;
+    }
+    // Always write a new line for clarity
+    if (node->get_type() != N::COMMENT && node->get_type() != N::ML_COMMENT)
+        this->writeLn();
+}
+
 void CodeGenerator::generate_code(const AST &ast)
 {
     this->preamble();
@@ -96,6 +140,7 @@ void CodeGenerator::generate_code(const AST &ast)
     {
         this->generate(node);
         this->postgenerate_action();
+        this->ensure_separator(node);
     }
 
     this->postamble();
@@ -118,6 +163,39 @@ std::string CodeGenerator::generate_type_annotation(const std::unordered_set<Dat
 ClassSymbolTable *CodeGenerator::get_current_class() const
 {
     return this->current_class;
+}
+
+std::string CodeGenerator::get_current_indent()
+{
+    std::string result;
+    for (size_t i = 0; i < this->indent_level; i++)
+    {
+        result += this->indent;
+    }
+    return result;
+}
+
+void CodeGenerator::increment_indent()
+{
+    this->indent_level++;
+}
+
+void CodeGenerator::decrement_indent()
+{
+    if (this->indent_level > 0)
+    {
+        this->indent_level--;
+    }
+}
+
+void CodeGenerator::write_current_indent()
+{
+    this->write(this->get_current_indent());
+}
+
+void CodeGenerator::write_with_indent(const std::string &code, bool apply_separator)
+{
+    this->write(this->get_current_indent() + code, apply_separator);
 }
 
 void CodeGenerator::set_current_class(ClassSymbolTable *class_symbol_table)
@@ -180,7 +258,7 @@ void CodeGenerator::generate_function_args(const AST_Node *args)
 void CodeGenerator::generate_function_call(const AST_Node *node)
 {
 
-    const std::string &name = node->get_value();
+    const std::string &name = node->get_meta_or_val();
     std::string n = this->translate_identifiers(name);
 
     this->write(n + "(");
