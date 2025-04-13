@@ -75,18 +75,16 @@ public:
 
     static inline void trim(std::string &str, char left, char right)
     {
-        // size_t start_ix = 0;
-        // size_t end_ix = str.size();
+        size_t start_ix = 0;
+        size_t end_ix = str.size();
 
-        // while (start_ix < end_ix && str[start_ix] == left && str[end_ix - 1] == right)
-        // {
-        //     start_ix++;
-        //     end_ix--;
-        // }
+        while (start_ix < end_ix && str[start_ix] == left && str[end_ix - 1] == right)
+        {
+            start_ix++;
+            end_ix--;
+        }
 
-        // str = str.substr(start_ix, end_ix - start_ix);
-        ltrim(str, left);
-        rtrim(str, right);
+        str = str.substr(start_ix, end_ix - start_ix);
     }
 
     static inline void trim(std::string &str, char c)
