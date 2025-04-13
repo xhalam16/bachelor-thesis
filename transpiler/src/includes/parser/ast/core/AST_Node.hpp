@@ -8,7 +8,6 @@
 class AST_Node
 {
 public:
-    // TODO: possibly generic
     enum class NodeType
     {
         PROGRAM,
@@ -52,6 +51,8 @@ private:
 
     std::string value;
 
+    mutable std::string meta_value;
+
     NodeType type;
 
     AST_Node *parent;
@@ -63,6 +64,8 @@ private:
     std::vector<std::pair<const AST_Node *, const AST_Node *>> comments;
 
 public:
+    std::string type_to_string() const;
+
     AST_Node(const std::string &value, const NodeType type = NodeType::UNKNOWN);
 
     AST_Node(const AST_Node &other);
@@ -137,4 +140,12 @@ public:
     std::vector<const AST_Node *> get_children_mixed() const;
 
     constexpr bool is_comment() const;
+
+    void set_meta_value(const std::string &meta_value) const;
+
+    const std::string &get_meta_value() const;
+
+    const std::string &get_meta_or_val() const;
+
+    bool equals(const AST_Node *other) const;
 };
