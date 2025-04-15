@@ -4,6 +4,7 @@
 #include "parser/ParsingStrategy.hpp"
 #include "semantics/SemanticStrategy.hpp"
 #include "code_generator/CodeGenStrategy.hpp"
+#include "core/BaseStrategy.hpp"
 #include <string>
 #include <regex>
 
@@ -11,7 +12,8 @@ class PHPStrategy : public PreprocessingStrategy,
                     public LexAnalysisStrategy<PHPTokenType>,
                     public ParsingStrategy,
                     public SemanticStrategy,
-                    public CodeGenStrategy
+                    public CodeGenStrategy,
+                    public BaseStrategy
 {
 
     void remove_php_tags(std::string &content);
@@ -36,6 +38,8 @@ class PHPStrategy : public PreprocessingStrategy,
     void expand_includes(std::string &content, const std::regex &include_regex);
 
 public:
+    PHPStrategy() = default;
+
     virtual void process(std::string &code) override final;
 
     virtual const TokenRegexMappingType<PHPTokenType> get_regex_mapping() const override final;

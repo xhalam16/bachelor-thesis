@@ -4,14 +4,18 @@
 #include "parser/ParsingStrategy.hpp"
 #include "semantics/SemanticStrategy.hpp"
 #include "code_generator/CodeGenStrategy.hpp"
+#include "core/BaseStrategy.hpp"
 
 class PythonStrategy : public PreprocessingStrategy,
                        public LexAnalysisStrategy<PythonTokenType>,
                        public ParsingStrategy,
                        public SemanticStrategy,
-                       public CodeGenStrategy
+                       public CodeGenStrategy,
+                       public BaseStrategy
 {
 public:
+    PythonStrategy() = default;
+
     virtual void process(std::string &code) override final;
 
     virtual const TokenRegexMappingType<PythonTokenType> get_regex_mapping() const override final;

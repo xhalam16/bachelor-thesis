@@ -9,8 +9,9 @@
 #include "parser/grammar/Grammar.hpp"
 #include "code_generator/PythonCodeGenerator.hpp"
 #include "code_generator/CodeGenStrategy.hpp"
+#include "languages/strategies/core/BaseStrategy.hpp"
 
-void *determine_strategy(const Language srcLang)
+BaseStrategy *determine_strategy(const Language srcLang)
 {
     switch (srcLang)
     {
@@ -26,12 +27,12 @@ void *determine_strategy(const Language srcLang)
 template <typename T>
 void action(const Language src_lang, const std::string &fpath)
 {
-    void *strategy = determine_strategy(src_lang);
-    PreprocessingStrategy *preproc_strategy = static_cast<PreprocessingStrategy *>(strategy);
-    LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(preproc_strategy);
-    ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(preproc_strategy);
-    SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(preproc_strategy);
-    CodeGenStrategy *codegen_strategy = dynamic_cast<CodeGenStrategy *>(preproc_strategy);
+    BaseStrategy *strategy = determine_strategy(src_lang);
+    PreprocessingStrategy *preproc_strategy = dynamic_cast<PreprocessingStrategy *>(strategy);
+    LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(strategy);
+    ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(strategy);
+    SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(strategy);
+    CodeGenStrategy *codegen_strategy = dynamic_cast<CodeGenStrategy *>(strategy);
 
     Preprocessor p(fpath);
     p.set_strategy(preproc_strategy);
@@ -43,13 +44,22 @@ void action(const Language src_lang, const std::string &fpath)
     SemanticAnalyzer semantic_analyzer(semantic_strategy);
 
     Parser<T> parser(scanner, semantic_analyzer, parsing_strategy);
-    bool result = parser.parse(processed_content);
-    if (!result)
+    try
     {
-        throw std::runtime_error("Parsing failed");
+        bool result = parser.parse(processed_content);
+
+        if (!result)
+        {
+            throw std::runtime_error("Parsing failed");
+        }
+        std::cout << "Parsing result:" << result << std::endl;
+    }
+    catch (...)
+    {
+        delete strategy;
+        throw;
     }
 
-    std::cout << "Parsing result:" << result << std::endl;
     // std::cout << parser.get_ast() << std::endl;
     parser.get_ast().printDot("ast.dot");
     GlobalSymbolTable::get_instance().print("gst.txt");
@@ -58,6 +68,10 @@ void action(const Language src_lang, const std::string &fpath)
     CodeGenerator *gen = codegen_strategy->get_code_generator("output" + file_extension);
 
     gen->generate_code(parser.get_ast());
+
+    // parser.destroy_ast();
+    delete strategy;
+    delete gen;
 }
 
 int main(int argc, char *argv[])
