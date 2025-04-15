@@ -73,7 +73,7 @@ protected:
 
     virtual std::string translate_identifiers(const std::string &name) abstract;
 
-    virtual std::string translate_datatypes(DataType type, bool nullable = false) abstract;
+    virtual std::string translate_datatypes(const DataType &type, bool nullable = false) abstract;
 
     virtual void transpile_comment(const std::string &comment) abstract;
 

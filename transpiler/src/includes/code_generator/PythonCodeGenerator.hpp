@@ -78,7 +78,7 @@ class PythonCodeGenerator : public CodeGenerator
 
     virtual std::string translate_identifiers(const std::string &id) override final;
 
-    virtual std::string translate_datatypes(DataType type, bool nullable = false) override final;
+    virtual std::string translate_datatypes(const DataType &type, bool nullable = false) override final;
 
     virtual void transpile_comment(const std::string &comment) override final;
 

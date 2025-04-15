@@ -113,7 +113,7 @@ std::string PHPCodeGenerator::translate_identifiers(const std::string &id)
     return id;
 }
 
-std::string PHPCodeGenerator::translate_datatypes(DataType type, bool nullable)
+std::string PHPCodeGenerator::translate_datatypes(const DataType &type, bool nullable)
 {
     // Translate PHP datatypes to Python datatypes
     DataType::DataTypeEnum type_enum = type.type_name;
@@ -621,7 +621,8 @@ void PHPCodeGenerator::generate_iterable(const AST_Node *node)
     {
         AST_Node array_without_dot = *node;
 
-        delete array_without_dot.get_furthest_right_child();
+        // delete array_without_dot.get_furthest_right_child();
+        array_without_dot.get_furthest_right_child()->remove_self_from_parent();
 
         this->generate(&array_without_dot);
     }

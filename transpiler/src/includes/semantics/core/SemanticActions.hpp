@@ -120,10 +120,10 @@ protected:
     virtual bool is_arithmetic_op(const std::string &op) const abstract;
 
     // For binary operators
-    virtual DType determine_type(DataType left, DataType right, const std::string &op, bool strict_assign = false) const abstract;
+    virtual DType determine_type(const DataType &left, const DataType &right, const std::string &op, bool strict_assign = false) const abstract;
 
     // For unary operators
-    virtual DType determine_type(DataType operand, const std::string &op) const abstract;
+    virtual DType determine_type(const DataType &operand, const std::string &op) const abstract;
 
     bool are_compatible(const DataType &left, const DataType &right, const std::string &op) const;
 

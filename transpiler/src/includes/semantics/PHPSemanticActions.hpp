@@ -25,9 +25,9 @@ protected:
 
     virtual void add_builtin_features() override final;
 
-    virtual DType determine_type(DataType left, DataType right, const std::string &op, bool strict_assign = false) const override final;
+    virtual DType determine_type(const DataType &left, const DataType &right, const std::string &op, bool strict_assign = false) const override final;
 
-    virtual DType determine_type(DataType operand, const std::string &op) const override final;
+    virtual DType determine_type(const DataType &operand, const std::string &op) const override final;
 
     virtual bool is_this(const AST_Node *expression) const override final;
 

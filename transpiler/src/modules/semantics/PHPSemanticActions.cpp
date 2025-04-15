@@ -186,7 +186,7 @@ bool PHPSemanticActions::is_arithmetic_op(const std::string &op) const
     return op == "+" || op == "-" || op == "*" || op == "/";
 }
 
-DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType left, DataType right, const std::string &op, bool strict_assign) const
+DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, const DataType &right, const std::string &op, bool strict_assign) const
 {
     // Logic for determining type of binary operation
     // We need to check:
@@ -324,7 +324,7 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType left, DataTyp
     return DType::UNKNOWN;
 }
 
-DataType::DataTypeEnum PHPSemanticActions::determine_type(DataType operand, const std::string &op) const
+DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &operand, const std::string &op) const
 {
     // Logic for determining type of unary operation
     // We need to check:

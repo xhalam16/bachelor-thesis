@@ -369,7 +369,7 @@ const std::unordered_set<DataType> &PythonCodeGenerator::get_class_member_types(
     return this->get_current_class()->get_symbol(var).get_data_types();
 }
 
-std::string PythonCodeGenerator::translate_datatypes(DataType type, bool nullable)
+std::string PythonCodeGenerator::translate_datatypes(const DataType &type, bool nullable)
 {
     // Translate PHP datatypes to Python datatypes
     std::string res("");
