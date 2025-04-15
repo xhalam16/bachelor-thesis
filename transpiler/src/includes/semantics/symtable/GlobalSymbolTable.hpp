@@ -2,10 +2,11 @@
 #include "core/SymbolTable.hpp"
 #include "ClassSymbolTable.hpp"
 #include "FunctionSymbolTable.hpp"
+#include <memory>
 // Singleton class for the global symbol table
 class GlobalSymbolTable : public SymbolTable
 {
-    static GlobalSymbolTable *instance;
+    static std::unique_ptr<GlobalSymbolTable> instance;
 
     GlobalSymbolTable() = default;
 
@@ -28,11 +29,11 @@ public:
 
     void add_class(const std::string &class_name);
 
-    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table = nullptr, DataType return_type = DataType(DataType::DataTypeEnum::VOID));
+    void add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table = nullptr, const DataType &return_type = DataType(DataType::DataTypeEnum::VOID));
 
     void add_function(const std::string &func_name,
                       const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                      DataType return_type = DataType(DataType::DataTypeEnum::VOID),
+                      const DataType &return_type = DataType(DataType::DataTypeEnum::VOID),
                       FunctionSymbolTable *function_symbol_table = nullptr);
 
     void add_function(const std::string &func_name,

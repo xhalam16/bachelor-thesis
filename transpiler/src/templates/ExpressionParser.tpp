@@ -293,6 +293,10 @@ static inline void print_stack(const DirectAccessStack<ExpressionParserStackElem
 template <typename T>
 static void cleanup(ExpressionParserStackElement &e)
 {
+
+    std::cout << "\n\n\n\n\n\n\n"
+              << "Cleaning up stack element " << e.to_string() << std::endl;
+
     if (e.is_terminal())
         delete static_cast<const Token<T> *>(e.data);
     else if (e.is_nonterminal())
@@ -551,12 +555,11 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
          (this->parent_parser.current_token == TokenType::T_RPAREN &&
           furthest_terminal != TokenType::T_LPAREN)))
     {
-        print_stack(stack);
         this->parent_parser.next_token();
         if (this->has_only_end(stack))
         {
             std::cout << "has only end" << std::endl;
-            return stack.clear(cleanup<TokenType>); // this is return true
+            return stack.clear(); // this is return true
         }
     }
     else
@@ -930,7 +933,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
     const PrecedenceTable &prec_table = this->precedence_table;
     const Symbol shifter = "<";
     // prec_table.print();
-    DirectAccessStack<StackElement> stack;
+    DirectAccessStack<StackElement> stack(cleanup<TokenType>);
     // const Symbol &start_symbol = this->expression_grammar.start_nonterminal();
     stack.push(StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER));
     print_stack(stack);
@@ -963,6 +966,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             ExpParserAction status = this->parent_parser_handle_function_call(exp_end_marker, right_derivation_sequence, stack);
             if (status != ExpParserAction::EXP_PARSER_CONTINUE)
             {
+                stack.clear();
                 return status;
             }
 
@@ -981,6 +985,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
             if (status != ExpParserAction::EXP_PARSER_CONTINUE)
             {
+                stack.clear();
                 return status;
             }
 
@@ -995,6 +1000,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                                                                                 stack);
             if (status != ExpParserAction::EXP_PARSER_CONTINUE)
             {
+                stack.clear();
                 return status;
             }
 
@@ -1010,6 +1016,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
             if (status != ExpParserAction::EXP_PARSER_CONTINUE)
             {
+                stack.clear();
                 return status;
             }
 
@@ -1034,12 +1041,13 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
 
         // const Token<TokenType> current_token = this->parent_parser.current_token;
         const Token<TokenType> *current_token = new Token<TokenType>(curr_token);
-        std::cout << "current token is " << *current_token << std::endl;
+        // std::cout << "current token is " << current_token << std::endl;
         b = this->token_to_precedence_key(*current_token); // column
         transform_b(b, exp_end_marker, opening_parenthesis_cnt);
 
         if (b == ":=" && opening_parenthesis_cnt == 0)
         {
+            stack.clear();
             throw std::runtime_error("Walrus operator `:=` must be enclosed in parentheses");
         }
 
@@ -1047,7 +1055,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
         {
             std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
-            stack.clear(cleanup<TokenType>);
+            stack.clear();
             return false;
         }
 
@@ -1070,12 +1078,13 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         case PrecedenceTableOperation::SHIFT:
         {
             // replace a for a< && push(b) && read next token
-            StackElement before = is_end_marker ? StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER) : StackElement(&nearest_top, StackElement::SymbolType::TERMINAL);
+            StackElement before = is_end_marker ? StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER)
+                                                : StackElement(&nearest_top, StackElement::SymbolType::TERMINAL);
             bool b = stack.insert_before(StackElement(&shifter, StackElement::SymbolType::SHIFTER), before);
             if (!b)
             {
                 std::cerr << "Expression parser: Error inserting shifter" << std::endl;
-                stack.clear(cleanup<TokenType>);
+                stack.clear();
                 return false;
             }
             stack.push(StackElement(current_token, StackElement::SymbolType::TERMINAL));
@@ -1088,6 +1097,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         case PrecedenceTableOperation::REDUCE:
             try
             {
+                delete current_token;
                 // if <y on top of stack, then find rule r: X -> Y, where X is the _highest_ nonterminal AND Y derives y
                 // print_stack(stack);
                 std::vector<StackElement> str_on_stack = stack.elements_before_first(StackElement(&shifter, StackElement::SymbolType::SHIFTER), false);
@@ -1095,7 +1105,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 if (str_on_stack.size() == 0)
                 {
                     std::cerr << "Expression parser: No string y or no < on the stack" << std::endl;
-                    stack.clear(cleanup<TokenType>);
+                    stack.clear();
                     return false;
                 }
 
@@ -1130,7 +1140,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 std::cout << "Topmost rule is " << topmost.to_string() << std::endl;
 
                 // +1 because we want to remove the shifter as well
-                stack.pop(str_on_stack.size() + 1, cleanup<TokenType>);
+                stack.pop(str_on_stack.size() + 1);
                 // stack.push(topmost.get_lhs());
                 Symbol *lhs = new Symbol(topmost.get_lhs());
                 stack.push(StackElement(lhs, StackElement::SymbolType::NONTERMINAL));
@@ -1140,7 +1150,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             catch (const std::runtime_error &e)
             {
                 std::cerr << "Expression parser: " << e.what() << std::endl;
-                stack.clear(cleanup<TokenType>);
+                stack.clear();
                 return false;
             }
 
@@ -1148,7 +1158,7 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         {
             // error
             std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
-            stack.clear(cleanup<TokenType>);
+            stack.clear();
             return false;
             break;
         }
@@ -1156,14 +1166,14 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         default:
             // should not happen
             std::cerr << "Expression parser: Unexpected error" << std::endl;
-            stack.clear(cleanup<TokenType>);
+            stack.clear();
             return false;
             break;
         }
 
     } while (!(b == Grammar::EXP_END_MARKER_PLACEHOLDER && this->has_only_end(stack)));
 
-    stack.clear(cleanup<TokenType>);
+    stack.clear();
     return true;
 }
 

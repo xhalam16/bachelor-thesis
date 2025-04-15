@@ -64,3 +64,9 @@ void SemanticAnalyzer::handle_comment(const Comment &comment)
 {
     this->semantic_ast_actions->append_comment(comment);
 }
+
+SemanticAnalyzer::~SemanticAnalyzer() noexcept
+{
+    delete this->semantic_actions;
+    delete this->semantic_ast_actions;
+}

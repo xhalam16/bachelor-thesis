@@ -262,7 +262,8 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     {
         AST_Node array_without_dot = *array;
 
-        delete array_without_dot.get_furthest_right_child();
+        // delete array_without_dot.get_furthest_right_child();
+        array_without_dot.get_furthest_right_child()->remove_self_from_parent();
 
         op = "dict_functions";
         array_types = this->infer_type(&array_without_dot);
@@ -284,7 +285,7 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     this->perform_semantic_action(block);
 }
 
-DataType::DataTypeEnum PythonSemanticActions::determine_type(DataType operand, const std::string &op) const
+DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &operand, const std::string &op) const
 {
     // Logic for determining type based on operation
     // For example, if op is "+", return the type of the result
@@ -320,7 +321,7 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(DataType operand, c
     return DType::UNKNOWN;
 }
 
-DataType::DataTypeEnum PythonSemanticActions::determine_type(DataType left, DataType right, const std::string &op, bool strict_assign) const
+DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &left, const DataType &right, const std::string &op, bool strict_assign) const
 {
     // Logic for determining type based on operation
     // For example, if op is "+", return the type of the result

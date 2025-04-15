@@ -33,7 +33,7 @@ void ClassSymbolTable::add_class_variable(const std::string &var_name, AccessSpe
     }
 }
 
-void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, DataType return_type)
+void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, const DataType &return_type)
 {
     // TODO: parameters
     try
@@ -49,7 +49,7 @@ void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifie
 void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec,
                                   FunctionSymbolTable *function_symbol_table,
                                   const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                                  DataType return_type)
+                                  const DataType &return_type)
 {
     this->add_method(method_name, access_spec, function_symbol_table, return_type);
 
@@ -204,4 +204,19 @@ void ClassSymbolTable::change_access_specifier(const std::string &name, AccessSp
     }
 
     this->table[name].access_specifier = new_access_specifier;
+}
+
+ClassSymbolTable::~ClassSymbolTable()
+{
+
+    for (auto &entry : this->table)
+    {
+        if (entry.second.symbol_type.is_function())
+        {
+            FunctionSymbolData *data = static_cast<FunctionSymbolData *>(entry.second.symbol_type.data);
+            delete data->get_function_symbol_table();
+        }
+
+        delete entry.second.symbol_type.data;
+    }
 }

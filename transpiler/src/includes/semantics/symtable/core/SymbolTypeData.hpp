@@ -35,6 +35,8 @@ public:
         FunctionParameter(const std::string &name, const std::unordered_set<DataType> &data_types, bool is_variadic = false);
 
         FunctionParameter(const FunctionParameter &other);
+
+        ~FunctionParameter() = default;
     };
 
 private:
@@ -42,7 +44,9 @@ private:
 
     size_t non_variadic_count;
 
-    FunctionSymbolTable *function_symbol_table;
+    // Note: Owns the function symbol table
+    // However, we cannot delete it, because its forward declared
+    FunctionSymbolTable *const function_symbol_table;
 
 public:
     FunctionSymbolData(FunctionSymbolTable *function_symbol_table, const std::vector<FunctionParameter> &parameters = {});
@@ -62,10 +66,13 @@ public:
     bool has_variadic_params() const;
 
     virtual void print(std::ostream &os = std::cout) const override;
+
+    virtual ~FunctionSymbolData() override = default;
 };
 
 class ClassSymbolData : public SymbolTypeData
 {
+    // Note: Owns the class symbol table
     ClassSymbolTable *class_symbol_table;
 
 public:
@@ -76,11 +83,14 @@ public:
     void set_class_symbol_table(ClassSymbolTable *class_symbol_table);
 
     virtual void print(std::ostream &os = std::cout) const override;
+
+    virtual ~ClassSymbolData() override = default;
 };
 
 class GlobalRefSymbolData : public SymbolTypeData
 {
-    SymtableElement *reference;
+    // Does not own, therefore does not delete
+    SymtableElement *const reference;
 
 public:
     GlobalRefSymbolData(SymtableElement *reference);
@@ -88,4 +98,6 @@ public:
     SymtableElement *get_reference();
 
     virtual void print(std::ostream &os = std::cout) const override;
+
+    virtual ~GlobalRefSymbolData() override = default;
 };

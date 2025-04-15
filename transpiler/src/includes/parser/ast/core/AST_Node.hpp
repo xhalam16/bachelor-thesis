@@ -116,6 +116,8 @@ public:
 
     const AST_Node *get_furthest_right_child(NodeType stop_when = NodeType::UNKNOWN) const;
 
+    AST_Node *get_furthest_right_child(NodeType stop_when = NodeType::UNKNOWN);
+
     // The callback does NOT modify children
     void foreach_child(const std::function<void(const AST_Node *)> &callback) const;
 
@@ -148,4 +150,6 @@ public:
     const std::string &get_meta_or_val() const;
 
     bool equals(const AST_Node *other) const;
+
+    void remove_self_from_parent(bool destroy_itself = true);
 };

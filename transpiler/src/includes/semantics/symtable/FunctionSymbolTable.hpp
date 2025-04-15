@@ -5,6 +5,7 @@ class FunctionSymbolTable : public SymbolTable
 {
     const std::string function_name;
 
+    // Note: Does not own
     ClassSymbolTable *cls;
 
 public:

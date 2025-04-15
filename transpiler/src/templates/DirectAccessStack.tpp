@@ -7,6 +7,7 @@ template <typename D>
 DirectAccessStack<D>::DirectAccessStack(const DirectAccessStack &other)
 {
     this->stack = other.stack;
+    this->cleanup_func = other.cleanup_func;
 }
 
 template <typename D>
@@ -16,7 +17,15 @@ DirectAccessStack<D> &DirectAccessStack<D>::operator=(const DirectAccessStack &o
     {
         this->stack = other.stack;
     }
+
+    this->cleanup_func = other.cleanup_func;
+
     return *this;
+}
+
+template <typename D>
+DirectAccessStack<D>::DirectAccessStack(std::function<void(D &)> cleanup_func) : cleanup_func(cleanup_func)
+{
 }
 
 template <typename D>
@@ -32,13 +41,13 @@ const D &DirectAccessStack<D>::top() const
 }
 
 template <typename D>
-void DirectAccessStack<D>::pop(int n, void (*cleanup)(D &))
+void DirectAccessStack<D>::pop(int n)
 {
     for (int i = 0; i < n; i++)
     {
-        if (cleanup != nullptr)
+        if (this->cleanup_func)
         {
-            cleanup(this->stack.front());
+            this->cleanup_func(this->stack.front());
         }
         this->stack.pop_front();
     }
@@ -163,8 +172,9 @@ void DirectAccessStack<D>::reverse()
 // returns true so it can be short-circuited
 // Like: return should_clear() && clear();
 template <typename D>
-bool DirectAccessStack<D>::clear(void (*cleanup)(D &))
+bool DirectAccessStack<D>::clear()
 {
-    this->pop(this->size(), cleanup);
+
+    this->pop(this->size());
     return true;
 }

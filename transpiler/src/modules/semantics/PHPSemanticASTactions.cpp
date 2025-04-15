@@ -321,7 +321,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     else if (rule_key == "INHERITANCE->eps")
     {
         this->pop();
-        delete helper_ptr; // since no inheritance, delete the node
+        // delete helper_ptr; // since no inheritance, delete the node
+        helper_ptr->remove_self_from_parent();
         helper_ptr = nullptr;
     }
     else if (rule.get_lhs() == "ACCESSMODIFIER")
@@ -341,7 +342,10 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "RETURNTYPESPEC->eps")
     {
-        delete this->get_queue_back();
+        // delete this->get_queue_back();
+        AST_Node *return_type = this->get_queue_back();
+        return_type->remove_self_from_parent();
+        // delete return_type;
     }
     else if (rule_key == "CLASSBODY->eps")
     {
@@ -563,7 +567,10 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     else if (rule_key == "PARAMETERS->eps" || rule_key == "PARAMETERSREST->eps")
     {
+        std::cout << "helper ptr has value: " << helper_ptr->get_value() << std::endl;
+        const AST_Node *p = helper_ptr->get_parent();
         helper_ptr = nullptr;
+        p->print();
     }
     else if (rule_key == "PARAMETERS->DATATYPE VARIABLE PARAMETERSREST" ||
              rule_key == "PARAMETERSREST->, DATATYPE VARIABLE PARAMETERSREST")
@@ -604,7 +611,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
         // arguments->get_parent()->print();
 
-        delete arguments;
+        // delete arguments;
+        arguments->remove_self_from_parent();
         // this->pop(QDIR::BACK);
     }
 
@@ -725,7 +733,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     else if (rule_key == "VARSPEC->eps")
     {
         this->fill_symtable("", IDType::FOREACH_KEY_TO_VAL); // Changes the datatype of the newly added key to value in the symbol table
-        delete this->get_queue_back();
+        // delete this->get_queue_back();
+        this->get_queue_back()->remove_self_from_parent();
     }
     else if (rule_key == "VARSPEC->=> VARIABLE")
     {

@@ -4,7 +4,6 @@
 SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root_value),
                                                                         global_symbol_table(GlobalSymbolTable::get_instance()),
                                                                         current_class_symbol_table(),
-                                                                        last_node(ast.get_root()),
                                                                         next_id_type(IDType::NONE),
                                                                         next_identifier_variable(false),
                                                                         next_id_expression(false),
@@ -245,6 +244,11 @@ void SemanticASTactions::add_tree_node(AST_Node *node, SemanticASTactions::QDIR 
             parent->set_value(node->get_value());
             parent->set_type(node->get_type());
             parent->override_children(node);
+            // parent = std::move(node);
+
+            // std::cout << "is outside block" << std::endl;
+            // exit(1);
+            node->remove_self_from_parent();
         }
         else
         {
@@ -751,7 +755,6 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     bool param = false;
     bool catch_data_type = false;
     std::string v = this->next_datatype_nullable ? this->make_optional_dtype(id_value) : id_value;
-    AST_Node *id_node = new AST_Node(v, t);
 
     if (this->next_id_expression)
     {
@@ -770,12 +773,14 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     }
     else if (next_id == IDType::CATCH_PARAM)
     {
+        AST_Node *id_node = new AST_Node(v, t);
         this->append(id_node, QDIR::BACK);
         this->pop(QDIR::BACK);
     }
     else if (next_id == IDType::PARAMETER)
     {
         std::cout << "parameter value: " << id_value << std::endl;
+        AST_Node *id_node = new AST_Node(v, t);
         // this->append(id_node, QDIR::BACK);
         this->ast_handle_param(id_node);
         this->pop(QDIR::BACK);
@@ -783,6 +788,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     else if (next_id == IDType::GLOBAL)
     {
         std::cout << "branch 4" << std::endl;
+        AST_Node *id_node = new AST_Node(v, t);
         this->append(id_node, QDIR::BACK);
     }
     else if (next_id == IDType::OBJECT_PROPERTY)
@@ -804,6 +810,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
         }
         else
         {
+            AST_Node *id_node = new AST_Node(v, t);
             this->append(id_node, QDIR::BACK);
         }
     }
@@ -825,6 +832,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
         this->change_value_front(v, t,
                                  should_pop);
     }
+
     this->next_identifier_variable = false;
 
     this->fill_symtable(v, next_id, get_access_specifier());
@@ -1214,4 +1222,9 @@ void SemanticASTactions::ast_INDEX()
     AST_Node *index = this->make_tree("Index", Node::EXPRESSION);
 
     this->append(index, QDIR::BACK, false, true);
+}
+
+SemanticASTactions::~SemanticASTactions()
+{
+    this->ast.clear();
 }

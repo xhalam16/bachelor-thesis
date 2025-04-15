@@ -1,5 +1,6 @@
 #pragma once
 #include <forward_list>
+#include <functional>
 
 // Custom stack ADT that allows insertion at any position
 // Can also access elements at any position
@@ -9,8 +10,10 @@ class DirectAccessStack
 {
     std::forward_list<D> stack;
 
+    std::function<void(D &)> cleanup_func;
+
 public:
-    DirectAccessStack() = default;
+    DirectAccessStack(std::function<void(D &)> cleanup_func = nullptr);
 
     DirectAccessStack(const DirectAccessStack &other);
 
@@ -20,7 +23,7 @@ public:
 
     const D &top() const;
 
-    void pop(int n = 1, void (*cleanup)(D &) = nullptr);
+    void pop(int n = 1);
 
     // index 0 is the top
     const D &at(size_t index) const;
@@ -45,7 +48,9 @@ public:
 
     void reverse();
 
-    bool clear(void (*cleanup)(D &) = nullptr);
+    bool clear();
+
+    ~DirectAccessStack() = default;
 };
 
 #include "../templates/DirectAccessStack.tpp"

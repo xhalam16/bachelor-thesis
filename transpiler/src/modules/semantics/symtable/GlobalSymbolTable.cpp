@@ -1,12 +1,12 @@
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 
-GlobalSymbolTable *GlobalSymbolTable::instance = nullptr;
+std::unique_ptr<GlobalSymbolTable> GlobalSymbolTable::instance = nullptr;
 
 GlobalSymbolTable &GlobalSymbolTable::get_instance()
 {
     if (instance == nullptr)
     {
-        instance = new GlobalSymbolTable();
+        instance = std::unique_ptr<GlobalSymbolTable>(new GlobalSymbolTable());
     }
 
     return *instance;
@@ -14,7 +14,29 @@ GlobalSymbolTable &GlobalSymbolTable::get_instance()
 
 GlobalSymbolTable::~GlobalSymbolTable()
 {
-    delete instance;
+
+    for (auto &entry : this->table)
+    {
+        SymtableElement &elem = entry.second;
+        if (elem.symbol_type.is_class())
+        {
+            ClassSymbolData *class_data = static_cast<ClassSymbolData *>(elem.symbol_type.data);
+            if (class_data != nullptr)
+            {
+                delete class_data->get_class_symbol_table();
+            }
+        }
+        else if (elem.symbol_type.is_function())
+        {
+            FunctionSymbolData *func_data = static_cast<FunctionSymbolData *>(elem.symbol_type.data);
+            if (func_data != nullptr)
+            {
+                delete func_data->get_function_symbol_table();
+            }
+        }
+
+        delete elem.symbol_type.data;
+    }
 }
 
 void GlobalSymbolTable::add_class(const std::string &class_name, ClassSymbolTable *table)
@@ -39,7 +61,7 @@ void GlobalSymbolTable::add_class(const std::string &class_name)
     this->add_class(class_name, new ClassSymbolTable(class_name));
 }
 
-void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table, DataType return_type)
+void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbolTable *function_symbol_table, const DataType &return_type)
 {
     try
     {
@@ -57,7 +79,7 @@ void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbo
 
 void GlobalSymbolTable::add_function(const std::string &func_name,
                                      const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                                     DataType return_type,
+                                     const DataType &return_type,
                                      FunctionSymbolTable *function_symbol_table)
 {
     this->add_function(func_name, function_symbol_table, return_type);

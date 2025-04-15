@@ -18,6 +18,7 @@ std::unordered_set<DataType> PythonSemanticASTactions::types_from_string(const s
 void PythonSemanticASTactions::ast_handle_param(AST_Node *param)
 {
     this->append_or_override(param->get_value(), param->get_type(), QDIR::BACK);
+    delete param;
 }
 
 bool PythonSemanticASTactions::is_assign_op(const std::string &op) const
@@ -79,7 +80,8 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     else if (rule_key == "INHERITANCE->eps")
     {
         this->pop();
-        delete helper_ptr; // since no inheritance, delete the node
+        // delete helper_ptr; // since no inheritance, delete the node
+        helper_ptr->remove_self_from_parent();
         helper_ptr = nullptr;
     }
     else if (r.get_lhs() == "CLASSSTATEMENT")
@@ -181,10 +183,11 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     else if (rule_key == "EXPORASSIGNREST->eps")
     {
         if (this->get_queue().size() > 0)
-            delete this->get_queue_back();
+            this->get_queue_back()->remove_self_from_parent();
 
         assign_node->transfer_children_to_parent();
-        delete assign_node;
+        // delete assign_node;
+        assign_node->remove_self_from_parent();
 
         assign_node = nullptr;
     }
@@ -248,7 +251,8 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     }
     else if (rule_key == "RETURNTYPESPEC->eps")
     {
-        delete this->get_queue_back();
+        // delete this->get_queue_back();
+        this->get_queue_back()->remove_self_from_parent();
     }
     else if (rule_key == "FUNCTIONBLOCK->BLOCK")
     {
@@ -441,7 +445,8 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     else if (rule_key == "FORVARSREST->eps")
     {
         this->fill_symtable("", IDType::FOREACH_KEY_TO_VAL);
-        delete this->get_queue_back();
+        // delete this->get_queue_back();
+        this->get_queue_back()->remove_self_from_parent();
     }
     else if (rule_key == "FORVARSREST->, VARIABLE")
     {
@@ -470,7 +475,8 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
 
         // arguments->get_parent()->print();
 
-        delete arguments;
+        // delete arguments;
+        arguments->remove_self_from_parent();
         // this->pop(QDIR::BACK);
     }
 
