@@ -3,6 +3,7 @@
 #include "semantics/symtable/ClassSymbolTable.hpp"
 #include "utils/VectorUtils.hpp"
 #include "semantics/core/SemanticASTactions.hpp"
+#include "exceptions/Exceptions.hpp"
 
 DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info) : type_name(type), additional_info(additional_info), array_types(nullptr)
 {
@@ -81,14 +82,14 @@ std::vector<std::string> DataType::get_class_hierarchy() const
 {
     if (this->type_name != DataTypeEnum::CLASS_INSTANCE)
     {
-        throw std::runtime_error("get_class_hierarchy() called on non-class DataType");
+        throw GeneralError("get_class_hierarchy() called on non-class DataType");
     }
 
     std::vector<std::string> hierarchy;
 
     if (!this->additional_info.has_value())
     {
-        throw std::runtime_error("Missing class name in DataType");
+        throw GeneralError("Missing class name in DataType");
     }
 
     std::string current_class = this->additional_info.value();
@@ -102,13 +103,13 @@ std::vector<std::string> DataType::get_class_hierarchy() const
         ClassSymbolData *class_data = dynamic_cast<ClassSymbolData *>(class_symbol.symbol_type.data);
         if (class_data == nullptr)
         {
-            throw std::runtime_error("Dynamic cast failed in get_class_hierarchy()");
+            throw GeneralError("Dynamic cast failed in get_class_hierarchy()");
         }
 
         ClassSymbolTable *cst = class_data->get_class_symbol_table();
         if (cst == nullptr)
         {
-            throw std::runtime_error("ClassSymbolTable ptr is nullptr in get_class_hierarchy()");
+            throw GeneralError("ClassSymbolTable ptr is nullptr in get_class_hierarchy()");
         }
 
         if (cst->get_parent() == nullptr)
@@ -189,7 +190,7 @@ bool DataType::is_polymorphic_assignable(const DataType &other) const
 
     if (other.type_name != DataTypeEnum::CLASS_INSTANCE || this->type_name != DataTypeEnum::CLASS_INSTANCE)
     {
-        throw std::runtime_error("is_polymorphic_assignable() called on non-class DataType");
+        throw GeneralError("is_polymorphic_assignable() called on non-class DataType");
     }
 
     if (!other.additional_info.has_value())
@@ -274,7 +275,7 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
         }
         else
         {
-            throw std::runtime_error("Unknown data type: " + type_name);
+            throw SemanticError("Unknown data type: " + type_name);
         }
     }
 
@@ -297,7 +298,7 @@ const std::unordered_set<DataType> &DataType::get_array_types() const
 {
     if (this->array_types == nullptr)
     {
-        throw std::runtime_error("Array types not set");
+        throw SemanticError("Array types not set");
     }
 
     return *array_types;
@@ -305,11 +306,7 @@ const std::unordered_set<DataType> &DataType::get_array_types() const
 
 void DataType::set_array_types(const std::unordered_set<DataType> &array_types)
 {
-    std::cout << "setting arr types" << std::endl;
-    std::cout << "array types: " << array_types.size() << std::endl;
     this->array_types = new std::unordered_set<DataType>(array_types);
-    std::cout << "array types set size: " << this->array_types->size() << std::endl;
-    // exit(1);
 }
 
 std::unordered_set<DataType> DataType::datatype_any()

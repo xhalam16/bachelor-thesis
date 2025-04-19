@@ -191,7 +191,7 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
     const std::string &name = definition->get_leftmost_child()->get_value();
     if (definition->get_children_count() == 4 && name == "__init__")
     {
-        throw std::runtime_error("Constructor cannot have a return type");
+        throw SemanticError("Constructor cannot have a return type");
     }
 
     this->ensure_return_all_paths(definition);
@@ -214,7 +214,7 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
     if (parameters.size() == 0 || parameters[0].name != "self")
     {
         std::cout << "parameters size is " << parameters.size() << std::endl;
-        throw std::runtime_error("Method " + method_table->get_function_fullname() + " must have a `self` parameter as the first argument");
+        throw SemanticError("Method " + method_table->get_function_fullname() + " must have a `self` parameter as the first argument");
     }
 
     this->perform_semantic_action(methodBody);
@@ -244,15 +244,15 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
 
     if (has_key && !is_dot_items && !is_enumerate)
     {
-        throw std::runtime_error("For...in loop with specified key must use .items() for dictionaries and enumerate() for lists");
+        throw ValueError("For...in loop with specified key must use .items() for dictionaries and enumerate() for lists");
     }
     else if (!has_key && (is_dot_items || is_enumerate))
     {
-        throw std::runtime_error("For...in loop without specified key cannot use .items() or enumerate()");
+        throw ValueError("For...in loop without specified key cannot use .items() or enumerate()");
     }
     else if (has_key && is_dot_value)
     {
-        throw std::runtime_error("For...in loop with specified key cannot use .values()");
+        throw ValueError("For...in loop with specified key cannot use .values()");
     }
 
     std::unordered_set<DataType> array_types;
@@ -279,7 +279,7 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     {
         std::string msg = (op == "[]") ? "Foreach argument must be an array or dictionary" : ".values() or .items() can only be used on a dictionary";
 
-        throw std::runtime_error(msg);
+        throw TypeError(msg);
     }
 
     this->perform_semantic_action(block);
@@ -562,7 +562,7 @@ void PythonSemanticActions::perform_semantic_action(const AST_Node *const &deter
         {
             if (!this->is_inside_loop(ast))
             {
-                throw std::runtime_error("Detected " + val + " statement outside of loop");
+                throw SyntaxError("Detected " + val + " statement outside of loop");
             }
         }
         else if (val == "TryCatchFinallyStatement")

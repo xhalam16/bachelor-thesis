@@ -22,17 +22,11 @@ class PHPSemanticASTactions : public SemanticASTactions
 
     inline void ast_COMMAND_FORLOOP();
 
-    // inline AST_Node *ast_FUNCTIONDEF();
+    inline void ast_ECHO();
 
-    // inline AST_Node *ast_RETURNSTATEMENT();
+    inline void ast_ECHO_arg();
 
-    // inline void ast_PARAMETER(AST_Node *params);
-
-    // inline void ast_GLOBAL();
-
-    // inline void ast_DATATYPE(const std::string &type_str);
-
-    // inline void ast_FUNCTIONCALL();
+    inline void ast_PARAMETER(AST_Node *params);
 
     // State variables
     bool preincrement_decrement;

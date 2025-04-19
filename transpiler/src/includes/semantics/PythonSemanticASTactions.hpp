@@ -8,6 +8,12 @@ class PythonSemanticASTactions : public SemanticASTactions
 
     bool next_string_dtype;
 
+    static inline const std::string CTOR_NAME = "__init__";
+
+    inline void ast_PARAMETER(AST_Node **param_type, AST_Node *params);
+
+    inline void ast_REGULAR_ASSIGN(AST_Node **assign_node);
+
 protected:
     virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const override final;
 

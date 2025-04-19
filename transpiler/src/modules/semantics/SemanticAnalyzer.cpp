@@ -6,45 +6,35 @@ SemanticAnalyzer::SemanticAnalyzer(SemanticStrategy *semantic_strategy)
     this->semantic_ast_actions = semantic_strategy->get_semantic_ast_actions_instance();
 }
 
-bool SemanticAnalyzer::semantic_analysis(const Rule &r)
+void SemanticAnalyzer::semantic_analysis(const Rule &r)
 {
     // Get the rule's semantic action
     // std::cout << "semantic analysis for rule " << r.to_string() << std::endl;
     // return true;
 
-    try
+    static size_t child_index = 0;
+
+    // The actions build -- check need to be delayed by one command
+    // this->semantic_build_ast(r);
+
+    if (this->semantic_ast_actions->is_statement_end(r))
     {
-        static size_t child_index = 0;
+        const AST &ast = this->get_ast();
+        const AST_Node *const root = ast.get_root();
+        bool perform_action = root->get_children_count() != 0;
 
-        // The actions build -- check need to be delayed by one command
-        // this->semantic_build_ast(r);
-
-        if (this->semantic_ast_actions->is_statement_end(r))
+        this->semantic_build_ast(r);
+        if (perform_action)
         {
-            const AST &ast = this->get_ast();
-            const AST_Node *const root = ast.get_root();
-            bool perform_action = root->get_children_count() != 0;
 
-            this->semantic_build_ast(r);
-            if (perform_action)
-            {
-
-                const AST_Node *const child = root->get_child(child_index);
-                child_index++;
-                this->semantic_actions->perform_semantic_action(child);
-            }
+            const AST_Node *const child = root->get_child(child_index);
+            child_index++;
+            this->semantic_actions->perform_semantic_action(child);
         }
-        else
-        {
-            this->semantic_build_ast(r);
-        }
-
-        return true;
     }
-    catch (const std::exception &e)
+    else
     {
-        throw std::runtime_error("Semantic error: " + std::string(e.what()));
-        return false;
+        this->semantic_build_ast(r);
     }
 }
 

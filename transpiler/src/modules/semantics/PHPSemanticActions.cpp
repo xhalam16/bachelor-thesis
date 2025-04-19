@@ -139,7 +139,7 @@ void PHPSemanticActions::semantic_method_def(const AST_Node *definition)
     // else
     if (definition->get_children_count() == 4 && name == "__construct")
     {
-        throw std::runtime_error("Constructor cannot have a return type");
+        throw SemanticError("Constructor cannot have a return type");
     }
 
     this->ensure_return_all_paths(definition);
@@ -391,7 +391,7 @@ void PHPSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     this->perform_semantic_action(init);
     if (!this->semantic_condition(condition))
     {
-        throw std::runtime_error("Type incompatibility detected in condition");
+        throw TypeError("Type incompatibility detected in condition");
     }
 
     this->perform_semantic_action(block);
@@ -432,7 +432,7 @@ void PHPSemanticActions::semantic_foreach_loop(const AST_Node *foreach_loop)
 
     if (compatible.size() == 0)
     {
-        throw std::runtime_error("Foreach argument must be an array");
+        throw TypeError("Foreach argument must be an array");
     }
 
     this->perform_semantic_action(block);
@@ -453,7 +453,7 @@ void PHPSemanticActions::semantic_echo(const AST_Node *echo_stmt)
 
         if (compatible.size() == 0)
         {
-            throw std::runtime_error("Argument #" + std::to_string(i + 1) + " in echo is of incompatible type");
+            throw TypeError("Argument #" + std::to_string(i + 1) + " in echo is of incompatible type");
         }
     }
 }
@@ -541,7 +541,7 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
         {
             if (!this->semantic_condition(ast->get_child(0)))
             {
-                throw std::runtime_error("Type incompatibility detected in condition");
+                throw TypeError("Type incompatibility detected in condition");
             }
 
             this->perform_semantic_action(ast->get_child(1)); // Block
@@ -570,7 +570,7 @@ void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determin
         {
             if (!this->is_inside_loop(ast))
             {
-                throw std::runtime_error("Detected " + val + " statement outside of loop");
+                throw SyntaxError("Detected " + val + " statement outside of loop");
             }
         }
         else if (val == "echo")
