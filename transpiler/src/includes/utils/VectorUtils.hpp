@@ -74,4 +74,12 @@ public:
     {
         return std::find(v.begin(), v.end(), elem) != v.end();
     }
+
+    template <typename T>
+    static inline std::vector<T> filter(const std::vector<T> &v, std::function<bool(const T &)> predicate)
+    {
+        std::vector<T> result;
+        std::copy_if(v.begin(), v.end(), std::back_inserter(result), predicate);
+        return result;
+    }
 };
