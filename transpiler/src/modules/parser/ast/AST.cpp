@@ -1,6 +1,7 @@
 #include "parser/ast/AST.hpp"
 #include "utils/VectorUtils.hpp"
 #include <fstream>
+#include "exceptions/Exceptions.hpp"
 
 AST::AST(AST_Node *root, bool take_ownership) : root(root)
 {
@@ -57,7 +58,7 @@ void AST::printDot(const std::string &filename) const
     std::ofstream file(filename);
     if (!file.is_open())
     {
-        throw std::runtime_error("Could not open file " + filename);
+        throw GeneralError("Could not open file " + filename);
     }
 
     file << "digraph AST {\n";

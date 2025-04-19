@@ -1,4 +1,5 @@
 #include "code_generator/core/CodeGenerator.hpp"
+#include "exceptions/Exceptions.hpp"
 
 CodeGenerator::CodeGenerator(char separator, const std::string &indent)
     : output_stream(nullptr), file_stream(), command_separator(separator), current_class(nullptr), indent_level(0), indent(indent)
@@ -15,7 +16,7 @@ CodeGenerator::CodeGenerator(const std::string &output_file, char separator, con
 {
     if (!file_stream.is_open())
     {
-        throw std::runtime_error("Could not open file: " + output_file);
+        throw CodeGenerationError("Could not open file: " + output_file);
     }
 
     output_stream = &file_stream;
@@ -33,7 +34,7 @@ void CodeGenerator::write(const std::string &code, bool apply_separator)
 {
     if (output_stream == nullptr)
     {
-        throw std::runtime_error("Output stream is not set");
+        throw CodeGenerationError("Output stream is not set");
     }
 
     *output_stream << code;
@@ -73,7 +74,7 @@ void CodeGenerator::clear()
 {
     if (output_stream == nullptr)
     {
-        throw std::runtime_error("Output stream is not set");
+        throw CodeGenerationError("Output stream is not set");
     }
 
     // if (file_stream.is_open())
@@ -123,7 +124,6 @@ void CodeGenerator::ensure_separator(const AST_Node *node)
         break;
 
     default:
-        std::cout << "writing separator" << std::endl;
         this->writeSeparator();
         break;
     }

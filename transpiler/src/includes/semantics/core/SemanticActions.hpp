@@ -8,6 +8,7 @@
 #include "semantics/symtable/FunctionSymbolTable.hpp"
 #include <stack>
 #include "utils/Utility.hpp"
+#include "exceptions/Exceptions.hpp"
 
 class SemanticActions : public ISemanticAction<const AST_Node *>
 {

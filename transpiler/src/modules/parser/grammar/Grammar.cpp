@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <regex>
 #include <iostream>
+#include "exceptions/Exceptions.hpp"
 
 static void strip_whitespace(std::string &str)
 {
@@ -95,7 +96,7 @@ void parse_grammar(std::set<Symbol> &terminals,
     std::ifstream file(filename);
     if (!file.is_open())
     {
-        throw std::runtime_error("Could not open file: " + filename);
+        throw GeneralError("Could not open file: " + filename);
     }
 
     std::string line;
@@ -184,7 +185,7 @@ Grammar::Grammar(const std::string &filename, Symbol start_nonterminal, bool is_
     std::ifstream file(filename);
     if (!file.is_open())
     {
-        throw std::runtime_error("Could not open file: " + filename);
+        throw GeneralError("Could not open file: " + filename);
     }
 
     std::string line;
@@ -286,8 +287,8 @@ const LL1_Table Grammar::get_LL1_table() const
                 }
             }
         }
-        throw std::runtime_error(msg);
-        std::cerr << msg << std::endl;
+        throw GeneralError(msg);
+        // std::cerr << msg << std::endl;
     }
 
     return LL1_Table(this->table_form);

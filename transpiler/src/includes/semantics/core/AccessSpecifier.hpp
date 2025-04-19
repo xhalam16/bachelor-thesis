@@ -1,6 +1,7 @@
 #pragma once
 #include <iostream>
 #include "utils/StrUtils.hpp"
+#include "exceptions/Exceptions.hpp"
 
 enum class AccessSpecifier : uint8_t
 {
@@ -64,7 +65,7 @@ inline void to_access_specifier(const std::string &access_specifier)
     }
     else
     {
-        throw std::invalid_argument("Invalid access specifier");
+        throw GeneralError("Invalid access specifier");
     }
 }
 

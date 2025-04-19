@@ -1,6 +1,7 @@
 #include "parser/ast/core/AST_Node.hpp"
 #include "utils/VectorUtils.hpp"
 #include "utils/StrUtils.hpp"
+#include "exceptions/Exceptions.hpp"
 
 int AST_Node::id_generator()
 {
@@ -232,7 +233,7 @@ void AST_Node::add_child(AST_Node *child, size_t index)
 {
     if (index > children.size())
     {
-        throw std::out_of_range("Index out of range");
+        throw GeneralError("AST_Node: Index out of range");
     }
 
     child->parent = this;
@@ -464,7 +465,7 @@ size_t AST_Node::child_index(const AST_Node *child) const
         }
     }
 
-    throw std::runtime_error("Child not found in parent");
+    throw GeneralError("AST_Node: Child not found in parent");
 }
 
 const std::vector<AST_Node *> &AST_Node::get_children() const
@@ -603,4 +604,21 @@ void AST_Node::remove_self_from_parent(bool destroy_itself)
     {
         this->parent = nullptr;
     }
+}
+
+std::string AST_Node::to_string() const
+{
+    // Performs inorder print traversal
+
+    std::string result;
+    this->inorder_traversal([&result](const AST_Node *node)
+                            { result += node->get_value() + " "; });
+
+    return result;
+}
+
+std::ostream &operator<<(std::ostream &os, const AST_Node &node)
+{
+    os << node.to_string();
+    return os;
 }

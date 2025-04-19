@@ -73,7 +73,7 @@ const Rule &ExpressionParser<TokenType>::find_rule_with_rhs(const std::vector<st
         }
     }
 
-    throw std::runtime_error("No rule found with rhs");
+    throw SyntaxError("No rule found with rhs");
 }
 
 template <typename TokenType>
@@ -128,10 +128,10 @@ std::vector<Rule> ExpressionParser<TokenType>::expand_recursive_rules(const Gram
 
         std::vector<Rule> potencial_rules;
         // recursive rules are expanded to each other, but only if the length of rhs is <= rhs_max_length
-        for (int i = 0; i < recursive_rules.size(); i++)
+        for (size_t i = 0; i < recursive_rules.size(); i++)
         {
             potencial_rules.push_back(recursive_rules[i]);
-            for (int j = 0; j < recursive_rules.size(); j++)
+            for (size_t j = 0; j < recursive_rules.size(); j++)
             {
                 Rule r1 = recursive_rules[i];
                 Rule r2 = recursive_rules[j];
@@ -197,7 +197,7 @@ const Rule ExpressionParser<TokenType>::topmost_rule(const GrammarString &rhs, s
     }
     catch (const std::runtime_error &e)
     {
-        throw std::runtime_error("No rule found with rhs");
+        throw SyntaxError("No rule found with rhs " + StrUtils::join(rhs, ","));
         // Rule not found initially, so we need to expand the recursive rules
         // std::vector<Rule> expanded_rules = this->expand_recursive_rules(rhs);
 
@@ -293,9 +293,6 @@ static inline void print_stack(const DirectAccessStack<ExpressionParserStackElem
 template <typename T>
 static void cleanup(ExpressionParserStackElement &e)
 {
-
-    std::cout << "\n\n\n\n\n\n\n"
-              << "Cleaning up stack element " << e.to_string() << std::endl;
 
     if (e.is_terminal())
         delete static_cast<const Token<T> *>(e.data);
@@ -505,13 +502,8 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
     std::vector<Rule> *seq_ptr = right_derivation_sequence == nullptr ? nullptr : &seq;
 
     std::cout << "calling is_expression? with current token being " << this->parent_parser.current_token << std::endl;
-    bool is_expression = this->parent_parser.is_expression(input, seq_ptr, parent_perform_semantic);
+    this->parent_parser.ensure_is_expression(input, seq_ptr, parent_perform_semantic);
 
-    if (!is_expression)
-    {
-        // std::cerr << "Expression parser: Unknown input " << input << std::endl;
-        throw std::runtime_error("Expression parser: Unknown input " + input);
-    }
     this->parent_parser.expression_call_counter--;
 
     // for (const Rule &r : seq)
@@ -547,6 +539,9 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
     }
     catch (...)
     {
+        // Just ignore
+        // Normally we would assign Token::UNKNOWN to furthest_terminal, but
+        // default constructor of Token already handles that
     }
 
     if (this->is_end(this->parent_parser.scanner.peek_token(), end_marker) &&
@@ -747,39 +742,30 @@ std::string ExpressionParser<TokenType>::load_comma_separated(TokenType start, T
 }
 
 template <typename TokenType>
-typename ExpressionParser<TokenType>::ExpParserAction
-ExpressionParser<TokenType>::parent_parser_handle(const std::string &input, const Symbol &end_marker,
-                                                  std::vector<Rule> *right_derivation_seq,
-                                                  DirectAccessStack<ExpressionParserStackElement> &stack,
-                                                  const Symbol &end_marker_when_last_param,
-                                                  bool load_token_check)
+bool ExpressionParser<TokenType>::parent_parser_handle(const std::string &input, const Symbol &end_marker,
+                                                       std::vector<Rule> *right_derivation_seq,
+                                                       DirectAccessStack<ExpressionParserStackElement> &stack,
+                                                       const Symbol &end_marker_when_last_param,
+                                                       bool load_token_check)
 {
     bool loaded_tkn = true;
-    try
+    std::string save = this->parent_parser.end_marker_when_last_param;
+    this->parent_parser.end_marker_when_last_param = end_marker_when_last_param;
+
+    if (this->call_parent_parser(input, end_marker, right_derivation_seq, stack, false, &loaded_tkn))
     {
-        std::string save = this->parent_parser.end_marker_when_last_param;
-        this->parent_parser.end_marker_when_last_param = end_marker_when_last_param;
-
-        if (this->call_parent_parser(input, end_marker, right_derivation_seq, stack, false, &loaded_tkn))
-        {
-            this->parent_parser.end_marker_when_last_param = save;
-            return ExpParserAction::EXP_PARSER_SUCCESS;
-        }
-
         this->parent_parser.end_marker_when_last_param = save;
+        return true;
     }
-    catch (const std::exception &e)
-    {
-        std::cerr << e.what() << '\n';
-        return ExpParserAction::EXP_PARSER_ERROR;
-    }
+
+    this->parent_parser.end_marker_when_last_param = save;
 
     if (!loaded_tkn && load_token_check)
     {
         this->parent_parser.next_token();
     }
 
-    return ExpParserAction::EXP_PARSER_CONTINUE;
+    return false;
 }
 
 template <typename TokenType>
@@ -925,7 +911,7 @@ auto ExpressionParser<TokenType>::parent_parser_handle_id_constructs(const Symbo
 }
 
 template <typename TokenType>
-bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
+void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence)
 {
     std::cout << "Parsing expression with end marker `" << exp_end_marker << "`" << std::endl;
     const Token<TokenType> &curr_token = this->parent_parser.current_token;
@@ -963,11 +949,11 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         if (incoming_function_call())
         {
             // Function calls
-            ExpParserAction status = this->parent_parser_handle_function_call(exp_end_marker, right_derivation_sequence, stack);
-            if (status != ExpParserAction::EXP_PARSER_CONTINUE)
+            bool should_end = this->parent_parser_handle_function_call(exp_end_marker, right_derivation_sequence, stack);
+            if (should_end)
             {
                 stack.clear();
-                return status;
+                return;
             }
 
             continue;
@@ -979,14 +965,14 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             // Skip the left bracket
             TokenType start_symbol = curr_token.get_type();
 
-            ExpParserAction status = this->parent_parser_handle_array_literals(exp_end_marker,
-                                                                               right_derivation_sequence,
-                                                                               stack, start_symbol);
+            bool should_end = this->parent_parser_handle_array_literals(exp_end_marker,
+                                                                        right_derivation_sequence,
+                                                                        stack, start_symbol);
 
-            if (status != ExpParserAction::EXP_PARSER_CONTINUE)
+            if (should_end)
             {
                 stack.clear();
-                return status;
+                return;
             }
 
             continue;
@@ -995,13 +981,13 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         {
             std::cout << "incoming array subscript" << std::endl;
             // Array subscripts
-            ExpParserAction status = this->parent_parser_handle_array_subscript(exp_end_marker,
-                                                                                right_derivation_sequence,
-                                                                                stack);
-            if (status != ExpParserAction::EXP_PARSER_CONTINUE)
+            bool should_end = this->parent_parser_handle_array_subscript(exp_end_marker,
+                                                                         right_derivation_sequence,
+                                                                         stack);
+            if (should_end)
             {
                 stack.clear();
-                return status;
+                return;
             }
 
             continue;
@@ -1011,13 +997,13 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         {
             // Identifiers, object chains
 
-            ExpParserAction status = this->parent_parser_handle_id_constructs(exp_end_marker, right_derivation_sequence,
-                                                                              stack);
+            bool should_end = this->parent_parser_handle_id_constructs(exp_end_marker, right_derivation_sequence,
+                                                                       stack);
 
-            if (status != ExpParserAction::EXP_PARSER_CONTINUE)
+            if (should_end)
             {
                 stack.clear();
-                return status;
+                return;
             }
 
             continue;
@@ -1048,15 +1034,15 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         if (b == ":=" && opening_parenthesis_cnt == 0)
         {
             stack.clear();
-            throw std::runtime_error("Walrus operator `:=` must be enclosed in parentheses");
+            throw SyntaxError("Walrus operator `:=` must be enclosed in parentheses");
         }
 
         std::cout << "a: " << a << " b: " << b << std::endl;
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
         {
-            std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
+            // std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
             stack.clear();
-            return false;
+            throw SyntaxError("Expression parser: No operation defined for " + a + " and " + b);
         }
 
         PrecedenceTableOperation op = prec_table.get_operation(a, b);
@@ -1083,9 +1069,10 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             bool b = stack.insert_before(StackElement(&shifter, StackElement::SymbolType::SHIFTER), before);
             if (!b)
             {
-                std::cerr << "Expression parser: Error inserting shifter" << std::endl;
+                // std::cerr << "Expression parser: Error inserting shifter" << std::endl;
+
                 stack.clear();
-                return false;
+                throw GeneralError("Expression parser: Error inserting shifter");
             }
             stack.push(StackElement(current_token, StackElement::SymbolType::TERMINAL));
             // print_stack(stack);
@@ -1104,9 +1091,9 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
                 // either there is no string y or there is no < on the stack
                 if (str_on_stack.size() == 0)
                 {
-                    std::cerr << "Expression parser: No string y or no < on the stack" << std::endl;
+                    // std::cerr << "Expression parser: No string y or no < on the stack" << std::endl;
                     stack.clear();
-                    return false;
+                    throw SyntaxError("Expression parser: No string to reduce");
                 }
 
                 // find the topmost rule that derives y
@@ -1149,46 +1136,42 @@ bool ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             }
             catch (const std::runtime_error &e)
             {
-                std::cerr << "Expression parser: " << e.what() << std::endl;
+                // std::cerr << "Expression parser: " << e.what() << std::endl;
                 stack.clear();
-                return false;
+                throw SyntaxError(e.what());
             }
 
         case PrecedenceTableOperation::NONE:
         {
             // error
-            std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
+            // std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
+
             stack.clear();
-            return false;
-            break;
+            throw SyntaxError("Expression parser: No operation defined for " + a + " and " + b);
         }
 
         default:
             // should not happen
-            std::cerr << "Expression parser: Unexpected error" << std::endl;
+            // std::cerr << "Expression parser: Unexpected error" << std::endl;
             stack.clear();
-            return false;
-            break;
+            throw GeneralError("Expression parser: Unexpected error");
         }
 
     } while (!(b == Grammar::EXP_END_MARKER_PLACEHOLDER && this->has_only_end(stack)));
 
     stack.clear();
-    return true;
 }
 
 template <typename TokenType>
-bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker, bool perform_semantic, std::vector<Rule> *existing_seq)
+void ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker, bool perform_semantic, std::vector<Rule> *existing_seq)
 {
     static std::vector<Rule> right_derivation_sequence;
     std::vector<Rule> seq;
     // cleanup
-    if (!this->precedence_analysis(exp_end_marker, &seq))
-    {
-        return false;
-    }
+    this->precedence_analysis(exp_end_marker, &seq);
 
-    std::cout << "obtained sequence is " << std::endl;
+    std::cout
+        << "obtained sequence is " << std::endl;
     std::cout << "call count is " << this->parent_parser.expression_call_counter << std::endl;
     std::cout << "--------------------------------------------" << std::endl;
     for (const Rule &r : seq)
@@ -1225,10 +1208,7 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker,
         std::cout << "performing semantic on right derivation sequence" << std::endl;
         for (const Rule &r : right_derivation_sequence)
         {
-            if (!this->parent_parser.semantic_analyzer.semantic_analysis(r))
-            {
-                return false;
-            }
+            this->parent_parser.semantic_analyzer.semantic_analysis(r);
         }
         std::cout << "--------------------------------------------" << std::endl;
 
@@ -1248,8 +1228,6 @@ bool ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker,
     // {
     //     std::cout << r.to_string() << std::endl;
     // }
-
-    return true;
 }
 
 template <typename TokenType>

@@ -5,6 +5,7 @@
 #include "token/TokenRegexMapping.hpp"
 #include "LexAnalysisStrategy.hpp"
 #include <stack>
+#include "exceptions/Exceptions.hpp"
 
 // line, current_pos, content
 // using ScannerSavePoint = std::tuple<unsigned, unsigned, std::string>;
@@ -56,6 +57,8 @@ public:
     Token<TokenType> peek_token();
 
     Token<TokenType> tokenize(const std::string &value);
+
+    std::string get_current_position() const;
 
     // ScannerSavePoint save();
 

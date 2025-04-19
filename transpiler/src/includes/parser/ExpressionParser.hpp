@@ -15,14 +15,6 @@ class ExpressionParser
 {
     using StackElement = ExpressionParserStackElement;
 
-    // No enum class so it can be implicitly converted to int
-    enum ExpParserAction
-    {
-        EXP_PARSER_ERROR = 0,
-        EXP_PARSER_SUCCESS = 1,
-        EXP_PARSER_CONTINUE = 2
-    };
-
     enum class LoadUntilAction
     {
         INCLUDE_END_LOAD_NEXT,
@@ -63,7 +55,7 @@ class ExpressionParser
 
     const GrammarString stack_str_to_rhs(std::vector<StackElement> &stack_str) const;
 
-    bool precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence = nullptr);
+    void precedence_analysis(const Symbol &exp_end_marker, std::vector<Rule> *right_derivation_sequence = nullptr);
 
     void apply_terminal_substitutions(std::vector<Rule> *derivation_sequence, const Token<TokenType> &curr_token);
 
@@ -74,6 +66,7 @@ class ExpressionParser
     bool incoming_array_subscript() const;
 
     // Returns whether the syntax analysis should end
+    // Or propagates exception if the syntax analysis failed
     bool call_parent_parser(const std::string &input, const std::string &end_marker, std::vector<Rule> *right_derivation_sequence, DirectAccessStack<ExpressionParserStackElement> &stack, bool parent_perform_semantic = true, bool *loaded_token = nullptr);
 
     size_t occurence_of_token_inside(TokenType of, TokenType inside1, TokenType inside2,
@@ -88,13 +81,11 @@ class ExpressionParser
 
     std::string load_comma_separated(TokenType start, TokenType end);
 
-    // 0 = expression parser should end with an error
-    // 1 = expression parser should end with success
-    // 2 = expression parser should continue
-    ExpParserAction parent_parser_handle(const std::string &input, const Symbol &end_marker, std::vector<Rule> *right_derivation_seq,
-                                         DirectAccessStack<ExpressionParserStackElement> &stack,
-                                         const Symbol &end_marker_when_last_param,
-                                         bool load_token_check = true);
+    // Returns whether the syntax analysis should end
+    bool parent_parser_handle(const std::string &input, const Symbol &end_marker, std::vector<Rule> *right_derivation_seq,
+                              DirectAccessStack<ExpressionParserStackElement> &stack,
+                              const Symbol &end_marker_when_last_param,
+                              bool load_token_check = true);
 
     // helper function
     auto parent_parser_handle_comma_constructs(const Symbol &exp_end_marker, TokenType start_symbol, TokenType end_symbol, const Symbol &end_when_last_param,
@@ -124,7 +115,7 @@ public:
 
     const std::string &start_nonterminal() const;
 
-    bool parse_expression(const Symbol &end_marker, bool perform_semantic = true, std::vector<Rule> *existing_seq = nullptr);
+    void parse_expression(const Symbol &end_marker, bool perform_semantic = true, std::vector<Rule> *existing_seq = nullptr);
 
     ~ExpressionParser();
 };

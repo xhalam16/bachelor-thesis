@@ -95,7 +95,7 @@ Token<TokenType> Scanner<TokenType>::next_token()
 
     if (this->strategy == nullptr)
     {
-        throw std::runtime_error("Scanner strategy not set");
+        throw GeneralError("Scanner strategy not set");
     }
 
     // this->skip_whitespace();
@@ -167,8 +167,10 @@ Token<TokenType> Scanner<TokenType>::next_token()
             {
                 this->current_pos += 1; // Skip the newline character
                 last_token = Token<TokenType>(TokenType::T_EOL);
+                this->line++;
                 return Token<TokenType>(TokenType::T_COMMENT, value);
             }
+
             return last_token = Token<TokenType>(type, value);
         }
     }
@@ -188,7 +190,7 @@ template <typename TokenType>
 void Scanner<TokenType>::reset_content()
 {
     this->content = "";
-    this->line = 1;
+    // this->line = 1;
     this->current_pos = 0;
     this->indent_stack = std::stack<unsigned>();
     this->indent_stack.push(0);
@@ -290,7 +292,7 @@ void Scanner<TokenType>::handle_indentation()
     // Error: mixed spaces and tabs
     if (using_spaces && using_tabs)
     {
-        throw std::runtime_error("TabError: inconsistent use of tabs and spaces in indentation");
+        throw IndentationError("Inconsistent use of tabs and spaces in indentation");
     }
     // std::cout << "indent_count: " << indent_count << std::endl;
 
@@ -318,7 +320,7 @@ void Scanner<TokenType>::handle_indentation()
         }
         if (indent_count != indent_stack.top())
         {
-            throw std::runtime_error("IndentationError: unindent does not match any outer indentation level");
+            throw IndentationError("Unindent does not match any outer indentation level");
         }
     }
     else
@@ -328,4 +330,10 @@ void Scanner<TokenType>::handle_indentation()
         // current_pos = start_pos;
         // skip the spaces
     }
+}
+
+template <typename TokenType>
+std::string Scanner<TokenType>::get_current_position() const
+{
+    return std::to_string(this->line) + ":" + std::to_string(this->current_pos);
 }
