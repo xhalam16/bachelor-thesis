@@ -200,3 +200,8 @@ const std::string Rule::key() const
 
     return key;
 }
+
+const std::string &Rule::get_lead_symbol() const
+{
+    return this->rhs.front();
+}

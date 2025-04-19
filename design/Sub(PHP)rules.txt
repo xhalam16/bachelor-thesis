@@ -79,9 +79,9 @@
 <ArrayAccessListRest> ::= <Subscript> <ArrayAccessListRest> | E
 
 
-<ObjectPropertySelect> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest>
-<CallOrAccess> ::= "(" <Arguments> ")" | <ArrayAccessList> | E
-<ObjectAccessRest> ::= "->"<Identifier><CallOrAccess><ObjectAccessRest> | E
+<ObjectPropertySelect> ::= "->"<Identifier><CallAccessSubscript><ObjectAccessRest>
+<CallAccessSubscript> ::= "(" <Arguments> ")" | <ArrayAccessList> | E
+<ObjectAccessRest> ::= "->"<Identifier><CallAccessSubscript><ObjectAccessRest> | E
 
 <Variable> ::= "$"<Identifier>
 <LValue> ::= <Variable> <VariableLValueTransform>
