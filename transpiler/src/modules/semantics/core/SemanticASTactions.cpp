@@ -4,7 +4,6 @@
 SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root_value),
                                                                         global_symbol_table(GlobalSymbolTable::get_instance()),
                                                                         current_class_symbol_table(),
-                                                                        last_node(ast.get_root()),
                                                                         next_id_type(IDType::NONE),
                                                                         next_identifier_variable(false),
                                                                         next_id_expression(false),
@@ -38,11 +37,11 @@ AST &SemanticASTactions::get_ast()
 void SemanticASTactions::append_comment(const Comment &comment)
 {
 
-    std::cout << "\n\n\n\nINCOMING COMMENT, QUEUE IS" << std::endl;
-    std::cout << comment.content << std::endl;
-    std::cout << "last node is " << this->last_node->get_value() << std::endl;
-    this->print_queue();
-    std::cout << "\n\n\n\n\n\n";
+    // std::cout << "\n\n\n\nINCOMING COMMENT, QUEUE IS" << std::endl;
+    // std::cout << comment.content << std::endl;
+    // std::cout << "last node is " << this->last_node->get_value() << std::endl;
+    // this->print_queue();
+    // std::cout << "\n\n\n\n\n\n";
     if (!this->get_queue().size() || this->get_queue_back(false)->get_type() == Node::BLOCK)
     {
         Node type = comment.is_multi_line ? Node::ML_COMMENT : Node::COMMENT;
@@ -136,7 +135,7 @@ AST_Node *SemanticASTactions::get_queue_front(bool pop)
 {
     if (this->nodes_queue.empty())
     {
-        throw std::runtime_error("Queue is empty");
+        throw GeneralError("Queue is empty");
     }
 
     AST_Node *front = this->nodes_queue.front();
@@ -152,7 +151,7 @@ AST_Node *SemanticASTactions::get_queue_back(bool pop)
 {
     if (this->nodes_queue.empty())
     {
-        throw std::runtime_error("Queue is empty");
+        throw GeneralError("Queue is empty");
     }
 
     AST_Node *back = this->nodes_queue.back();
@@ -245,6 +244,11 @@ void SemanticASTactions::add_tree_node(AST_Node *node, SemanticASTactions::QDIR 
             parent->set_value(node->get_value());
             parent->set_type(node->get_type());
             parent->override_children(node);
+            // parent = std::move(node);
+
+            // std::cout << "is outside block" << std::endl;
+            // exit(1);
+            node->remove_self_from_parent();
         }
         else
         {
@@ -341,6 +345,30 @@ void SemanticASTactions::append(AST_Node *node, QDIR dir, bool pop, bool add_to_
         this->add_to_queue(node);
 }
 
+inline SymbolTable *SemanticASTactions::current_non_class_table()
+{
+    SymbolTable *symbol_table = &this->global_symbol_table;
+
+    if (this->current_function_symbol_table != nullptr)
+    {
+        symbol_table = this->current_function_symbol_table;
+    }
+
+    return symbol_table;
+}
+
+inline SymbolTable *SemanticASTactions::current_non_function_table()
+{
+    SymbolTable *symbol_table = &this->global_symbol_table;
+
+    if (this->current_class_symbol_table != nullptr)
+    {
+        symbol_table = this->current_class_symbol_table;
+    }
+
+    return symbol_table;
+}
+
 void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier)
 {
     // UNCOMMENT THIS
@@ -354,22 +382,12 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
     static std::string next_parameter_name = "";
     static std::string next_class_property_name = "";
 
-    // if (id_type != IDType::NONE)
-    // {
-    //     std::cout << "Adding symbol " << id << " to symbol table" << std::endl;
-    // }
-
     if (id_type == IDType::DATATYPE)
     {
-        std::cout << "\n\n\n\n\n\n datatype: \n\n\n\n\n\n"
-                  << id << std::endl;
         next_data_type_str = id;
 
         if (!next_parameter_name.empty())
         {
-            std::cout << "\n\n\n\n\ncurrent function name: " << current_function_name << std::endl;
-            std::cout << "next parameter name: " << next_parameter_name << std::endl;
-            std::cout << "next data type: " << next_data_type_str << std::endl;
             this->fill_function_param(next_parameter_name, next_data_type_str, current_function_name);
             next_parameter_name = "";
 
@@ -383,22 +401,17 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
         if (this->current_function_symbol_table != nullptr)
         {
-            SymbolTable *symbol_table = &this->global_symbol_table;
+            // SymbolTable *symbol_table = &this->global_symbol_table;
 
-            if (this->current_class_symbol_table != nullptr)
-            {
-                symbol_table = this->current_class_symbol_table;
-
-                // if (current_function_name == "__construct")
-                // {
-                //     throw std::runtime_error("Constructor cannot have a return type");
-                //     return;
-                // }
-            }
+            // if (this->current_class_symbol_table != nullptr)
+            // {
+            //     symbol_table = this->current_class_symbol_table;
+            // }
+            SymbolTable *symbol_table = this->current_non_function_table();
 
             symbol_table->get_symbol(current_function_name).set_data_types(this->types_from_string(id));
             symbol_table->print();
-            next_data_type_str = ""; // Reset
+            // next_data_type_str = ""; // Reset
         }
     }
 
@@ -415,7 +428,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         ClassSymbolTable *parent_class_symbol_table = this->global_symbol_table.get_class_symbol_table(id);
         if (parent_class_symbol_table == nullptr)
         {
-            throw std::runtime_error("Class " + id + " has no symbol table");
+            throw GeneralError("Class " + id + " has no symbol table");
         }
 
         this->current_class_symbol_table->set_parent(parent_class_symbol_table);
@@ -435,7 +448,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         std::cout << "current function name: " << current_function_name << std::endl;
         if (specifier == AccessSpecifier::UNUSED)
         {
-            throw std::runtime_error("Access specifier not set for class variable");
+            throw SyntaxError("Access specifier not set for class variable");
         }
         // this->current_class_symbol_table->add_class_member(id, specifier, id_type == IDType::METHOD_NAME);
 
@@ -476,7 +489,8 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             this->fill_function_param(id, next_data_type_str, current_function_name);
 
             // this->current_function_symbol_table->add_parameter(id, param_tpes); // Adds param as a variable straight into the table
-            next_data_type_str = ""; // Reset
+            next_data_type_str = "";  // Reset
+            next_parameter_name = ""; // Reset
         }
         else
         {
@@ -487,11 +501,12 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
     if (id_type == IDType::CATCH_PARAM)
     {
         // this->current_catch_symbol_table->add_var(id, this->types_from_string(next_data_type_str));
-        SymbolTable *current_table = &global_symbol_table;
-        if (this->current_function_symbol_table != nullptr)
-        {
-            current_table = this->current_function_symbol_table;
-        }
+        // SymbolTable *current_table = &global_symbol_table;
+        // if (this->current_function_symbol_table != nullptr)
+        // {
+        //     current_table = this->current_function_symbol_table;
+        // }
+        SymbolTable *current_table = this->current_non_class_table();
 
         current_table->add_var(id, this->types_from_string(next_data_type_str), AccessSpecifier::UNUSED, true);
         next_data_type_str = ""; // Reset
@@ -538,11 +553,12 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             last_key = id;
         }
         // Find the array
-        SymbolTable *current_table = &global_symbol_table;
-        if (this->current_function_symbol_table != nullptr)
-        {
-            current_table = this->current_function_symbol_table;
-        }
+        // SymbolTable *current_table = &global_symbol_table;
+        // if (this->current_function_symbol_table != nullptr)
+        // {
+        //     current_table = this->current_function_symbol_table;
+        // }
+        SymbolTable *current_table = this->current_non_class_table();
 
         if (foeach_array_name.empty())
         {
@@ -554,7 +570,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
         if (elem.get_data_types().size() == 0)
         {
-            throw std::runtime_error("Array " + foeach_array_name + " not found");
+            throw NameError("Array " + foeach_array_name + " not found");
         }
 
         std::unordered_set<DataType> resulting_types;
@@ -653,19 +669,6 @@ AST_Node *SemanticASTactions::ast_RETURNSTATEMENT()
     return returnStmt;
 }
 
-void SemanticASTactions::ast_PARAMETER(AST_Node *params)
-{
-    // Associated with rule PARAMETERS -> VARIABLE PARAMETERSREST
-    // Creates new AST node Parameter
-    // Returns the new AST node
-
-    AST_Node *param = new AST_Node("Parameter", Node::VARIABLE);
-
-    params->add_child(param);
-
-    this->add_to_queue(param);
-}
-
 void SemanticASTactions::ast_DATATYPE(const std::string &type_str)
 {
     std::string typeN = type_str;
@@ -756,7 +759,6 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     bool param = false;
     bool catch_data_type = false;
     std::string v = this->next_datatype_nullable ? this->make_optional_dtype(id_value) : id_value;
-    AST_Node *id_node = new AST_Node(v, t);
 
     if (this->next_id_expression)
     {
@@ -775,12 +777,14 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     }
     else if (next_id == IDType::CATCH_PARAM)
     {
+        AST_Node *id_node = new AST_Node(v, t);
         this->append(id_node, QDIR::BACK);
         this->pop(QDIR::BACK);
     }
     else if (next_id == IDType::PARAMETER)
     {
         std::cout << "parameter value: " << id_value << std::endl;
+        AST_Node *id_node = new AST_Node(v, t);
         // this->append(id_node, QDIR::BACK);
         this->ast_handle_param(id_node);
         this->pop(QDIR::BACK);
@@ -788,6 +792,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     else if (next_id == IDType::GLOBAL)
     {
         std::cout << "branch 4" << std::endl;
+        AST_Node *id_node = new AST_Node(v, t);
         this->append(id_node, QDIR::BACK);
     }
     else if (next_id == IDType::OBJECT_PROPERTY)
@@ -809,6 +814,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
         }
         else
         {
+            AST_Node *id_node = new AST_Node(v, t);
             this->append(id_node, QDIR::BACK);
         }
     }
@@ -830,6 +836,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
         this->change_value_front(v, t,
                                  should_pop);
     }
+
     this->next_identifier_variable = false;
 
     this->fill_symtable(v, next_id, get_access_specifier());
@@ -1029,7 +1036,7 @@ void SemanticASTactions::ast_ELSEIFSTATEMENT(AST_Node *if_node)
 {
     if (if_node == nullptr)
     {
-        throw std::runtime_error("If node is null");
+        throw GeneralError("If node is null");
     }
 
     AST_Node *condition = new AST_Node("Condition", Node::EXPRESSION);
@@ -1046,7 +1053,7 @@ void SemanticASTactions::ast_ELSESTATEMENT(AST_Node *if_node)
 {
     if (if_node == nullptr)
     {
-        throw std::runtime_error("If node is null");
+        throw GeneralError("If node is null");
     }
 
     AST_Node *else_stmt = this->make_tree("Else", Node::BLOCK);
@@ -1189,7 +1196,7 @@ void SemanticASTactions::ast_FUNCTION_ARGUMENT()
 {
     AST_Node *expression = this->make_tree("Expression", Node::EXPRESSION);
 
-    AST_Node *arguments = this->get_queue_back(false);
+    // AST_Node *arguments = this->get_queue_back(false);
 
     this->add_tree_node(expression, QDIR::BACK, false);
     this->add_to_queue(expression);
@@ -1219,4 +1226,17 @@ void SemanticASTactions::ast_INDEX()
     AST_Node *index = this->make_tree("Index", Node::EXPRESSION);
 
     this->append(index, QDIR::BACK, false, true);
+}
+
+void SemanticASTactions::ast_OBJECT_PROP_CALL()
+{
+    AST_Node *args = this->make_tree("Arguments", Node::BLOCK);
+    this->get_queue_back(false)->set_type(Node::FUNCTION_CALL);
+
+    this->append(args, QDIR::BACK, true, true);
+}
+
+SemanticASTactions::~SemanticASTactions()
+{
+    this->ast.clear();
 }

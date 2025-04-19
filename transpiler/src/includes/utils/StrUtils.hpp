@@ -7,6 +7,14 @@
 class StrUtils
 {
 public:
+    static inline void to_lower(std::string &s)
+    {
+        for (char &c : s)
+        {
+            c = std::tolower(c);
+        }
+    }
+
     static inline bool starts_with(const std::string &str, const std::string &prefix)
     {
         return str.rfind(prefix, 0) == 0;
@@ -75,18 +83,16 @@ public:
 
     static inline void trim(std::string &str, char left, char right)
     {
-        // size_t start_ix = 0;
-        // size_t end_ix = str.size();
+        size_t start_ix = 0;
+        size_t end_ix = str.size();
 
-        // while (start_ix < end_ix && str[start_ix] == left && str[end_ix - 1] == right)
-        // {
-        //     start_ix++;
-        //     end_ix--;
-        // }
+        while (start_ix < end_ix && str[start_ix] == left && str[end_ix - 1] == right)
+        {
+            start_ix++;
+            end_ix--;
+        }
 
-        // str = str.substr(start_ix, end_ix - start_ix);
-        ltrim(str, left);
-        rtrim(str, right);
+        str = str.substr(start_ix, end_ix - start_ix);
     }
 
     static inline void trim(std::string &str, char c)
@@ -195,5 +201,19 @@ public:
         tokens.push_back(str.substr(start, end));
 
         return tokens;
+    }
+
+    static inline std::string join(const std::vector<std::string> &tokens, const std::string &delimiter)
+    {
+        std::string result;
+        for (size_t i = 0; i < tokens.size(); ++i)
+        {
+            result += tokens[i];
+            if (i != tokens.size() - 1)
+            {
+                result += delimiter;
+            }
+        }
+        return result;
     }
 };

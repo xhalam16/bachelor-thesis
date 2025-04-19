@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include "utils/Utility.hpp"
 
 enum class PreprocessingState
 {
@@ -28,11 +29,11 @@ protected:
     std::string file_name;
 
 public:
-    std::string file_get_contents(const std::ifstream &file) const;
+    std::string file_get_contents(const std::istream &file) const;
 
     void set_file_name(const std::string &file_name);
 
-    virtual void process(std::string &code) = 0;
+    virtual void process(std::string &code) abstract;
 
     virtual ~PreprocessingStrategy() noexcept = default;
 };

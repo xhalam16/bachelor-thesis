@@ -12,7 +12,7 @@ class Preprocessor
 
     std::string file_name;
 
-    void set_content(const std::ifstream &file);
+    void set_content(const std::istream &file);
 
     PreprocessingStrategy *strategy;
 

@@ -28,7 +28,7 @@ void PreprocessingStrategy::set_state(PreprocessingState state)
     this->state = state;
 }
 
-std::string PreprocessingStrategy::file_get_contents(const std::ifstream &file) const
+std::string PreprocessingStrategy::file_get_contents(const std::istream &file) const
 {
     std::stringstream buffer;
     buffer << file.rdbuf();

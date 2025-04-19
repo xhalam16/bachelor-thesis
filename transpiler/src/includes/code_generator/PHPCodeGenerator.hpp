@@ -6,8 +6,6 @@ class PHPCodeGenerator : public CodeGenerator
 {
 
 private:
-    bool adding_strings;
-
     bool include_braces;
 
     void generate_class_variables(std::vector<std::pair<std::string, const SymtableElement *>> class_variables);
@@ -28,7 +26,7 @@ private:
 
     virtual std::string translate_identifiers(const std::string &id) override final;
 
-    virtual std::string translate_datatypes(DataType type, bool nullable = false) override final;
+    virtual std::string translate_datatypes(const DataType &type, bool nullable = false) override final;
 
     virtual void transpile_comment(const std::string &comment) override final;
 
@@ -59,6 +57,8 @@ private:
     virtual void generate_object_chain(const AST_Node *node) override final;
 
     virtual void generate_foreach_loop(const AST_Node *node) override final;
+
+    bool check_for_triple_equals(const AST_Node *node, const AST_Node **a, const AST_Node **b);
 
 public:
     PHPCodeGenerator(char separator = ';');

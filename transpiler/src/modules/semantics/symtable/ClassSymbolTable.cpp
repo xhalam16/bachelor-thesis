@@ -1,5 +1,6 @@
 #include "semantics/symtable/ClassSymbolTable.hpp"
 #include "semantics/symtable/FunctionSymbolTable.hpp"
+#include "exceptions/Exceptions.hpp"
 
 ClassSymbolTable::ClassSymbolTable(const std::string &class_name, ClassSymbolTable *parent)
     : SymbolTable(), parent(parent), class_name(class_name)
@@ -29,11 +30,11 @@ void ClassSymbolTable::add_class_variable(const std::string &var_name, AccessSpe
     }
     catch (...)
     {
-        throw std::runtime_error("Class variable " + var_name + " in class " + this->class_name + " already exists");
+        throw NameError("Class variable " + var_name + " in class " + this->class_name + " already exists");
     }
 }
 
-void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, DataType return_type)
+void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, const DataType &return_type)
 {
     // TODO: parameters
     try
@@ -42,14 +43,14 @@ void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifie
     }
     catch (...)
     {
-        throw std::runtime_error("Method " + method_name + " in class " + this->class_name + " already exists");
+        throw RedefinitionError("Method " + method_name + " in class " + this->class_name + " already exists");
     }
 }
 
 void ClassSymbolTable::add_method(const std::string &method_name, AccessSpecifier access_spec,
                                   FunctionSymbolTable *function_symbol_table,
                                   const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                                  DataType return_type)
+                                  const DataType &return_type)
 {
     this->add_method(method_name, access_spec, function_symbol_table, return_type);
 
@@ -98,7 +99,7 @@ FunctionSymbolTable *ClassSymbolTable::get_method_symbol_table(const std::string
 
     if (!method.symbol_type.is_function())
     {
-        throw std::runtime_error("Symbol " + method_name + " in class " + this->class_name + " is not a method");
+        throw TypeError("Symbol " + method_name + " in class " + this->class_name + " is not a method");
     }
 
     FunctionSymbolData *data = static_cast<FunctionSymbolData *>(method.symbol_type.data);
@@ -153,7 +154,7 @@ SymtableElement &ClassSymbolTable::get_symbol(const std::string &name)
         return this->parent->get_symbol(name);
     }
 
-    throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
+    throw NameError("Symbol " + name + " not found in class " + this->class_name);
 }
 
 const SymtableElement &ClassSymbolTable::get_symbol(const std::string &name) const
@@ -168,7 +169,7 @@ const SymtableElement &ClassSymbolTable::get_symbol(const std::string &name) con
         return this->parent->get_symbol(name);
     }
 
-    throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
+    throw NameError("Symbol " + name + " not found in class " + this->class_name);
 }
 
 const SymtableElement &ClassSymbolTable::get_symbol_no_parent(const std::string &name) const
@@ -200,8 +201,23 @@ void ClassSymbolTable::change_access_specifier(const std::string &name, AccessSp
 {
     if (!this->entry_exists(name))
     {
-        throw std::runtime_error("Symbol " + name + " not found in class " + this->class_name);
+        throw NameError("Symbol " + name + " not found in class " + this->class_name);
     }
 
     this->table[name].access_specifier = new_access_specifier;
+}
+
+ClassSymbolTable::~ClassSymbolTable()
+{
+
+    for (auto &entry : this->table)
+    {
+        if (entry.second.symbol_type.is_function())
+        {
+            FunctionSymbolData *data = static_cast<FunctionSymbolData *>(entry.second.symbol_type.data);
+            delete data->get_function_symbol_table();
+        }
+
+        delete entry.second.symbol_type.data;
+    }
 }

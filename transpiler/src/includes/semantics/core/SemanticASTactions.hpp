@@ -9,22 +9,10 @@
 #include "parser/grammar/Rule.hpp"
 #include <deque>
 #include <stack>
+#include "utils/Utility.hpp"
 
 class SemanticASTactions : public ISemanticAction<Rule>
 {
-
-    AST ast; // AST we will be building
-
-    // Tables we will be filling
-    GlobalSymbolTable &global_symbol_table;
-
-    ClassSymbolTable *current_class_symbol_table;
-
-    FunctionSymbolTable *current_function_symbol_table;
-
-    std::deque<AST_Node *> nodes_queue;
-
-    const AST_Node *last_node;
 
 protected:
     enum class QDIR
@@ -56,6 +44,17 @@ protected:
     };
 
 private:
+    AST ast; // AST we will be building
+
+    // Tables we will be filling
+    GlobalSymbolTable &global_symbol_table;
+
+    ClassSymbolTable *current_class_symbol_table;
+
+    FunctionSymbolTable *current_function_symbol_table;
+
+    std::deque<AST_Node *> nodes_queue;
+
     IDType next_id_type;
 
     bool next_identifier_variable;
@@ -69,6 +68,10 @@ private:
     unsigned body_count;
 
     static inline const std::string OPTIONAL_DATA_TYPE = "?";
+
+    inline SymbolTable *current_non_class_table();
+
+    inline SymbolTable *current_non_function_table();
 
 public:
     using Node = AST_Node::NodeType;
@@ -150,7 +153,7 @@ protected:
 
     void fill_function_param(const std::string &id, const std::string &type, const std::string &function_name);
 
-    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const = 0;
+    virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const abstract;
 
     // AST actions
 
@@ -162,13 +165,11 @@ protected:
 
     void expression_operator_expression(const std::string &op, bool is_binary = true);
 
-    virtual bool is_assign_op(const std::string &op) const = 0;
+    virtual bool is_assign_op(const std::string &op) const abstract;
 
-    virtual void ast_handle_param(AST_Node *param) = 0;
+    virtual void ast_handle_param(AST_Node *param) abstract;
 
     void ast_object_property(const std::string &prop_name);
-
-    void ast_PARAMETER(AST_Node *params);
 
     void ast_DATATYPE(const std::string &type_str);
 
@@ -205,7 +206,6 @@ protected:
     void ast_THROWSTATEMENT();
 
     void ast_COMMAND_FOREACHLOOP(bool incoming_array = true);
-    // TODO: Arrays
 
     void ast_BREAK_CONTINUE(const std::string &keyword);
 
@@ -219,6 +219,8 @@ protected:
 
     void ast_INDEX();
 
+    void ast_OBJECT_PROP_CALL();
+
 public:
     static std::string make_optional_dtype(const std::string &type_str);
 
@@ -226,13 +228,13 @@ public:
 
     SemanticASTactions(const std::string &root_value);
 
-    virtual bool is_statement_end(const Rule &r) const = 0;
+    virtual bool is_statement_end(const Rule &r) const abstract;
 
     const AST &get_ast() const;
 
     void append_comment(const Comment &comment);
 
-    virtual ~SemanticASTactions() = default;
+    virtual ~SemanticASTactions();
 };
 
 #include "../templates/SemanticASTactions.tpp"

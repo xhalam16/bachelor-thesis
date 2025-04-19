@@ -21,12 +21,12 @@ public:
 
     void add_class_variable(const std::string &var_name, AccessSpecifier access_specifier, const std::unordered_set<DataType> &data_types);
 
-    void add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, DataType return_type = DataType(DataType::DataTypeEnum::VOID));
+    void add_method(const std::string &method_name, AccessSpecifier access_spec, FunctionSymbolTable *function_symbol_table, const DataType &return_type = DataType(DataType::DataTypeEnum::VOID));
 
     void add_method(const std::string &method_name, AccessSpecifier access_spec,
                     FunctionSymbolTable *function_symbol_table,
                     const std::vector<FunctionSymbolData::FunctionParameter> &parameters,
-                    DataType return_type = DataType(DataType::DataTypeEnum::VOID));
+                    const DataType &return_type = DataType(DataType::DataTypeEnum::VOID));
 
     void add_method_parameter(const std::string &method_name, const std::string &param_name, const std::unordered_set<DataType> &data_types);
 
@@ -58,5 +58,5 @@ public:
 
     virtual Type get_type() const override;
 
-    virtual ~ClassSymbolTable() override = default;
+    virtual ~ClassSymbolTable() override;
 };

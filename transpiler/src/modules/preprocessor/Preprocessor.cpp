@@ -1,16 +1,25 @@
 #include "preprocessor/Preprocessor.hpp"
 #include <iostream>
+#include "exceptions/Exceptions.hpp"
+#include "utils/Utility.hpp"
 
 Preprocessor::Preprocessor(const std::string &fpath, PreprocessingStrategy *strategy) : file_name(fpath), strategy(strategy)
 {
 
-    std::ifstream file(fpath);
-    if (!file.is_open())
+    if (fpath == STDIN_STR_REPR || fpath == "-")
     {
-        throw std::runtime_error("File not found");
+        this->set_content(std::cin);
     }
+    else
+    {
+        std::ifstream file(fpath);
+        if (!file.is_open())
+        {
+            throw GeneralError("File not found: " + fpath);
+        }
 
-    this->set_content(file);
+        this->set_content(file);
+    }
 }
 
 void Preprocessor::set_strategy(PreprocessingStrategy *strategy)
@@ -23,7 +32,7 @@ void Preprocessor::set_content(const std::string &content)
     this->content = content;
 }
 
-void Preprocessor::set_content(const std::ifstream &file)
+void Preprocessor::set_content(const std::istream &file)
 {
     this->content = this->strategy->file_get_contents(file);
 }
@@ -32,7 +41,7 @@ std::string &Preprocessor::process()
 {
 
     if (this->strategy == nullptr)
-        throw std::runtime_error("Strategy not set");
+        throw GeneralError("Preprocessor: No strategy set");
 
     this->strategy->set_file_name(this->file_name);
     this->strategy->process(this->content);

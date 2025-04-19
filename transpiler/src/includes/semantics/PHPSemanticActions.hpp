@@ -25,9 +25,9 @@ protected:
 
     virtual void add_builtin_features() override final;
 
-    virtual DType determine_type(DataType left, DataType right, const std::string &op, bool strict_assign = false) const override final;
+    virtual DType determine_type(const DataType &left, const DataType &right, const std::string &op, bool strict_assign = false) const override final;
 
-    virtual DType determine_type(DataType operand, const std::string &op) const override final;
+    virtual DType determine_type(const DataType &operand, const std::string &op) const override final;
 
     virtual bool is_this(const AST_Node *expression) const override final;
 
@@ -66,6 +66,8 @@ protected:
     virtual bool is_void_return_type(const AST_Node *return_type) const override final;
 
     virtual std::string get_ctor_name() const override final;
+
+    void perform_function_call_transformation(const AST_Node *call, const FunctionSymbolTable *func_table) override final;
 
 public:
     PHPSemanticActions();

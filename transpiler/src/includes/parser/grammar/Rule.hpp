@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "utils/VectorUtils.hpp"
 
 class Rule
 {
@@ -51,4 +52,17 @@ public:
     const std::string &get_terminal_substitution(const std::string &terminal) const;
 
     const std::string key() const;
+
+    const std::string &get_lead_symbol() const;
+
+    template <typename... Args>
+    bool is(const std::string &lhs, Args... rhs) const
+    {
+        std::vector<std::string> rhs_vec = {rhs...};
+        std::vector<std::string> no_empty_str =
+            VectorUtils::filter<std::string>(rhs_vec, [](const std::string &s)
+                                             { return !s.empty(); });
+
+        return this->lhs == lhs && this->rhs == no_empty_str;
+    }
 };

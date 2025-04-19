@@ -8,7 +8,6 @@
 class AST_Node
 {
 public:
-    // TODO: possibly generic
     enum class NodeType
     {
         PROGRAM,
@@ -52,6 +51,8 @@ private:
 
     std::string value;
 
+    mutable std::string meta_value;
+
     NodeType type;
 
     AST_Node *parent;
@@ -63,6 +64,8 @@ private:
     std::vector<std::pair<const AST_Node *, const AST_Node *>> comments;
 
 public:
+    std::string type_to_string() const;
+
     AST_Node(const std::string &value, const NodeType type = NodeType::UNKNOWN);
 
     AST_Node(const AST_Node &other);
@@ -78,6 +81,10 @@ public:
     void print(std::ostream &os = std::cout, int indent = 0) const;
 
     void printDot(std::ofstream &file) const;
+
+    std::string to_string() const;
+
+    friend std::ostream &operator<<(std::ostream &os, const AST_Node &node);
 
     ~AST_Node() noexcept;
 
@@ -113,6 +120,8 @@ public:
 
     const AST_Node *get_furthest_right_child(NodeType stop_when = NodeType::UNKNOWN) const;
 
+    AST_Node *get_furthest_right_child(NodeType stop_when = NodeType::UNKNOWN);
+
     // The callback does NOT modify children
     void foreach_child(const std::function<void(const AST_Node *)> &callback) const;
 
@@ -137,4 +146,14 @@ public:
     std::vector<const AST_Node *> get_children_mixed() const;
 
     constexpr bool is_comment() const;
+
+    void set_meta_value(const std::string &meta_value) const;
+
+    const std::string &get_meta_value() const;
+
+    const std::string &get_meta_or_val() const;
+
+    bool equals(const AST_Node *other) const;
+
+    void remove_self_from_parent(bool destroy_itself = true);
 };

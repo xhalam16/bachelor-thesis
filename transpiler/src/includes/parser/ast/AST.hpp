@@ -41,11 +41,6 @@ public:
     // move assignment operator
     AST &operator=(AST &&other);
 
-    void merge(const AST &other);
-
-    // This performs the merge operation in place
-    void operator+=(const AST &other);
-
     void append_child(const int node_id, AST_Node *child);
 
     void append_children(const int node_id, const std::vector<AST_Node *> &children);

@@ -7,6 +7,8 @@
 #include "semantics/symtable/ClassSymbolTable.hpp"
 #include "semantics/symtable/FunctionSymbolTable.hpp"
 #include <stack>
+#include "utils/Utility.hpp"
+#include "exceptions/Exceptions.hpp"
 
 class SemanticActions : public ISemanticAction<const AST_Node *>
 {
@@ -19,7 +21,7 @@ class SemanticActions : public ISemanticAction<const AST_Node *>
     bool contains_return(const AST_Node *node) const;
 
 protected:
-    virtual bool is_loop(const AST_Node *node) const = 0;
+    virtual bool is_loop(const AST_Node *node) const abstract;
 
     virtual bool is_loop_block(const AST_Node *node) const;
 
@@ -31,9 +33,9 @@ protected:
 
     bool is_else_statement(const AST_Node *node) const;
 
-    virtual bool is_void_return_type(const AST_Node *return_type) const = 0;
+    virtual bool is_void_return_type(const AST_Node *return_type) const abstract;
 
-    virtual void add_builtin_features() = 0;
+    virtual void add_builtin_features() abstract;
 
     using DType = DataType::DataTypeEnum;
 
@@ -71,18 +73,20 @@ protected:
 
     void semantic_function_def(const AST_Node *definition);
 
-    virtual void semantic_method_def(const AST_Node *definition) = 0;
+    virtual void semantic_method_def(const AST_Node *definition) abstract;
 
     void semantic_function_call(const AST_Node *call, FunctionSymbolTable *existing_function_table = nullptr);
 
     void semantic_function_argument(const AST_Node *arg, const FunctionSymbolData::FunctionParameter &param, const FunctionSymbolTable *func_table);
 
-    std::unordered_set<DataType> validate_object_chain(const AST_Node *object_chain);
+    std::unordered_set<DataType> validate_object_chain(const AST_Node *object_chain, ClassSymbolTable **last_class_table = nullptr);
 
-    std::unordered_set<DataType> validate_array_access(const AST_Node *array_access);
+    std::unordered_set<DataType> validate_array_access(const AST_Node *array_access, const SymbolTable *lookin = nullptr);
+
+    void validate_function_call_args(const AST_Node *call, const FunctionSymbolData *func_data, const FunctionSymbolTable *func_table);
 
     // Note: virtual but NOT abstract
-    virtual void validate_function_call_args(const AST_Node *call, const FunctionSymbolData *func_data, const FunctionSymbolTable *func_table);
+    virtual size_t get_method_args_offset();
 
     void semantic_try_catch_finally(const AST_Node *try_catch_finally);
 
@@ -90,7 +94,7 @@ protected:
 
     void semantic_if_statement(const AST_Node *if_stmt);
 
-    virtual void semantic_for_loop(const AST_Node *for_loop) = 0;
+    virtual void semantic_for_loop(const AST_Node *for_loop) abstract;
 
     void semantic_return(const AST_Node *return_stmt);
 
@@ -102,25 +106,25 @@ protected:
 
     void semantic_throw(const AST_Node *throw_stmt);
 
-    virtual bool is_this(const AST_Node *expression) const = 0;
+    virtual bool is_this(const AST_Node *expression) const abstract;
 
-    virtual bool is_operator_new(const std::string &op) const = 0;
+    virtual bool is_operator_new(const std::string &op) const abstract;
 
-    virtual bool is_pure_assign_op(const std::string &op) const = 0;
+    virtual bool is_pure_assign_op(const std::string &op) const abstract;
 
-    virtual bool is_assign_op(const std::string &op) const = 0;
+    virtual bool is_assign_op(const std::string &op) const abstract;
 
-    virtual bool is_relational_op(const std::string &op) const = 0;
+    virtual bool is_relational_op(const std::string &op) const abstract;
 
-    virtual bool is_logical_op(const std::string &op) const = 0;
+    virtual bool is_logical_op(const std::string &op) const abstract;
 
-    virtual bool is_arithmetic_op(const std::string &op) const = 0;
+    virtual bool is_arithmetic_op(const std::string &op) const abstract;
 
     // For binary operators
-    virtual DType determine_type(DataType left, DataType right, const std::string &op, bool strict_assign = false) const = 0;
+    virtual DType determine_type(const DataType &left, const DataType &right, const std::string &op, bool strict_assign = false) const abstract;
 
     // For unary operators
-    virtual DType determine_type(DataType operand, const std::string &op) const = 0;
+    virtual DType determine_type(const DataType &operand, const std::string &op) const abstract;
 
     bool are_compatible(const DataType &left, const DataType &right, const std::string &op) const;
 
@@ -142,7 +146,9 @@ protected:
 
     void ensure_only_in_function();
 
-    virtual std::string get_ctor_name() const = 0;
+    virtual std::string get_ctor_name() const abstract;
+
+    virtual void perform_function_call_transformation(const AST_Node *call, const FunctionSymbolTable *func_table) abstract;
 
 public:
     static bool is_object_property(const AST_Node *expression);

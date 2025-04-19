@@ -4,6 +4,7 @@
 #include "code_generator/PythonCodeGenerator.hpp"
 #include <fstream>
 #include <iostream>
+#include "exceptions/Exceptions.hpp"
 
 void PHPStrategy::remove_php_tags(std::string &content)
 {
@@ -78,7 +79,7 @@ void PHPStrategy::extract_php_code(std::string &content)
 
     if (!this->validate_php_tags(content))
     {
-        throw std::runtime_error("Invalid PHP tags");
+        throw PreprocessorError("Invalid PHP tags");
     }
 
     // here it should also merge all php tag's content into one
@@ -91,13 +92,13 @@ std::string PHPStrategy::get_php_content(const std::string &php_file_path)
 {
     if (php_file_path == this->file_name)
     {
-        throw std::runtime_error("Cannot include the same file");
+        throw PreprocessorError("Cannot include the same file");
     }
 
     std::ifstream file(php_file_path);
     if (!file.is_open())
     {
-        throw std::runtime_error("File not found");
+        throw PreprocessorError("Included file not found: " + php_file_path);
     }
 
     std::string c = this->file_get_contents(file);
@@ -162,7 +163,7 @@ void PHPStrategy::expand_includes(std::string &content, const std::regex &includ
                 if (match.position() != 0)
                 {
                     // this captures things like double include statements (include include "file.php";)
-                    throw std::runtime_error("Invalid include statement");
+                    throw PreprocessorError("Invalid include statement");
                 }
 
                 std::string include_file = match[1].str().empty() ? match[2].str() : match[1].str();
@@ -177,7 +178,7 @@ void PHPStrategy::expand_includes(std::string &content, const std::regex &includ
             else
             {
                 // skip the include statement
-                throw std::runtime_error("Invalid include statement");
+                throw PreprocessorError("Invalid include statement");
             }
 
             continue;
@@ -194,7 +195,7 @@ void PHPStrategy::process(std::string &code)
     // this->replace_ml_comments(this->content);
     if (!this->validate_php_tags(code))
     {
-        throw std::runtime_error("Invalid PHP tags");
+        throw PreprocessorError("Invalid PHP tags");
     }
 
     // this->expand_includes(this->content, include_regex);

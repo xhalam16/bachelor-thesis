@@ -45,7 +45,11 @@ struct DataType
     // copy ctor because of const members
     DataType(const DataType &other);
 
-    DataType &operator=(const DataType &other) = default;
+    DataType(DataType &&other) noexcept;
+
+    DataType &operator=(const DataType &other);
+
+    DataType &operator=(DataType &&other) noexcept;
 
     bool operator==(const DataType &other) const;
 
@@ -63,6 +67,8 @@ struct DataType
     const std::unordered_set<DataType> &get_array_types() const;
 
     void set_array_types(const std::unordered_set<DataType> &array_types);
+
+    static std::unordered_set<DataType> datatype_any();
 
     ~DataType();
 };

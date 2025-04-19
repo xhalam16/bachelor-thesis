@@ -9,8 +9,12 @@
 #include "parser/grammar/Grammar.hpp"
 #include "code_generator/PythonCodeGenerator.hpp"
 #include "code_generator/CodeGenStrategy.hpp"
+#include "languages/strategies/core/BaseStrategy.hpp"
+#include "utils/ArgParser.hpp"
 
-void *determine_strategy(const Language srcLang)
+bool global_VERBOSE = false;
+
+BaseStrategy *determine_strategy(const Language srcLang)
 {
     switch (srcLang)
     {
@@ -24,16 +28,18 @@ void *determine_strategy(const Language srcLang)
 }
 
 template <typename T>
-void action(const Language src_lang, const std::string &fpath)
+void action(const Language src_lang, const std::string &in, const std::string &out)
 {
-    void *strategy = determine_strategy(src_lang);
-    PreprocessingStrategy *preproc_strategy = static_cast<PreprocessingStrategy *>(strategy);
-    LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(preproc_strategy);
-    ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(preproc_strategy);
-    SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(preproc_strategy);
-    CodeGenStrategy *codegen_strategy = dynamic_cast<CodeGenStrategy *>(preproc_strategy);
+    VERBOSE_OUT("Running program with parameters: " + COLOR_BOLD(in) + " -> " + COLOR_BOLD(out) + ", language: " + COLOR_BOLD(language_to_string(src_lang)) + " -> " + COLOR_BOLD(language_to_string(complement(src_lang))));
 
-    Preprocessor p(fpath);
+    BaseStrategy *strategy = determine_strategy(src_lang);
+    PreprocessingStrategy *preproc_strategy = dynamic_cast<PreprocessingStrategy *>(strategy);
+    LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(strategy);
+    ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(strategy);
+    SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(strategy);
+    CodeGenStrategy *codegen_strategy = dynamic_cast<CodeGenStrategy *>(strategy);
+
+    Preprocessor p(in);
     p.set_strategy(preproc_strategy);
     std::string &processed_content = p.process();
 
@@ -43,49 +49,92 @@ void action(const Language src_lang, const std::string &fpath)
     SemanticAnalyzer semantic_analyzer(semantic_strategy);
 
     Parser<T> parser(scanner, semantic_analyzer, parsing_strategy);
-    bool result = parser.parse(processed_content);
-    if (!result)
+    try
     {
-        throw std::runtime_error("Parsing failed");
+        parser.parse(processed_content);
+
+        SUCCESS("Parsing successful");
+    }
+    catch (...)
+    {
+        delete strategy;
+        throw;
     }
 
-    std::cout << "Parsing result:" << result << std::endl;
     // std::cout << parser.get_ast() << std::endl;
     parser.get_ast().printDot("ast.dot");
     GlobalSymbolTable::get_instance().print("gst.txt");
 
-    // PythonCodeGenerator code_generator("output.py", '\n');
-    // code_generator.generate_code(parser.get_ast());
-    std::string file_extension = src_lang == Language::PHP ? ".py" : ".php";
-    CodeGenerator *gen = codegen_strategy->get_code_generator("output" + file_extension);
+    CodeGenerator *gen = codegen_strategy->get_code_generator(out);
 
     gen->generate_code(parser.get_ast());
+
+    // parser.destroy_ast();
+    delete strategy;
+    delete gen;
 }
 
 int main(int argc, char *argv[])
 {
-    const Language source_lang = Language::PYTHON;
-    const Language target_lang = Language::PHP;
+    enable_terminal_colors();
+
+    ArgParser arg_parser(argc, argv);
+    CLIOption input("i", "Input file", "input", STDIN_STR_REPR);
+    CLIOption output("o", "Output file", "output", "output.(py|php)");
+    CLIOption from("", "Source language, allowed values: PHP / Python (case insensitive)",
+                   "from", "Determined from input file");
+    CLIOption to("", "Target language, allowed values: PHP / Python (case insensitive)",
+                 "to", "Determined from output file");
+
+    to.validator = from.validator = is_supported_lang;
+    CLIOption v("v", "Turn on verbose mode", "verbose", std::nullopt, true);
+    arg_parser
+        .add_argument(input)
+        .add_argument(output)
+        .add_argument(from)
+        .add_argument(to)
+        .add_argument(v);
 
     try
     {
-        std::string fpath = "test.test.php";
-        if (source_lang == Language::PHP)
-        {
-            action<PHPTokenType>(source_lang, "comments.test.php");
-        }
-        else if (source_lang == Language::PYTHON)
-        {
-            action<PythonTokenType>(source_lang, "output.py");
-        }
+        arg_parser.parse();
 
-        // delete strategy;
-        // Parser<PHPTokenType> p(scanner, g);
+        global_VERBOSE = arg_parser.get<bool>(v.name);
+        Language source_lang = arg_parser.get<Language>(from.long_name, string_to_language);
+        Language target_lang = arg_parser.get<Language>(to.long_name, string_to_language);
+        std::string source_file = arg_parser.get<std::string>(input.name);
+        std::string dest_file = arg_parser.get<std::string>(output.name);
+
+        validate_languages(source_lang, target_lang, source_file, dest_file);
+
+        if (dest_file == output.default_value.value())
+            dest_file = "output" + file_extension(target_lang);
+
+        if (source_lang == Language::PHP)
+            action<PHPTokenType>(source_lang, source_file, dest_file);
+        else if (source_lang == Language::PYTHON)
+            action<PythonTokenType>(source_lang, source_file, dest_file);
+
+        SUCCESS("Transpilation from " + language_to_string(source_lang) + " to " + language_to_string(target_lang) + " completed successfully, check " + COLOR_BOLD(dest_file) + " " + COLOR_GREEN("for result"));
+    }
+    catch (const std::invalid_argument &e)
+    {
+        // Arg parsing related error
+        ERROR(e.what());
+        arg_parser.help(true);
+    }
+    catch (const GeneralError &e)
+    {
+        // Transpiler related errors
+        ERROR(e.what());
+        return INT(e.get_code());
     }
     catch (const std::exception &e)
     {
-        std::cerr << e.what() << std::endl;
-        return EXIT_FAILURE;
+        // Any other exception, internal error
+        // things like bad_alloc, out_of_range, etc.
+        ERROR("Internal error: " + std::string(e.what()));
+        return INT(ErrorCode::INTERNAL);
     }
 
     return EXIT_SUCCESS;

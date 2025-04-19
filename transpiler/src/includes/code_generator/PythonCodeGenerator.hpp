@@ -78,7 +78,7 @@ class PythonCodeGenerator : public CodeGenerator
 
     virtual std::string translate_identifiers(const std::string &id) override final;
 
-    virtual std::string translate_datatypes(DataType type, bool nullable = false) override final;
+    virtual std::string translate_datatypes(const DataType &type, bool nullable = false) override final;
 
     virtual void transpile_comment(const std::string &comment) override final;
 
@@ -88,10 +88,10 @@ class PythonCodeGenerator : public CodeGenerator
 
     inline void generate_nodes(std::vector<const AST_Node *> &nodes);
 
-    size_t indent_level;
+    // size_t indent_level;
 
-    // 4 spaces
-    const std::string indent;
+    // // 4 spaces
+    // const std::string indent;
 
     bool assign_in_expression;
 
@@ -105,11 +105,8 @@ class PythonCodeGenerator : public CodeGenerator
 
     bool in_return;
 
-    std::string
-    get_current_indent();
-
     // Override to write with indentation
-    void write_with_indent(const std::string &code, bool apply_separator = false);
+    // void write_with_indent(const std::string &code, bool apply_separator = false);
 
 public:
     PythonCodeGenerator(char separator = '\n');

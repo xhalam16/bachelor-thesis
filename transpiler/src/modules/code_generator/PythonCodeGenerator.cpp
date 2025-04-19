@@ -4,43 +4,27 @@
 
 inline void PythonCodeGenerator::init()
 {
-    this->indent_level = 0;
     this->assign_in_expression = false;
     this->in_ctor = false;
     this->in_return = false;
 }
 
 PythonCodeGenerator::PythonCodeGenerator(char separator)
-    : CodeGenerator(separator), indent(std::string(4, ' '))
+    : CodeGenerator(separator)
 {
     this->init();
 }
 
 PythonCodeGenerator::PythonCodeGenerator(std::ostream &output, char separator)
-    : CodeGenerator(output, separator), indent(std::string(4, ' '))
+    : CodeGenerator(output, separator)
 {
     this->init();
 }
 
 PythonCodeGenerator::PythonCodeGenerator(const std::string &output_file, char separator)
-    : CodeGenerator(output_file, separator), indent(std::string(4, ' '))
+    : CodeGenerator(output_file, separator)
 {
     this->init();
-}
-
-void PythonCodeGenerator::write_with_indent(const std::string &code, bool apply_separator)
-{
-    this->write(this->get_current_indent() + code, apply_separator);
-}
-
-std::string PythonCodeGenerator::get_current_indent()
-{
-    std::string result;
-    for (size_t i = 0; i < this->indent_level; i++)
-    {
-        result += this->indent;
-    }
-    return result;
 }
 
 inline bool PythonCodeGenerator::is_compound_assignment(const std::string &op)
@@ -176,7 +160,7 @@ inline void PythonCodeGenerator::transpile_prefix_op(const AST_Node *node, bool 
         {
             // This requires special handling, since Python does not support walrus operator with object chaining
             this->clear();
-            throw std::runtime_error("TODO: Special handing for object chaining in conditions");
+            throw std::runtime_error("Object chaining in conditions is not supported");
         }
     }
     else
@@ -222,10 +206,14 @@ std::string PythonCodeGenerator::translate_identifiers(const std::string &id)
     {
         return "bool";
     }
-    else if (id == "exit")
+    else if (id == "gettype")
     {
-        return "sys.exit";
+        return "type";
     }
+    // else if (id == "exit")
+    // {
+    //     return "sys.exit";
+    // }
 
     return id;
 }
@@ -381,56 +369,57 @@ const std::unordered_set<DataType> &PythonCodeGenerator::get_class_member_types(
     return this->get_current_class()->get_symbol(var).get_data_types();
 }
 
-std::string PythonCodeGenerator::translate_datatypes(DataType type, bool nullable)
+std::string PythonCodeGenerator::translate_datatypes(const DataType &type, bool nullable)
 {
     // Translate PHP datatypes to Python datatypes
     std::string res("");
 
-    if (type == DataType::DataTypeEnum::CLASS_INSTANCE)
+    DataType::DataTypeEnum type_name = type.type_name;
+    if (type_name == DataType::DataTypeEnum::CLASS_INSTANCE)
     {
-        res = type.additional_info.value();
+        res = "\"" + type.additional_info.value() + "\"";
     }
 
-    else if (type == DataType::DataTypeEnum::STRING)
+    else if (type_name == DataType::DataTypeEnum::STRING)
     {
         res = "str";
     }
-    else if (type == DataType::DataTypeEnum::ARRAY)
+    else if (type_name == DataType::DataTypeEnum::ARRAY)
     {
         res = "list";
     }
-    else if (type == DataType::DataTypeEnum::NIL)
+    else if (type_name == DataType::DataTypeEnum::NIL)
     {
         res = "None";
     }
-    else if (type == DataType::DataTypeEnum::INT)
+    else if (type_name == DataType::DataTypeEnum::INT)
     {
         res = "int";
     }
-    else if (type == DataType::DataTypeEnum::FLOAT)
+    else if (type_name == DataType::DataTypeEnum::FLOAT)
     {
         res = "float";
     }
-    else if (type == DataType::DataTypeEnum::BOOL)
+    else if (type_name == DataType::DataTypeEnum::BOOL)
     {
         res = "bool";
     }
-    else if (type == DataType::DataTypeEnum::VOID)
+    else if (type_name == DataType::DataTypeEnum::VOID)
     {
         res = "";
     }
-    else if (type == DataType::DataTypeEnum::ARRAY)
+    else if (type_name == DataType::DataTypeEnum::ARRAY)
     {
         res = "list";
     }
-    else if (type == DataType::DataTypeEnum::DICTIONARY)
+    else if (type_name == DataType::DataTypeEnum::DICTIONARY)
     {
         res = "dict";
     }
 
     if (nullable && res != "None")
     {
-        res = "Optional[" + res + "]";
+        res = "None |" + res;
     }
 
     return res;
@@ -444,7 +433,7 @@ void PythonCodeGenerator::generate_assign(const AST_Node *node, bool generate_ty
     const AST_Node *rhs = node->get_child(1);
     const std::string &op = node->get_value();
 
-    const AST_Node *rhs_rightmost = rhs->get_furthest_right_child();
+    // const AST_Node *rhs_rightmost = rhs->get_furthest_right_child();
 
     // If the right-hand side is another assignment, generate it first
     if (rhs->get_type() == Node::ASSIGN)
@@ -472,7 +461,7 @@ void PythonCodeGenerator::generate_assign(const AST_Node *node, bool generate_ty
 
     this->write(" " + op + " ");
     this->generate(rhs);
-    this->writeSeparator();
+    // this->writeSeparator();
 }
 
 void PythonCodeGenerator::generate_function_def(const AST_Node *node, bool is_method)
@@ -481,6 +470,7 @@ void PythonCodeGenerator::generate_function_def(const AST_Node *node, bool is_me
     // If method, just need to add self as the first parameter
     const AST_Node *func_name = node->get_leftmost_child();
     const AST_Node *func_params = node->get_child(1);
+    std::cout << "func params type is " << static_cast<int>(func_params->get_type()) << std::endl;
     const AST_Node *return_type = node->get_children_count() == 4 ? node->get_child(2) : nullptr;
     const AST_Node *func_body = node->get_rightmost_child();
 
@@ -522,6 +512,7 @@ inline void PythonCodeGenerator::generate_function_params(const AST_Node *params
     {
         const AST_Node *param = params->get_child(i);
         const AST_Node *datatype = param;
+        std::cout << "datatype is " << datatype->get_value() << std::endl;
         const AST_Node *param_name = param->get_child(0);
 
         this->generate(param_name);
@@ -607,22 +598,22 @@ bool PythonCodeGenerator::translate_built_in_functions(const AST_Node *node)
 
         return true;
     }
-    else if (func_name == "explode")
-    {
-        this->generate(node->get_child(1));
-        this->write(".split(");
-        this->generate(node->get_child(0));
-        this->write(")");
-        return true;
-    }
-    else if (func_name == "implode")
-    {
-        this->generate(node->get_child(0));
-        this->write(".join(");
-        this->generate(node->get_child(1));
-        this->write(")");
-        return true;
-    }
+    // else if (func_name == "explode")
+    // {
+    //     this->generate(node->get_child(1));
+    //     this->write(".split(");
+    //     this->generate(node->get_child(0));
+    //     this->write(")");
+    //     return true;
+    // }
+    // else if (func_name == "implode")
+    // {
+    //     this->generate(node->get_child(0));
+    //     this->write(".join(");
+    //     this->generate(node->get_child(1));
+    //     this->write(")");
+    //     return true;
+    // }
 
     return false;
 }
@@ -718,6 +709,8 @@ void PythonCodeGenerator::generate_foreach_loop(const AST_Node *node)
     const AST_Node *var = node->get_children_count() == 4 ? node->get_child(2) : node->get_child(1);
     const AST_Node *body = node->get_rightmost_child();
 
+    bool is_dict = iterable->get_meta_value() == "dict";
+
     this->write("for ");
     if (key != nullptr)
     {
@@ -726,23 +719,35 @@ void PythonCodeGenerator::generate_foreach_loop(const AST_Node *node)
     }
     this->generate(var);
     this->write(" in ");
-    this->write("(");
-    this->generate(iterable);
-    this->write(key != nullptr ? ".items()" : ".values()");
-    this->write(" if isinstance(");
-    this->generate(iterable);
-    this->write(", dict) else ");
-    if (key != nullptr)
+    if (!is_dict)
     {
-        this->write("enumerate(");
+        if (key != nullptr)
+        {
+            this->write("enumerate(");
+        }
+
+        this->generate(iterable);
+
+        if (key != nullptr)
+        {
+            this->write(")");
+        }
     }
-    this->generate(iterable);
-    if (key != nullptr)
+    else
     {
-        this->write(")");
+        // its dict
+        this->generate(iterable);
+        if (key != nullptr)
+        {
+            this->write(".items()");
+        }
+        else
+        {
+            this->write(".values()");
+        }
     }
 
-    this->write("):", true);
+    this->write(":", true);
     this->generate(body);
 }
 
@@ -789,6 +794,7 @@ void PythonCodeGenerator::generate_object_chain(const AST_Node *node)
     {
         // Object chaining
         lead = lead->get_rightmost_child();
+        this->write(".");
 
         if (lead->get_type() == Node::IDENTIFIER)
         {
@@ -799,17 +805,22 @@ void PythonCodeGenerator::generate_object_chain(const AST_Node *node)
                 lead_this = false;
             }
 
-            this->write("." + value);
+            this->write(value);
         }
         else if (lead->get_type() == Node::FUNCTION_CALL)
         {
-            this->write(".");
             this->generate_function_call(lead);
+        }
+        else if (lead->get_type() == Node::ARRAY_ACCESS)
+        {
+            this->generate(lead);
+            // this->generate_array_access(lead);
         }
 
     } while (lead->get_rightmost_child() != nullptr &&
              (lead->get_rightmost_child()->get_type() == Node::IDENTIFIER ||
-              lead->get_rightmost_child()->get_type() == Node::FUNCTION_CALL));
+              lead->get_rightmost_child()->get_type() == Node::FUNCTION_CALL ||
+              lead->get_rightmost_child()->get_type() == Node::ARRAY_ACCESS));
 }
 
 inline void PythonCodeGenerator::generate_echo_statement(const AST_Node *node)
@@ -901,6 +912,8 @@ void PythonCodeGenerator::generate(const AST_Node *node)
 
     const Node type = node->get_type();
 
+    std::cout << "generating node of type " << node->type_to_string() << std::endl;
+
     switch (type)
     {
 
@@ -976,7 +989,6 @@ void PythonCodeGenerator::generate(const AST_Node *node)
         break;
     case Node::METHOD:
         this->in_ctor = node->get_leftmost_child()->get_value() == "__construct";
-        std::cout << "node->get_rightmost_child()->get_value() " << node->get_rightmost_child()->get_value() << std::endl;
         this->generate_function_def(node, true);
         this->in_ctor = false;
         break;
@@ -985,7 +997,8 @@ void PythonCodeGenerator::generate(const AST_Node *node)
         break;
     case Node::BLOCK:
     {
-        this->indent_level++;
+        // this->indent_level++;
+        this->increment_indent();
 
         bool nodes_start_empty = this->nodes_to_increment_start.size() == 0;
         bool nodes_end_empty = this->nodes_to_increment_end.size() == 0;
@@ -1000,7 +1013,7 @@ void PythonCodeGenerator::generate(const AST_Node *node)
 
         if (node->get_children_count() == 0 && nodes_start_empty && nodes_end_empty)
         {
-            this->write(this->get_current_indent());
+            this->write_current_indent();
             this->write("pass", true);
         }
         else
@@ -1008,8 +1021,9 @@ void PythonCodeGenerator::generate(const AST_Node *node)
             std::vector<const AST_Node *> children = node->get_children_mixed();
             for (size_t i = 0; i < children.size(); i++)
             {
-                this->write(this->get_current_indent());
+                this->write_current_indent();
                 this->generate(children[i]);
+                this->ensure_separator(children[i]);
             }
         }
         // this->nodes_to_increment_start.clear();
@@ -1023,7 +1037,8 @@ void PythonCodeGenerator::generate(const AST_Node *node)
         // this->nodes_to_increment_end.clear();
         this->generate_nodes(this->nodes_to_increment_end);
 
-        this->indent_level--;
+        // this->indent_level--;
+        this->decrement_indent();
         break;
     }
     case Node::STATEMENT:
@@ -1138,6 +1153,8 @@ void PythonCodeGenerator::generate(const AST_Node *node)
 
         break;
     }
+    default:
+        break;
     }
 }
 
@@ -1171,9 +1188,9 @@ inline void PythonCodeGenerator::generate_nodes(std::vector<const AST_Node *> &n
 void PythonCodeGenerator::preamble()
 {
     // Write the Python preambule
-    this->write("from typing import *", true);
-    this->write("import sys", true);
-    this->writeSeparator();
+    // this->write("from typing import *", true);
+    // this->write("import sys", true);
+    this->write("# Generated by PHP to Python transpiler", true);
 }
 
 void PythonCodeGenerator::postamble()
@@ -1189,7 +1206,7 @@ void PythonCodeGenerator::postgenerate_action()
 
     this->generate_nodes(this->nodes_to_increment_start);
 
-    this->writeLn();
+    // this->writeLn();
     // this->current_class = nullptr;
     // this->reset_current_class();
 }

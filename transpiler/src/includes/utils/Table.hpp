@@ -1,6 +1,7 @@
 #pragma once
 #include <map>
 #include <string>
+#include "utils/Utility.hpp"
 
 template <typename Krow, typename V, typename Kcol = Krow>
 class Table
@@ -26,7 +27,7 @@ public:
 
     bool has_col(const Kcol &col) const;
 
-    virtual void print() const = 0;
+    virtual void print() const abstract;
 
     virtual ~Table() noexcept = default;
 };

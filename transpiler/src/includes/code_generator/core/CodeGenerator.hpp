@@ -6,6 +6,7 @@
 #include <ostream>
 #include <fstream>
 #include <regex>
+#include "utils/Utility.hpp"
 
 class CodeGenerator
 {
@@ -20,7 +21,22 @@ private:
 
     ClassSymbolTable *current_class;
 
+    size_t indent_level;
+
+    // 4 spaces
+    const std::string indent;
+
 protected:
+    void ensure_separator(const AST_Node *node);
+    std::string get_current_indent();
+
+    void increment_indent();
+    void decrement_indent();
+
+    void write_with_indent(const std::string &code, bool apply_separator = false);
+
+    void write_current_indent();
+
     ClassSymbolTable *get_current_class() const;
 
     void set_current_class(ClassSymbolTable *class_symbol_table);
@@ -45,27 +61,27 @@ protected:
 
     void generate_expression_operand(const AST_Node *operand);
 
-    virtual void preamble() = 0;
+    virtual void preamble() abstract;
 
-    virtual void postamble() = 0;
+    virtual void postamble() abstract;
 
-    virtual void generate(const AST_Node *node) = 0;
+    virtual void generate(const AST_Node *node) abstract;
 
-    virtual void postgenerate_action() = 0;
+    virtual void postgenerate_action() abstract;
 
-    virtual std::string translate_operators(const std::string &op, bool short_circuit = true) = 0;
+    virtual std::string translate_operators(const std::string &op, bool short_circuit = true) abstract;
 
-    virtual std::string translate_identifiers(const std::string &name) = 0;
+    virtual std::string translate_identifiers(const std::string &name) abstract;
 
-    virtual std::string translate_datatypes(DataType type, bool nullable = false) = 0;
+    virtual std::string translate_datatypes(const DataType &type, bool nullable = false) abstract;
 
-    virtual void transpile_comment(const std::string &comment) = 0;
+    virtual void transpile_comment(const std::string &comment) abstract;
 
-    virtual void generate_ml_comment(const AST_Node *node) = 0;
+    virtual void generate_ml_comment(const AST_Node *node) abstract;
 
-    virtual bool translate_built_in_functions(const AST_Node *node) = 0;
+    virtual bool translate_built_in_functions(const AST_Node *node) abstract;
 
-    virtual bool is_shortcircuting_op(const AST_Node *node) const = 0;
+    virtual bool is_shortcircuting_op(const AST_Node *node) const abstract;
 
     std::string generate_type_annotation(const std::unordered_set<DataType> &types);
 
@@ -82,34 +98,34 @@ protected:
     void generate_comment(const AST_Node *node);
 
     // Generate functions
-    virtual void generate_assign(const AST_Node *node, bool generate_type = false) = 0;
+    virtual void generate_assign(const AST_Node *node, bool generate_type = false) abstract;
 
-    virtual void generate_function_def(const AST_Node *node, bool is_method = false) = 0;
+    virtual void generate_function_def(const AST_Node *node, bool is_method = false) abstract;
 
-    virtual void generate_function_params(const AST_Node *params) = 0;
+    virtual void generate_function_params(const AST_Node *params) abstract;
 
-    virtual void generate_class_def(const AST_Node *class_def) = 0;
+    virtual void generate_class_def(const AST_Node *class_def) abstract;
 
-    virtual void generate_bin_op(const AST_Node *node) = 0;
+    virtual void generate_bin_op(const AST_Node *node) abstract;
 
-    virtual void generate_unary_op(const AST_Node *node) = 0;
+    virtual void generate_unary_op(const AST_Node *node) abstract;
 
-    virtual void generate_if_statement(const AST_Node *node) = 0;
+    virtual void generate_if_statement(const AST_Node *node) abstract;
 
-    virtual void generate_while_statement(const AST_Node *node) = 0;
+    virtual void generate_while_statement(const AST_Node *node) abstract;
 
-    virtual void generate_try_catch_finally_statement(const AST_Node *node) = 0;
+    virtual void generate_try_catch_finally_statement(const AST_Node *node) abstract;
 
-    virtual void generate_object_chain(const AST_Node *node) = 0;
+    virtual void generate_object_chain(const AST_Node *node) abstract;
 
-    virtual void generate_foreach_loop(const AST_Node *node) = 0;
+    virtual void generate_foreach_loop(const AST_Node *node) abstract;
 
 public:
-    explicit CodeGenerator(char separator);
+    CodeGenerator(char separator, const std::string &indent = std::string(4, ' '));
 
-    CodeGenerator(std::ostream &output, char separator);
+    CodeGenerator(std::ostream &output, char separator, const std::string &indent = std::string(4, ' '));
 
-    CodeGenerator(const std::string &output_file, char separator);
+    CodeGenerator(const std::string &output_file, char separator, const std::string &indent = std::string(4, ' '));
 
     void generate_code(const AST &ast);
 
