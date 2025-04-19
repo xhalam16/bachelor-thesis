@@ -82,6 +82,10 @@ public:
 
     void printDot(std::ofstream &file) const;
 
+    std::string to_string() const;
+
+    friend std::ostream &operator<<(std::ostream &os, const AST_Node &node);
+
     ~AST_Node() noexcept;
 
     void add_child(AST_Node *child);

@@ -20,7 +20,7 @@ FunctionSymbolData::FunctionParameter::FunctionParameter(const std::string &name
 {
     if (!name.empty() && is_variadic)
     {
-        throw std::runtime_error("Variadic parameter cannot have a name");
+        throw GeneralError("Variadic parameter cannot have a name, in FunctionParameter ctor");
     }
 }
 
@@ -111,7 +111,7 @@ const FunctionSymbolData::FunctionParameter &FunctionSymbolData::get_variadic_pa
     std::cout << "this parameters size is " << this->parameters.size() << std::endl;
     if (this->parameters.size() == 0)
     {
-        throw std::runtime_error("get_variadic_param() called on function with no parameters");
+        throw GeneralError("get_variadic_param() called on function with no parameters");
     }
 
     std::cout << "this parameters size is " << this->parameters.size() << std::endl;

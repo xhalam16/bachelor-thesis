@@ -52,7 +52,7 @@ void GlobalSymbolTable::add_class(const std::string &class_name, ClassSymbolTabl
     }
     catch (...)
     {
-        throw std::runtime_error("Class " + class_name + " already exists");
+        throw RedefinitionError("Class " + class_name + " already exists");
     }
 }
 
@@ -73,7 +73,7 @@ void GlobalSymbolTable::add_function(const std::string &func_name, FunctionSymbo
     }
     catch (...)
     {
-        throw std::runtime_error("Function " + func_name + " already exists");
+        throw RedefinitionError("Function " + func_name + " already exists");
     }
 }
 
@@ -110,21 +110,21 @@ ClassSymbolTable *GlobalSymbolTable::get_class_symbol_table(const std::string &c
 {
     if (!this->class_exists(class_name))
     {
-        throw std::runtime_error("Semantic error: Class " + class_name + " does not exist");
+        throw NameError("Class " + class_name + " does not exist");
     }
 
     const SymtableElement &elem = this->get_symbol(class_name);
 
     if (!elem.symbol_type.is_class())
     {
-        throw std::runtime_error("Semantic error: " + class_name + " is not a class");
+        throw TypeError(class_name + " is not a class");
     }
 
     ClassSymbolData *class_data = static_cast<ClassSymbolData *>(elem.symbol_type.data);
 
     if (class_data == nullptr)
     {
-        throw std::runtime_error("Semantic error: Class " + class_name + " has no data");
+        throw GeneralError("Class " + class_name + " has no data");
     }
 
     return class_data->get_class_symbol_table();
@@ -139,21 +139,21 @@ FunctionSymbolTable *GlobalSymbolTable::get_function_symbol_table(const std::str
 {
     if (!this->function_exists(func_name))
     {
-        throw std::runtime_error("Semantic error: Function " + func_name + " does not exist");
+        throw NameError("Function " + func_name + " does not exist");
     }
 
     SymtableElement &elem = this->get_symbol(func_name);
 
     if (!elem.symbol_type.is_function())
     {
-        throw std::runtime_error("Semantic error: " + func_name + " is not a function");
+        throw TypeError(func_name + " is not a function");
     }
 
     FunctionSymbolData *func_data = static_cast<FunctionSymbolData *>(elem.symbol_type.data);
 
     if (func_data == nullptr)
     {
-        throw std::runtime_error("Semantic error: Function " + func_name + " has no data");
+        throw GeneralError("Function " + func_name + " has no data");
     }
 
     return func_data->get_function_symbol_table();

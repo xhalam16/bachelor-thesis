@@ -18,7 +18,7 @@ SymtableElement &SymbolTable::get_symbol(const std::string &name)
     }
     catch (...)
     {
-        throw std::runtime_error("Undefined symbol " + name);
+        throw NameError("Undefined symbol " + name);
     }
 }
 
@@ -30,7 +30,7 @@ const SymtableElement &SymbolTable::get_symbol(const std::string &name) const
     }
     catch (...)
     {
-        throw std::runtime_error("Undefined symbol " + name);
+        throw NameError("Undefined symbol " + name);
     }
 }
 
@@ -39,7 +39,7 @@ void SymbolTable::add_symbol(const std::string &name, const SymtableElement &sym
 {
     if (this->entry_exists(name))
     {
-        throw std::runtime_error("Symbol " + name + " already exists");
+        throw RedefinitionError("Symbol " + name + " already exists");
     }
     this->table[name] = symbol;
 }
@@ -62,7 +62,7 @@ void SymbolTable::print(const std::string &fpath) const
 
     if (!file.is_open())
     {
-        throw std::runtime_error("Could not open file " + fpath);
+        throw GeneralError("Could not open file " + fpath);
     }
 
     this->print(file);
@@ -115,25 +115,25 @@ void SymbolTable::add_func_parameter(const std::string &func_name, const std::st
     const std::string subject = is_method ? "Method" : "Function";
     if (!this->function_exists(func_name))
     {
-        throw std::runtime_error(subject + " " + func_name + " does not exist");
+        throw NameError(subject + " " + func_name + " does not exist");
     }
 
     SymtableElement &elem = this->get_symbol(func_name);
 
     if (!elem.symbol_type.is_function())
     {
-        throw std::runtime_error(subject + " " + func_name + " is not a function");
+        throw TypeError(subject + " " + func_name + " is not a function");
     }
 
     FunctionSymbolData *func_data = static_cast<FunctionSymbolData *>(elem.symbol_type.data);
     if (func_data == nullptr)
     {
-        throw std::runtime_error(subject + " " + func_name + " has no data");
+        throw GeneralError(subject + " " + func_name + " has no data");
     }
 
     if (!func_data->add_parameter(FunctionSymbolData::FunctionParameter(param_name, data_types, is_variadic)))
     {
-        throw std::runtime_error("Parameter " + param_name + " already exists in " + subject + " " + func_name);
+        throw RedefinitionError("Parameter " + param_name + " already exists in " + subject + " " + func_name);
     }
 }
 
