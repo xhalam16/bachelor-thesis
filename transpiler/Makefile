@@ -1,7 +1,7 @@
 MAKEFLAGS += -j4
 
 CXX=g++
-CXXFLAGS=-std=c++17 -Wall -Wextra -pedantic -O3 # -Werror
+CXXFLAGS=-std=c++20 -Wall -Wextra -pedantic -O3 # -Werror
 
 CXXFLAGS += $(if $(PARSER_DEBUG),-DPARSER_DEBUG)
 CXXFLAGS += $(if $(TOKENS_DEBUG),-DTOKENS_DEBUG)
