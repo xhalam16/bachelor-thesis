@@ -29,7 +29,7 @@ protected:
     std::string file_name;
 
 public:
-    std::string file_get_contents(const std::ifstream &file) const;
+    std::string file_get_contents(const std::istream &file) const;
 
     void set_file_name(const std::string &file_name);
 
