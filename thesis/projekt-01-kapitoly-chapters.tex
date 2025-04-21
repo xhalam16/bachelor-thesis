@@ -1794,6 +1794,8 @@ Procedura \texttt{next\_token()} načte nadcházející token ze vstupní sekven
 
 \chapter{Návrh obousměrného transpilátoru}
 \label{chap:design}
+\par V rámci této kapitoly zabývající se návrhem obousměrného transpilátoru si nejprve specifikujeme podmnožiny jazyků, mezi kterými budeme transpilaci provádět.
+Následně si 
 
 \section{Specifikace podmnožiny jazyka PHP}
 \label{chap:php}
@@ -1842,8 +1844,7 @@ Identifikátory rozlišují velká a malá písmena (např. \texttt{\$a} a \text
     Viz. \href{https://www.php.net/manual/en/language.variables.superglobals.php}{PHP: Superglobals}
 } proměnné (\texttt{\$\_GET}, \texttt{\$\_POST}, \texttt{\$\_SERVER}, \dots).
 
-\par Použití proměnné před její deklarací vede v jazyce \subPHP\ k \ii{chybě}. Implicitní hodnota
-nedefinované (ale deklarované) proměnné nechť je \ii{null}.
+\par Použití proměnné před její deklarací vede v jazyce \subPHP\ k \ii{chybě}.
 \par Pravidla pro rozsah platnosti proměnné\footnote{
     Viz. \href{https://www.php.net/manual/en/language.variables.scope.php}{PHP: Variable scope}
 } jsou stejná jako v jazyce PHP\,---\,platnost proměnné je omezena v rámci \ii{funkce}, ve které byla deklarována. Proměnná deklarovaná mimo funkci je \ii{globální}.
@@ -1853,11 +1854,8 @@ Uvnitř funkce můžeme \ii{globální} proměnnou modifikovat pouze použitím 
 
 \subsection{Uživatelské funkce}
 \par Funkce se, stejně jako v jazyce PHP, definují pomocí klíčového slova \texttt{function} následovaného identifikátorem funkce a seznamem parametrů uzavřených v závorkách.
-Pravidla pro identifikátor funkce jsou stejná jako pro identifikátor proměnné. Jednotlivé parametry
-mohou obsahovat implicitní hodnoty, čímž se stávají \ii{volitelnými}.
+Pravidla pro identifikátor funkce jsou stejná jako pro identifikátor proměnné.
 
-\par Pořadí volitelných parametrů při definici funkce hraje důležitou roli. Volitelné parametry musí následovat po \ii{povinných} parametrech. 
-Nedodržení tohoto pravidla vede k \ii{chybě}.
 
 \par Jazyk \subPHP\ \ii{nerozpoznává} definice funkcí s proměnným počtem parametrů (pomocí operátoru \texttt{...}). 
 Dále nepodporuje \ii{anonymní} a \ii{arrow} funkce.
@@ -1874,8 +1872,7 @@ Indexované pole definujeme pomocí hranatých závorek \texttt{[]}.
 \subsection{Řídící konstrukce}
 \par Jazyk \subPHP\ podporuje základní řídící konstrukce, jako je \ii{podmíněný příkaz} \\
 \texttt{if\ldots else~if\ldots else}, 
-\ii{cykly} \texttt{while}, \texttt{for} a \texttt{foreach},
-\ii{přepínač} \texttt{switch} a příkazy pro \ii{skok} z konstrukce\,---\,\texttt{break}, \texttt{continue} a \texttt{return}.
+\ii{cykly} \texttt{while}, \texttt{for} a \texttt{foreach} a příkazy pro \ii{skok} z konstrukce\,---\,\texttt{break}, \texttt{continue} a \texttt{return}.
 
 
 
