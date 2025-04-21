@@ -104,6 +104,8 @@ public:
 
     const std::string &get_value() const;
 
+    std::string get_value_lower() const;
+
     void override_children(AST_Node *other, bool free_old = true);
 
     void clear_children(bool free_memory = true);

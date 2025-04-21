@@ -242,6 +242,23 @@ void CodeGenerator::generate_array_literal(const AST_Node *node)
     this->write("]");
 }
 
+void CodeGenerator::generate_dict_literal(const AST_Node *node)
+{
+    this->translate_literals("dict start");
+    for (size_t i = 0; i < node->get_children_count(); i++)
+    {
+        const AST_Node *key = node->get_child(i);
+        const AST_Node *value = key->get_leftmost_child();
+        this->write(key->get_value() + this->translate_operators("kv separator") + " ");
+        this->generate(value);
+        if (i < node->get_children_count() - 1)
+        {
+            this->write(", ");
+        }
+    }
+    this->translate_literals("dict end");
+}
+
 void CodeGenerator::generate_function_args(const AST_Node *args)
 {
     // Generate code for function arguments
@@ -310,4 +327,180 @@ void CodeGenerator::generate_comment(const AST_Node *node)
 {
     // Generate code for a comment node
     this->transpile_comment(node->get_value());
+}
+
+void CodeGenerator::generate_method_def(const AST_Node *node)
+{
+    this->generate_function_def(node, true);
+}
+
+void CodeGenerator::generate_func_call(const AST_Node *call)
+{
+    if (this->translate_built_in_functions(call))
+    {
+        return;
+    }
+
+    if (GlobalSymbolTable::get_instance().class_exists(call->get_value()))
+    {
+        // ctor call
+        this->write(this->translate_operators("new"));
+    }
+
+    this->generate_function_call(call);
+}
+
+void CodeGenerator::generate_global_stmt(const AST_Node *global_stmt)
+{
+    // Generate code for a global statement node
+    this->write("global ");
+    this->generate_function_args(global_stmt);
+    this->writeSeparator();
+}
+
+void CodeGenerator::generate_return_statement(const AST_Node *node)
+{
+    this->write("return ");
+    if (node->get_children_count() > 0)
+        this->generate(node->get_rightmost_child());
+
+    this->writeSeparator();
+}
+
+void CodeGenerator::generate_throw_statement(const AST_Node *node)
+{
+    this->write(this->translate_keywords("throw") + " ");
+    this->generate(node->get_rightmost_child());
+    this->writeSeparator();
+}
+
+void CodeGenerator::generate_statement(const AST_Node *stmt)
+{
+    // Generate code for a statement node
+    const std::string &stmt_type = stmt->get_value();
+
+    if (stmt_type == "global")
+    {
+        this->generate_global_stmt(stmt);
+    }
+    else if (stmt_type == "return")
+    {
+        this->generate_return_statement(stmt);
+    }
+    else if (stmt_type == "break" || stmt_type == "continue")
+    {
+        this->write(stmt_type, true);
+    }
+    else if (stmt_type == "IfStatement")
+    {
+        this->generate_if_statement(stmt);
+    }
+    else if (stmt_type == "WhileStatement")
+    {
+        this->generate_while_statement(stmt);
+    }
+    else if (stmt_type == "TryCatchFinallyStatement")
+    {
+        this->generate_try_catch_finally_statement(stmt);
+    }
+    else if (stmt_type == "Throw")
+    {
+        this->generate_throw_statement(stmt);
+    }
+    else if (stmt_type == "ForeachStatement")
+    {
+        this->generate_foreach_loop(stmt);
+    }
+    else
+    {
+        // Handle statements that are specific for languages
+        this->generate_language_specific_statements(stmt);
+    }
+}
+
+void CodeGenerator::generate(const AST_Node *node)
+{
+    const Node type = node->get_type();
+
+    switch (type)
+    {
+    case Node::NIL:
+    case Node::BOOLEAN:
+        this->write(this->translate_literals(node->get_value()));
+        break;
+    case Node::NUMBER:
+    case Node::STRING:
+        this->write(node->get_value());
+        break;
+
+    case Node::ARRAY_ACCESS:
+    case Node::VARIABLE:
+        this->generate_var_construct(node);
+        break;
+
+    case Node::ASSIGN:
+        this->generate_assign(node);
+        break;
+
+    case Node::FUNCTION:
+        this->generate_function_def(node);
+        break;
+
+    case Node::FUNCTION_PARAMS:
+        this->generate_function_params(node);
+        break;
+
+    case Node::IDENTIFIER:
+        this->write(this->translate_identifiers(node->get_value()));
+        break;
+
+    case Node::BIN_OP:
+        this->generate_bin_op(node);
+        break;
+    case Node::UN_OP:
+        this->generate_unary_op(node);
+        break;
+
+    case Node::ARRAY:
+        this->generate_array_literal(node);
+        break;
+
+    case Node::DICT:
+        this->generate_dict_literal(node);
+        break;
+
+    case Node::CLASSDEF:
+        this->generate_class_def(node);
+        break;
+
+    case Node::ACCESS_MODIFIER:
+        this->generate_access_mod(node);
+        break;
+
+    case Node::METHOD:
+        this->generate_method_def(node);
+        break;
+
+    case Node::BLOCK:
+        this->generate_block(node);
+        break;
+
+    case Node::FUNCTION_CALL:
+        this->generate_func_call(node);
+        break;
+
+    case Node::STATEMENT:
+        this->generate_statement(node);
+        break;
+
+    case Node::COMMENT:
+        this->generate_comment(node);
+        break;
+    case Node::ML_COMMENT:
+        this->generate_ml_comment(node);
+        break;
+
+    default:
+        break;
+    }
 }

@@ -14,8 +14,6 @@ private:
 
     void generate_iterable(const AST_Node *node);
 
-    virtual void generate(const AST_Node *node) override final;
-
     virtual void preamble() override final;
 
     virtual void postamble() override final;
@@ -27,6 +25,10 @@ private:
     virtual std::string translate_identifiers(const std::string &id) override final;
 
     virtual std::string translate_datatypes(const DataType &type, bool nullable = false) override final;
+
+    virtual std::string translate_literals(const std::string &literal) override final;
+
+    virtual std::string translate_keywords(const std::string &keyword) override final;
 
     virtual void transpile_comment(const std::string &comment) override final;
 
@@ -59,6 +61,14 @@ private:
     virtual void generate_foreach_loop(const AST_Node *node) override final;
 
     bool check_for_triple_equals(const AST_Node *node, const AST_Node **a, const AST_Node **b);
+
+    virtual void generate_var_construct(const AST_Node *node) override final;
+
+    virtual void generate_access_mod(const AST_Node *node) override final;
+
+    virtual void generate_block(const AST_Node *node) override final;
+
+    virtual void generate_language_specific_statements(const AST_Node *stmt) override final;
 
 public:
     PHPCodeGenerator(char separator = ';');
