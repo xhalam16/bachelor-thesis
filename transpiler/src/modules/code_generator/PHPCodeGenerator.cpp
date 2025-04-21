@@ -65,6 +65,10 @@ std::string PHPCodeGenerator::translate_operators(const std::string &op, bool sh
     {
         return "intdiv";
     }
+    else if (op == "kv separator")
+    {
+        return "=>";
+    }
 
     return op;
 }
@@ -158,6 +162,33 @@ std::string PHPCodeGenerator::translate_datatypes(const DataType &type, bool nul
     return res;
 }
 
+std::string PHPCodeGenerator::translate_literals(const std::string &literal)
+{
+
+    if (literal == "True")
+    {
+        return "true";
+    }
+    else if (literal == "False")
+    {
+        return "false";
+    }
+    else if (literal == "None")
+    {
+        return "null";
+    }
+    else if (literal == "dict start")
+    {
+        return "array(";
+    }
+    else if (literal == "dict end")
+    {
+        return ")";
+    }
+
+    return literal;
+}
+
 bool PHPCodeGenerator::translate_built_in_functions(const AST_Node *node)
 {
     // todo
@@ -170,6 +201,14 @@ bool PHPCodeGenerator::translate_built_in_functions(const AST_Node *node)
     }
 
     return false;
+}
+
+std::string PHPCodeGenerator::translate_keywords(const std::string &keyword)
+{
+    // Translate PHP keywords to Python keywords
+    // throw -> throw
+
+    return keyword;
 }
 
 void PHPCodeGenerator::generate_assign(const AST_Node *node, bool generate_type)
@@ -679,176 +718,43 @@ void PHPCodeGenerator::generate_ml_comment(const AST_Node *node)
     }
 }
 
-void PHPCodeGenerator::generate(const AST_Node *node)
+void PHPCodeGenerator::generate_var_construct(const AST_Node *node)
 {
-    const Node type = node->get_type();
+    this->write("$");
+    this->generate_variable_starting_construct(node);
+}
 
-    std::cout << "type is " << node->type_to_string() << std::endl;
+void PHPCodeGenerator::generate_access_mod(const AST_Node *node)
+{
+    // Generate code for an access modifier node
+    this->write(node->get_value() + " ");
+    this->generate(node->get_rightmost_child());
+}
 
-    switch (type)
+void PHPCodeGenerator::generate_block(const AST_Node *node)
+{
+    // Generate code for a block node
+    bool braces = this->include_braces;
+    this->include_braces = true;
+    if (braces)
+        this->write_with_indent("{\n");
+
+    this->increment_indent();
+    std::vector<const AST_Node *> children = node->get_children_mixed();
+    for (size_t i = 0; i < children.size(); i++)
     {
-    case Node::NIL:
-        this->write("null");
-        break;
-    case Node::BOOLEAN:
-        this->write(node->get_value() == "True" ? "true" : "false");
-        break;
-    case Node::NUMBER:
-    case Node::STRING:
-        this->write(node->get_value());
-        break;
-
-    case Node::ARRAY_ACCESS:
-    case Node::VARIABLE:
-        // this->write("$" + node->get_value());
-        this->write("$");
-        this->generate_variable_starting_construct(node);
-        break;
-
-    case Node::ASSIGN:
-        this->generate_assign(node);
-        break;
-
-    case Node::FUNCTION:
-        this->generate_function_def(node);
-        break;
-
-    case Node::IDENTIFIER:
-        this->write(this->translate_identifiers(node->get_value()));
-        break;
-
-    case Node::FUNCTION_PARAMS:
-        this->generate_function_params(node);
-        break;
-
-    case Node::CLASSDEF:
-        this->generate_class_def(node);
-        break;
-
-    case Node::ACCESS_MODIFIER:
-        this->write(node->get_value() + " ");
-        this->generate(node->get_rightmost_child());
-        break;
-
-    case Node::METHOD:
-        this->generate_function_def(node, true);
-        break;
-
-    case Node::BLOCK:
-    {
-        // this->indent_level++;
-        bool braces = this->include_braces;
-        this->include_braces = true;
-        if (braces)
-            this->write_with_indent("{\n");
-
-        this->increment_indent();
-        std::vector<const AST_Node *> children = node->get_children_mixed();
-        for (size_t i = 0; i < children.size(); i++)
-        {
-            this->write_current_indent();
-            this->generate(children[i]);
-            this->ensure_separator(children[i]);
-        }
-
-        this->decrement_indent();
-        if (braces)
-            this->write_with_indent("}\n");
-        // this->indent_level--;
-        break;
+        this->write_current_indent();
+        this->generate(children[i]);
+        this->ensure_separator(children[i]);
     }
-    case Node::BIN_OP:
-        this->generate_bin_op(node);
-        break;
-    case Node::UN_OP:
-        this->generate_unary_op(node);
-        break;
-    case Node::ARRAY:
-        this->generate_array_literal(node);
-        break;
-    case Node::DICT:
-        this->write("array(");
-        for (size_t i = 0; i < node->get_children_count(); i++)
-        {
-            const AST_Node *key = node->get_child(i);
-            const AST_Node *value = key->get_leftmost_child();
-            this->write(key->get_value() + " => ");
-            this->generate(value);
-            if (i < node->get_children_count() - 1)
-            {
-                this->write(", ");
-            }
-        }
-        this->write(")");
-        break;
-    case Node::FUNCTION_CALL:
-        // todo: is ctor? add `new` keyword
-        std::cout << "function call is " << node->get_value() << std::endl;
-        if (this->translate_built_in_functions(node))
-        {
-            return;
-        }
 
-        if (GlobalSymbolTable::get_instance().class_exists(node->get_value()))
-        {
-            this->write("new ");
-        }
+    this->decrement_indent();
+    if (braces)
+        this->write_with_indent("}\n");
+}
 
-        this->generate_function_call(node);
-        break;
-
-    case Node::STATEMENT:
-    {
-        const std::string &stmt = node->get_value();
-        if (stmt == "global")
-        {
-            this->write("global ");
-            this->generate_function_args(node);
-            this->writeSeparator();
-        }
-        else if (stmt == "return")
-        {
-            this->write("return ");
-            this->generate(node->get_rightmost_child());
-            this->writeSeparator();
-        }
-        else if (stmt == "break" || stmt == "continue")
-        {
-            this->write(stmt, true);
-        }
-        else if (stmt == "IfStatement")
-        {
-            this->generate_if_statement(node);
-        }
-        else if (stmt == "WhileStatement")
-        {
-            this->generate_while_statement(node);
-        }
-        else if (stmt == "TryCatchFinallyStatement")
-        {
-            this->generate_try_catch_finally_statement(node);
-        }
-        else if (stmt == "Throw")
-        {
-            this->write("throw ");
-            this->generate(node->get_rightmost_child());
-            this->writeSeparator();
-        }
-        else if (stmt == "ForeachStatement")
-        {
-            this->generate_foreach_loop(node);
-        }
-
-        break;
-    }
-    case Node::COMMENT:
-        this->generate_comment(node);
-        break;
-    case Node::ML_COMMENT:
-        this->generate_ml_comment(node);
-        break;
-
-    default:
-        break;
-    }
+void PHPCodeGenerator::generate_language_specific_statements(const AST_Node *stmt)
+{
+    UNUSED(stmt);
+    // No-op, no language-specific statements in Python
 }

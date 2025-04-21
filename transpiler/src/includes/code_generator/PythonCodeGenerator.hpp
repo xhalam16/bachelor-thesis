@@ -38,13 +38,19 @@ class PythonCodeGenerator : public CodeGenerator
 
     // inline void generate_function_call(const AST_Node *node);
 
-    inline void generate_return_statement(const AST_Node *node);
+    virtual void generate_return_statement(const AST_Node *node) override final;
 
     inline void generate_for_loop(const AST_Node *node);
 
     virtual void generate_foreach_loop(const AST_Node *node) override final;
 
     inline void generate_echo_statement(const AST_Node *node);
+
+    virtual void generate_var_construct(const AST_Node *node) override final;
+
+    virtual void generate_access_mod(const AST_Node *node) override final;
+
+    virtual void generate_method_def(const AST_Node *node) override final;
 
     inline bool is_plain_variable(const AST_Node *node);
 
@@ -66,8 +72,6 @@ class PythonCodeGenerator : public CodeGenerator
 
     inline bool is_postfix_op(const AST_Node *node);
 
-    virtual void generate(const AST_Node *node) override final;
-
     virtual void preamble() override final;
 
     virtual void postamble() override final;
@@ -80,13 +84,21 @@ class PythonCodeGenerator : public CodeGenerator
 
     virtual std::string translate_datatypes(const DataType &type, bool nullable = false) override final;
 
+    virtual std::string translate_literals(const std::string &literal) override final;
+
+    virtual std::string translate_keywords(const std::string &keyword) override final;
+
     virtual void transpile_comment(const std::string &comment) override final;
 
     virtual void generate_ml_comment(const AST_Node *node) override final;
 
+    virtual void generate_block(const AST_Node *node) override final;
+
     virtual bool translate_built_in_functions(const AST_Node *node) override final;
 
     inline void generate_nodes(std::vector<const AST_Node *> &nodes);
+
+    virtual void generate_language_specific_statements(const AST_Node *stmt) override final;
 
     // size_t indent_level;
 

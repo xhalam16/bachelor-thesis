@@ -65,8 +65,6 @@ protected:
 
     virtual void postamble() abstract;
 
-    virtual void generate(const AST_Node *node) abstract;
-
     virtual void postgenerate_action() abstract;
 
     virtual std::string translate_operators(const std::string &op, bool short_circuit = true) abstract;
@@ -74,6 +72,10 @@ protected:
     virtual std::string translate_identifiers(const std::string &name) abstract;
 
     virtual std::string translate_datatypes(const DataType &type, bool nullable = false) abstract;
+
+    virtual std::string translate_literals(const std::string &literal) abstract;
+
+    virtual std::string translate_keywords(const std::string &keyword) abstract;
 
     virtual void transpile_comment(const std::string &comment) abstract;
 
@@ -87,6 +89,8 @@ protected:
 
     void generate_array_literal(const AST_Node *node);
 
+    void generate_dict_literal(const AST_Node *node);
+
     void generate_function_args(const AST_Node *args);
 
     void generate_function_call(const AST_Node *node);
@@ -98,6 +102,18 @@ protected:
     void generate_comment(const AST_Node *node);
 
     // Generate functions
+    virtual void generate_method_def(const AST_Node *node);
+
+    virtual void generate_return_statement(const AST_Node *node);
+
+    void generate_throw_statement(const AST_Node *node);
+
+    void generate_func_call(const AST_Node *call);
+
+    void generate_statement(const AST_Node *stmt);
+
+    void generate_global_stmt(const AST_Node *global_stmt);
+
     virtual void generate_assign(const AST_Node *node, bool generate_type = false) abstract;
 
     virtual void generate_function_def(const AST_Node *node, bool is_method = false) abstract;
@@ -119,6 +135,16 @@ protected:
     virtual void generate_object_chain(const AST_Node *node) abstract;
 
     virtual void generate_foreach_loop(const AST_Node *node) abstract;
+
+    virtual void generate_access_mod(const AST_Node *node) abstract;
+
+    virtual void generate_block(const AST_Node *node) abstract;
+
+    virtual void generate_language_specific_statements(const AST_Node *stmt) abstract;
+
+    void generate(const AST_Node *node);
+
+    virtual void generate_var_construct(const AST_Node *node) abstract;
 
 public:
     CodeGenerator(char separator, const std::string &indent = std::string(4, ' '));

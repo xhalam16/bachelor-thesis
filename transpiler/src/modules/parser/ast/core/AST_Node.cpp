@@ -282,6 +282,13 @@ const std::string &AST_Node::get_value() const
     return this->value;
 }
 
+std::string AST_Node::get_value_lower() const
+{
+    std::string value = this->value;
+    StrUtils::to_lower(value);
+    return value;
+}
+
 void AST_Node::clear_children(bool free_memory)
 {
     if (free_memory)
