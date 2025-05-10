@@ -21,9 +21,15 @@
     \cellbg $\boldsymbol{:=}$                    & \textless{}        & \textless{}            & \textless{}      & \textless{}      & \textless{}        & \textless{}       & \textless{}        & \textless{}       & \textless{}      & \textless{}       & \textless{}      & \textgreater{}   & \textless{}       & \textgreater{}                       \\ \hline
     \cellbg $\boldsymbol{\$}$                     & \textless{}        & \textless{}            & \textless{}      & \textless{}      & \textless{}        & \textless{}       & \textless{}        & \textless{}       & \textless{}      & \textless{}       & \textless{}      &                  & \textless{}       &                                      \\ \hline
     \end{tabular}
-    \caption{Precedenční tabulka pro aritmetické výrazy v jazyce Sub(PHP)}
+    \caption{Precedenční tabulka pro aritmetické výrazy v~jazyce Sub(PHP)}
     \label{tab:subpython_prec_table}
 \end{table}
+\par\noindent Kde:
+\begin{itemize}
+    \item Symbol $E$ značí množinu operátorů \{==, !=\}
+    \item $C$ jsou porovnávací operátory \{<, >, <=, >=\}
+    \item $\$$ značí \ii{ukončovací symbol} 
+\end{itemize}
 
 
 
@@ -75,7 +81,7 @@
     & \makecell{\texttt{\$a === \$b} \\ \texttt{\$a !== \$b}} 
     & \makecell{\texttt{a == b and type(a) == type(b)} \\ \texttt{a != b or type(a) != type(b)}} \\ \hline
     
-    \cellbg\begin{tabular}[c]{@{}c@{}} \textbf{Přístup} \\[-1.5ex] \textbf{k atributu} \end{tabular} 
+    \cellbg\begin{tabular}[c]{@{}c@{}} \textbf{Přístup} \\[-1.5ex] \textbf{k~atributu} \end{tabular} 
     & \makecell{\texttt{\$a->b} \\ \texttt{\$a->m(\ldots)}} 
     & \makecell{\texttt{a.b} \\ \texttt{a.m(\ldots)}} \\ \hline
     
@@ -85,11 +91,11 @@
     
     \cellbg\begin{tabular}[c]{@{}c@{}} \textbf{Iterace} \\[-1.5ex] \textbf{přes pole} \end{tabular} 
     & \makecell{\texttt{foreach (\$a as \$k => \$v) \{\ldots\}} \\ \texttt{foreach (\$a as \$v) \{\ldots\}}} 
-    & \makecell{\texttt{for k, v in enumerate(a):} \\ \texttt{\tab\tab...} \\ \texttt{for v in a:} \\ \texttt{\tab\tab...}} \\ \hline
+    & \makecell{\texttt{for k, v~in enumerate(a):} \\ \texttt{\tab\tab...} \\ \texttt{for v~in a:} \\ \texttt{\tab\tab...}} \\ \hline
     
     \cellbg\begin{tabular}[c]{@{}c@{}} \textbf{Iterace} \\[-1.5ex] \textbf{přes slovník} \end{tabular} 
     & \makecell{\texttt{foreach (\$a as \$k => \$v) \{\ldots\}} \\ \texttt{foreach (\$a as \$v) \{\ldots\}}} 
-    & \makecell{\texttt{for k, v in a.items():} \\ \texttt{\tab\tab...} \\ \texttt{for v in a.values():} \\ \texttt{\tab\tab...}} \\ \hline
+    & \makecell{\texttt{for k, v~in a.items():} \\ \texttt{\tab\tab...} \\ \texttt{for v~in a.values():} \\ \texttt{\tab\tab...}} \\ \hline
 
 
     \cellbg\begin{tabular}[c]{@{}c@{}} \textbf{Instanční} \\[-1.5ex] \textbf{vlastnosti} \end{tabular}  & \makecell{
@@ -103,7 +109,13 @@
             \texttt{def \_\_init\_\_(self):} \\ 
             \texttt{\tab\tab self.a : T = \ldots}
         } \\
-    } \\ \hline 
+    } \\ \hline
+    
+    \cellbg\begin{tabular}[c]{@{}c@{}} \textbf{Datové} \\[-1.5ex] \textbf{typy} \end{tabular}  & \makecell{
+        \texttt{int}, \texttt{float}, \texttt{bool}, \\ \texttt{string}, \texttt{array}, \texttt{null}
+    } & \makecell{
+        \texttt{int}, \texttt{float}, \texttt{bool}, \\ \texttt{str}, \texttt{list}/\texttt{dict}, \texttt{None}
+    } \\ \hline
     
 
     \caption{Mapování konstrukcí jazyků Sub(PHP) a Sub(Python)}
@@ -112,75 +124,88 @@
 
 \chapter{Příklady použití transpilátoru}
 \label{appendix:examples}
-\begin{figure}[H]
+\tcbset{
+  tightminted/.style={
+    enhanced,
+    boxrule=0pt,
+    frame hidden,
+    colback=white,
+    sharp corners,
+    boxsep=0pt,
+    top=0pt,
+    bottom=0pt,
+    left=0pt,
+    right=0pt,
+    before skip=0pt,
+    after skip=0pt,
+  }
+}
+
+  \begin{figure}[H]
     \centering
-    \begin{subfigure}[t]{0.48\textwidth}
-      \centering
-      \begin{minted}[fontsize=\small, linenos]{php}
-    <?php
-    /*
-    Thesis example code
-    This code is a simple demonstration of a recursive function
-    along with some conditionals and console output.
-    */
+    
+    \begin{subfigure}[t]{0.49\textwidth}
+    \caption*{Sub(PHP)}
+    \vspace{0.3em}
+    \begin{tcolorbox}[tightminted]
+    \begin{minted}[fontsize=\footnotesize, xleftmargin=0pt]{php}
+<?php
+/*
+Thesis example code
+Short demo
+*/
 
-    // This function showcases a recursive factorial calculation
-    // Notice the use of nullable types and type hinting
-    function factorial(int $n): ?int
-    {
-        # Factorial of negative number is not defined
-        # So we return null
-        # Notice the different single line comment syntax
-        if ($n < 0) {
-            return null;
-        }
-        // Base case for recursion
-        if ($n == 0 || $n == 1) {
-            return 1;
-        }
-
-        return $n * factorial($n - 1);
+// ! Nullable + type hints
+function factorial(int $n): ?int
+{
+    # ! Diff comment syntax
+    if ($n < 0) {
+        return null;
+    }
+    // Base case
+    if ($n == 0 || $n == 1) {
+        return 1;
     }
 
-    // x and y get infered as int
-    // arithmetic expression showcase
-    $x = $y = 1 + 3 * 4;
+    return $n * factorial($n - 1);
+}
 
-    // We have to type cast the variable to string
-    // Because Sub(PHP) is type strict
-    // So we would get a type error
-    echo "value of x is:" . strval($x) . "\n";
+// x and y inferred as int
+$x = $y = 1 + 3 * 4;
 
-    // result gets infered as int or null
-    $result = factorial($x + 1);
-    if ($result !== null) {
-        echo $result, 'this is a second argument';
-    } else {
-        echo "Factorial of negative number is not defined.\n";
-    }
+// Type cast needed
+// Otherwise: type error
+echo "v:" . strval($x) . "\n";
 
-      \end{minted}
-      \caption{PHP version}
+// infered as int or null
+$r = factorial($x + 1);
+if ($r !== null) {
+    echo $r, 'second';
+} else {
+    echo "Not allowed\n";
+} 
+?>
+        
+    \end{minted}
+    \end{tcolorbox}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[t]{0.48\textwidth}
-      \centering
-      \begin{minted}[fontsize=\small, linenos]{python}
-        # Generated by PHP to Python transpiler
+    \begin{subfigure}[t]{0.49\textwidth}
+    \caption*{Sub(Python)}
+    \vspace{0.3em} 
+    \begin{tcolorbox}[tightminted]
+    \begin{minted}[fontsize=\footnotesize, xleftmargin=0pt]{python}
+# Generated by PHP to Python transpiler
 
 # Thesis example code
-# This code is a simple demonstration of a recursive function
-# along with some conditionals and console output.
-# This function showcases a recursive factorial calculation
-# Notice the use of nullable types and type hinting
+# Short demo
+# ! Nullable + type hints
 def factorial(n: int) -> None |int:
-    # Factorial of negative number is not defined
-    # So we return null
-    # Notice the different single line comment syntax
+    # ! Diff comment syntax
     if n < 0:
         return None
-    
-    # Base case for recursion
+
+    # Base case
     if (n == 0) or (n == 1):
         return 1
     
@@ -188,50 +213,156 @@ def factorial(n: int) -> None |int:
 
 
 
-# x and y get infered as int
-# arithmetic expression showcase
+# x and y inferred as int
 y = 1 + (3 * 4)
 x = y
 
-# We have to type cast the variable to string
-# Because Sub(PHP) is type strict
-# So we would get a type error
-print(("value of x is:" + str(x)) + "\n")
+# Type cast needed
+# Otherwise: type error
+print(("v:" + str(x)) + "\n")
 
+# infered as int or null
+r = factorial(x + 1)
 
-# result gets infered as int or null
-result = factorial(x + 1)
-
-if (result != None or type(result) != type(None)):
-    print(result, 'this is a second argument')
+if (r != None or type(r) != type(None)):
+    print(r, 'second')
 else:
-    print("Factorial of negative number is not defined.\n")
+    print("Not allowed\n")
 
-      \end{minted}
-      \caption{Python version}
+# End of generated code
+
+    \end{minted}
+    \end{tcolorbox}
     \end{subfigure}
-    \caption{Comparison of equivalent code in PHP and Python}
-  \end{figure}
+    
+    \caption{Příklad transpilace kódu z~Sub(PHP) do Sub(Python)}
+    \end{figure}
+
+
+    \begin{figure}[H]
+        \centering
+        
+    \begin{subfigure}[t]{0.49\textwidth}
+    \caption*{Sub(Python)}
+    \vspace{0.3em}
+    \begin{tcolorbox}[tightminted]
+    \begin{minted}[fontsize=\footnotesize, xleftmargin=0pt]{python}
+# Thesis example demo
+# Classes + Exceptions
+class MyE(Exception):
+    def __init__(self: "MyE", m: str):
+        # No support for parent ctor call
+        self._message = m
+
+
+    def customGetMessage(self: "MyE") -> str:
+        return self._message
+
+
+class Person:
+    def __init__(self: "Person", n: str):
+        self.__n : str = n
+
+
+    def riskyOperation(self: "Person"):
+        raise MyE("Risky")
+
+# infered as Person
+p = Person("John")
+
+try:
+    p.riskyOperation()
+except MyE as e:
+    print(e.customGetMessage())
+except Exception:
+    print("Fallthrough", "Another")
+finally:
+    print('Finally')
+
+            
+        \end{minted}
+        \end{tcolorbox}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}[t]{0.49\textwidth}
+        \caption*{Sub(PHP)}
+        \vspace{0.3em} 
+        \begin{tcolorbox}[tightminted]
+        \begin{minted}[fontsize=\footnotesize, xleftmargin=0pt]{php}
+<?php
+// Generated by Python to PHP transpiler
+
+// Thesis example demo
+// Classes + Exceptions
+class MyE extends Exception
+{
+    public function __construct(string $m)
+    {
+        // No support for parent ctor call
+        $this->message = $m;
+    }
+
+    public function customGetMessage(): string
+    {
+        return $this->message;
+    }
+}
+class Person
+{
+    private string $n;
+    public function __construct(string $n)
+    {
+        $this->n = $n;
+    }
+    public function riskyOperation(): void
+    {
+        throw new MyE("Risky");
+    }
+}
+
+// infered as Person
+$p = new Person("John");
+try {
+    $p->riskyOperation();
+} catch (MyE $e) {
+    echo $e->customGetMessage();
+} catch (Exception) {
+    echo "Fallthrough", "Another";
+} finally {
+    echo "Finally";
+}
+?>
+    
+        \end{minted}
+        \end{tcolorbox}
+        \end{subfigure}
+        
+        \caption{Příklad transpilace kódu z~Sub(Python) do Sub(PHP)}
+        \end{figure}
 
 
 \chapter{Souborová hierarchie odevzdaného archivu}
 \label{appendix:directory_structure}
 \dirtree{%
 .1 xhalam16\_thesis/.
-.2 thesis/\hspace{9.4em}\textnormal{\small Zdrojové soubory práce}.
-.2 transpiler/\hspace{7.5em}\textnormal{\small Implementovaný transpilátor}.
-.3 src/\hspace{9.7em}\textnormal{\small Zdrojové texty programu}.
-.4 includes/\hspace{5.9em}\textnormal{\small Hlavičkové soubory}.
+.2 thesis/\hspace{14.1em}\textnormal{\small Zdrojové soubory práce}.
+.3 *.tex\hspace{13.8em}\textnormal{\small Zdrojové texty práce}.
+.3 Makefile\hspace{12.3em}\textnormal{\small Sestavení PDF}.
+.2 transpiler/\hspace{12.15em}\textnormal{\small Implementovaný transpilátor}.
+.3 src/\hspace{14.4em}\textnormal{\small Zdrojové texty programu}.
+.4 includes/\hspace{10.55em}\textnormal{\small Hlavičkové soubory}.
 .5 *.hpp.
-.4 modules/\hspace{6.4em}\textnormal{\small Moduly}.
+.4 modules/\hspace{11.1em}\textnormal{\small Moduly}.
 .5 *.cpp.
-.4 templates/\hspace{5.4em}\textnormal{\small Definice šablonových konstrukcí}.
+.4 templates/\hspace{10.1em}\textnormal{\small Definice šablonových konstrukcí}.
 .5 *.tpp.
-.3 README.md\hspace{7.3em}\textnormal{\small Manuál k použití}.
-.3 tests/\hspace{8.8em}\textnormal{\small Testy}.
-.3 examples/\hspace{7.3em}\textnormal{\small Příklady použití}.
-.3 doc/\hspace{9.8em}\textnormal{\small Dokumentace}.
-.3 Makefile\hspace{7.8em}\textnormal{\small Makefile}.
-.2 README.md\hspace{8.6em}\textnormal{\small Informace o projektu}.
-.2 xhalam16\_transpilers.pdf\hspace{1.1em}\textnormal{\small Text práce ve formátu PDF}.
+.3 README.md\hspace{11.9em}\textnormal{\small Manuál k~použití}.
+.3 grammars/\hspace{11.9em}\textnormal{\small Definice gramatik v~BNF formátu}.
+.3 tests/\hspace{13.4em}\textnormal{\small Testy}.
+.3 examples/\hspace{11.9em}\textnormal{\small Příklady použití}.
+.3 doc/\hspace{14.4em}\textnormal{\small Dokumentace}.
+.3 Makefile\hspace{12.4em}\textnormal{\small Makefile}.
+.3 phpy\_transpiler\hspace{9em}\textnormal{\small Sestavený program}.
+.2 README.md\hspace{13.3em}\textnormal{\small Informace o~projektu}.
+.2 xhalam16\_transpilers.pdf\hspace{5.8em}\textnormal{\small Text práce ve formátu PDF}.
 }
