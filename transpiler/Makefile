@@ -1,7 +1,7 @@
 MAKEFLAGS += -j4
 
 CXX=g++
-CXXFLAGS=-std=c++20 -Wall -Wextra -pedantic -O3 # -Werror
+CXXFLAGS=-std=c++17 -Wall -Wextra -pedantic -O3 # -Werror
 
 CXXFLAGS += $(if $(PARSER_DEBUG),-DPARSER_DEBUG)
 CXXFLAGS += $(if $(TOKENS_DEBUG),-DTOKENS_DEBUG)
@@ -47,6 +47,18 @@ $(OBJDIR)/%.o: $(DIRMODULES)/%.cpp $(HEADERS) $(TPP)
 
 # Include generated dependency files (auto-tracks .hpp and .tpp changes)
 -include $(DEP)
+
+tree:
+	dot -Tpdf ast.dot -o ast.pdf
+
+
+tests_php:
+	./tests/runtest.sh php
+
+tests_python:
+	./tests/runtest.sh python
+
+tests: tests_php tests_python
 
 clean:
 	rm -rf $(OBJDIR) $(PROJECT)
