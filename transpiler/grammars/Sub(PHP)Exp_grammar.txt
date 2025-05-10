@@ -9,8 +9,9 @@
 <Expression> ::= "!" <Expression>
 <Expression> ::= "-" <Expression>
 <Expression> ::= "+" <Expression>
+<Expression> ::= "++" <Expression> | "--" <Expression> 
+<Expression> ::= "new" <Expression>
 <Expression> ::= <Operand>
-<Expression> ::= <Variable>
 <Expression> ::= <Expression> "+" <Expression>
 <Expression> ::= <Expression> "-" <Expression>
 <Expression> ::= <Expression> "*" <Expression>
@@ -36,8 +37,6 @@
 <Expression> ::= <Expression> "/=" <Expression>
 <Expression> ::= <Expression> "=" <Expression>
 <Expression> ::= <Expression> "++" | <Expression>  "--"
-<Expression> ::= "++" <Expression> | "--" <Expression> 
-<Expression> ::= "new" <Expression>
 <Expression> ::= <Expression> "[" <Expression> "]"
 #<Expression> ::= "new" <Identifier> "(" ")" | "new" <Identifier> "(" <Expression> ")" | "new" <Identifier> "(" <Arguments> ")"
 
@@ -50,11 +49,10 @@
 
 
 
-<Operand> ::= <IncrementDecrement> <Variable> | <RV> | <ObjectCreation> | <Variable> <IncrementDecrement> | <Variable>
+<Operand> ::= <IncrementDecrement> <Variable> | <RV> | <Variable> <IncrementDecrement> | <Variable>
 <RV> ::= <ImmediateValue> | <FunctionCall>
 <IncrementDecrement> ::= "++" | "--"
 
-#<Variable> ::= "$" <Identifier>
 <ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null>
 
 <Number> ::= "number"
@@ -63,17 +61,5 @@
 <Null> ::= "null"
 <Identifier> ::= "identifier"
 
-<As> ::= "as"
+# <As> ::= "as"
 
-#<CName> ::= <Identifier>
-
-#<FunctionCall> ::=  <Identifier> "(" ")" | <Identifier> "(" <Expression> ")" | <Identifier> "(" <Arguments> ")"
-#<Arguments> ::= <Expression> "," <Arguments> | <Expression>
-
-#<ObjectCreation> ::= "new" <FunctionCall>
-#<C> ::= <CName> "(" ")" | <CName> "(" <Expression> ")" | <CName> "(" <Arguments> ")"
-
-
-#<ObjectAccess> ::= <O> <ObjectPropertySelect>
-#<O> ::= <Variable> | <ObjectCreation> | <FunctionCall>
-#<ObjectPropertySelect> ::= "->" <Identifier> | "->" <FunctionCall>

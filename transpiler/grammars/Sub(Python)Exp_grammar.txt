@@ -4,7 +4,7 @@
 <Expression> ::= "-" <Expression>
 <Expression> ::= "+" <Expression>
 <Expression> ::= <Operand>
-<Expression> ::= <Variable>
+# <Expression> ::= <Variable>
 <Expression> ::= <Expression> "+" <Expression>
 <Expression> ::= <Expression> "-" <Expression>
 <Expression> ::= <Expression> "*" <Expression>
@@ -28,8 +28,9 @@
 # <Operand> ::= <Variable> | <RV>
 # <RV> ::= <ImmediateValue> | <FunctionCall>
 
-<Operand> ::= <ImmediateValue> | <Variable> <VarRest>
-<VarRest> ::= <Call> | "." <Identifier> <VarRest> | <ArrayAccessList>
+<Operand> ::= <ImmediateValue> | <Variable> <VarRest> | <Variable>
+# <Operand> ::= <ImmediateValue>
+# <VarRest> ::= <Call> | "." <Identifier> <VarRest> | <ArrayAccessList>
 
 <ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null> | <Array>
 

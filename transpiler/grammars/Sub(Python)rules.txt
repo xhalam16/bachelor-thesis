@@ -102,7 +102,7 @@
 
 <Operand> ::= <UnaryOperator> <Operand> | <ImmediateValue> | "(" <Expression> ")" | <Variable> <VarRest>
 
-<VarRest> ::= <Call> | <ObjectPropertySelect> | <ArrayAccessList> 
+<VarRest> ::= <Call> | <ObjectPropertySelect> | <ArrayAccessList> | E
 
 
 <BinOperator> ::= "+" | "-" | "*" | "/" | "==" | "!=" | "<" | ">" | "<=" | ">=" | "and" | "or" | "|" | "&" | <WalrusAssign>
@@ -132,10 +132,11 @@
 
 
 
-<ObjectPropertySelect> ::= "." <Identifier><C><ObjectAccessRest>
+<ObjectPropSeparator> ::= "."
+<ObjectPropertySelect> ::= <ObjectPropSeparator> <Identifier><ObjectAccessRest>
 <C> ::= <Call> | <ArrayAccessList>
-<Call> ::= "(" <Arguments> ")" | E
-<ObjectAccessRest> ::= "."<Identifier><C><ObjectAccessRest> | E
+<Call> ::= "(" <Arguments> ")"
+<ObjectAccessRest> ::= <ObjectPropertySelect>| <C> | E
 # END OF SECTION NOT HANDLED BY LL(1) PARSER
 
 
@@ -148,8 +149,9 @@
 
 <FinallyStatementOptional> ::= <FinallyStatement> | E
 
+<Exception> ::= <ClassName> <CatchVar>
 <CatchVar> ::= "as" <Variable> | E
-<CatchStatement> ::= "except" <ClassName> <CatchVar> ":" <Block>
+<CatchStatement> ::= "except" <Exception> ":" <Block>
 <FinallyStatement> ::= "finally" ":" <Block>
 
 <RaiseStatement> ::= "raise" <Expression>
@@ -176,6 +178,7 @@
 <Method> ::= <FunctionDef>
 
 # DATA TYPES
-<Type> ::= "None" <Optional> | <TypeName>
-<TypeName> ::= "int" | "float" | "str" | "bool" | "list" | "dict" | <ClassName> | <String>
+<Type> ::= "None" <Optional> | <TypeName> | "list" <OrDict>
+<TypeName> ::= "int" | "float" | "str" | "bool" | "dict" | <ClassName> | <String>
 <Optional> ::= "|" <TypeName> | E
+<OrDict> ::= "|" "dict" | E

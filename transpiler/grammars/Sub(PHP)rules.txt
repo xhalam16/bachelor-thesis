@@ -79,9 +79,15 @@
 <ArrayAccessListRest> ::= <Subscript> <ArrayAccessListRest> | E
 
 
-<ObjectPropertySelect> ::= "->"<Identifier><CallAccessSubscript><ObjectAccessRest>
-<CallAccessSubscript> ::= "(" <Arguments> ")" | <ArrayAccessList> | E
-<ObjectAccessRest> ::= "->"<Identifier><CallAccessSubscript><ObjectAccessRest> | E
+# <ObjectPropertySelect> ::= "->"<Identifier><CallAccessSubscript><ObjectAccessRest>
+# <CallAccessSubscript> ::= "(" <Arguments> ")" | <ArrayAccessList> | E
+# <ObjectAccessRest> ::= "->"<Identifier><CallAccessSubscript><ObjectAccessRest> | E
+<ObjectPropSeparator> ::= "->"
+<ObjectPropertySelect> ::= <ObjectPropSeparator> <Identifier> <ObjectAccessRest>
+
+<ObjectAccessRest> ::= <ObjectPropertySelect> | <CallAccessSubscript> | E
+
+<CallAccessSubscript> ::= "(" <Arguments> ")" | <ArrayAccessList>
 
 <Variable> ::= "$"<Identifier>
 <LValue> ::= <Variable> <VariableLValueTransform>
@@ -107,9 +113,11 @@
 <ContinueStatement> ::= "continue"
 <RetValue> ::= <ExpressionStmt> | E
 
-<Parameters> ::= <DataType><Variable> <ParametersRest> | E
 
-<ParametersRest> ::= ","<DataType><Variable> <ParametersRest> | E
+<Parameter> ::= <DataType><Variable>
+<Parameters> ::= <Parameter> <ParametersRest> | E
+
+<ParametersRest> ::= ","<Parameter> <ParametersRest> | E
 
 <AssignStatement> ::= <LValue> <Assign> <RValue>
 <Assign> ::= "=" | "+=" | "-=" | "*=" | "/="
@@ -174,12 +182,13 @@
 <TryContinuation> ::= <CatchStatementList> <FinallyStatementOptional> | <FinallyStatement>
 
 <CatchStatementList> ::= <CatchStatement> <CatchStatementListOpt>
-<CatchStatementListOpt> ::= <CatchStatement> <CatchStatementListOpt> | E
+<CatchStatementListOpt> ::= <CatchStatementList> | E
 
 <FinallyStatementOptional> ::= <FinallyStatement> | E
 
 <VarOrEps> ::= <Variable> | E
-<CatchStatement> ::= "catch" "(" <ClassName><VarOrEps> ")" <BracedBody>
+<Exception> ::= <ClassName> <VarOrEps>
+<CatchStatement> ::= "catch" "(" <Exception> ")" <BracedBody>
 <FinallyStatement> ::= "finally" <BracedBody>
 
 <ThrowStatement> ::= "throw" <Expression>
