@@ -114,7 +114,7 @@ protected:
 
     void generate_global_stmt(const AST_Node *global_stmt);
 
-    virtual void generate_assign(const AST_Node *node, bool generate_type = false) abstract;
+    virtual void generate_assign(const AST_Node *node) abstract;
 
     virtual void generate_function_def(const AST_Node *node, bool is_method = false) abstract;
 
@@ -145,6 +145,8 @@ protected:
     void generate(const AST_Node *node);
 
     virtual void generate_var_construct(const AST_Node *node) abstract;
+
+    virtual bool is_this(const AST_Node *node) const abstract;
 
 public:
     CodeGenerator(char separator, const std::string &indent = std::string(4, ' '));

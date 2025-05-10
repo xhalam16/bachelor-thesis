@@ -5,18 +5,17 @@
 
 // Template friends problem -- via. https://isocpp.org/wiki/faq/templates#template-friends
 template <typename TokenType>
-class Token; // pre-declare the template class itself
+struct Token; // pre-declare the template class itself
 template <typename TokenType>
 std::ostream &operator<<(std::ostream &other, const Token<TokenType> &token);
 
 template <typename TokenType>
-class Token
+struct Token
 {
 
     TokenType type;
     std::string value;
 
-public:
     Token(TokenType type, std::string value = "");
 
     Token();
@@ -39,6 +38,10 @@ public:
     bool operator!=(const TokenType &other) const;
 
     bool val_equals(const std::string &value) const;
+
+    long as_integer() const;
+
+    double as_float() const;
 };
 
 #include "../templates/Token.tpp"

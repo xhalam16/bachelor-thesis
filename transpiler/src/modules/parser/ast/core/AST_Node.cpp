@@ -175,7 +175,6 @@ void AST_Node::printDot(std::ofstream &file) const
     file << "    " << this->id
          << " [label=\"" << StrUtils::escape_double_quotes(this->value) << "\n"
          << this->type_to_string() << "\n"
-         << this->get_id() << "\n"
          << "\"";
     if (this->is_comment())
     {
@@ -201,18 +200,6 @@ void AST_Node::printDot(std::ofstream &file) const
 
             child->printDot(file);
         }
-
-        // First, print comments that come *before* this child
-        // for (const auto &comment_pair : this->comments)
-        // {
-        //     if (comment_pair.first == child)
-        //     {
-        //         const AST_Node *comment = comment_pair.second;
-        //         file << "    " << this->id << " -> " << comment->id << " [style=dotted,label=\"comment\"];\n";
-        //         file << "    " << comment->id << " [label=\"" << StrUtils::escape_double_quotes(comment->value) << "\", shape=note, style=filled, fillcolor=lightyellow];\n";
-        //         comment->printDot(file); // If comment has children (like doc comments), recurse
-        //     }
-        // }
     }
 }
 
@@ -442,14 +429,40 @@ void AST_Node::foreach_child(const std::function<void(const AST_Node *)> &callba
     }
 }
 
-void AST_Node::inorder_traversal(const std::function<void(const AST_Node *)> &callback) const
+void AST_Node::postorder_traversal(const std::function<void(const AST_Node *)> &callback) const
 {
+
     for (const auto &child : this->children)
     {
-        child->inorder_traversal(callback);
+        child->postorder_traversal(callback);
+    }
+    callback(this);
+}
+
+void AST_Node::preorder_traversal(const std::function<void(const AST_Node *)> &callback) const
+{
+    callback(this);
+    for (const auto &child : this->children)
+    {
+        child->preorder_traversal(callback);
+    }
+}
+
+void AST_Node::inorder_traversal(const std::function<void(const AST_Node *)> &callback) const
+{
+    size_t mid = this->children.size() / 2;
+
+    for (size_t i = 0; i < mid; i++)
+    {
+        this->children[i]->inorder_traversal(callback);
     }
 
     callback(this);
+
+    for (size_t i = mid; i < this->children.size(); i++)
+    {
+        this->children[i]->inorder_traversal(callback);
+    }
 }
 
 const AST_Node *AST_Node::get_parent() const
@@ -615,8 +628,7 @@ void AST_Node::remove_self_from_parent(bool destroy_itself)
 
 std::string AST_Node::to_string() const
 {
-    // Performs inorder print traversal
-
+    // Performs postorder traversal
     std::string result;
     this->inorder_traversal([&result](const AST_Node *node)
                             { result += node->get_value() + " "; });

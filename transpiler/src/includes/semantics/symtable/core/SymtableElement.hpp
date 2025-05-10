@@ -70,6 +70,8 @@ struct SymtableElement
 
     void set_data_types(const std::unordered_set<DataType> &data_types);
 
+    void add_array_types(const std::unordered_set<DataType> &data_types);
+
     bool has_unambiguous_data_type() const;
 
     friend std::ostream &operator<<(std::ostream &os, const SymtableElement &element);

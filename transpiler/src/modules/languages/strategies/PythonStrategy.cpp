@@ -157,14 +157,28 @@ bool PythonStrategy::handle_indentation() const
     return true;
 }
 
+void PythonStrategy::change_token_type(PythonTokenType &type, PythonTokenType peek) const
+{
+    if (peek == PythonTokenType::T_LPAREN)
+    {
+        // Its because the conversion functions have the same name as the types
+        // e.g. int(), float(), str(), bool()
+        if (type == PythonTokenType::T_DTYPE_INT || type == PythonTokenType::T_DTYPE_FLOAT ||
+            type == PythonTokenType::T_DTYPE_STRING || type == PythonTokenType::T_DTYPE_BOOL)
+        {
+            type = PythonTokenType::T_IDENTIFIER;
+        }
+    }
+}
+
 const Grammar PythonStrategy::get_parsing_grammar() const
 {
-    return Grammar("../design/Sub(Python)rules.txt", "Program");
+    return Grammar("grammars/Sub(Python)rules.txt", "Program");
 }
 
 const Grammar PythonStrategy::get_expression_grammar() const
 {
-    return Grammar("../design/Sub(Python)Exp_grammar.txt", "EXPRESSION", false);
+    return Grammar("grammars/Sub(Python)Exp_grammar.txt", "EXPRESSION", false);
 }
 
 const std::string PythonStrategy::get_expression_end_marker() const

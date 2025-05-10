@@ -83,3 +83,23 @@ inline void member_name_to_access_specifier(const std::string &member_name)
     }
     set_access_specifier(spec);
 }
+
+inline AccessSpecifier access_specifier_from_string(const std::string &access_specifier)
+{
+    if (access_specifier == "public")
+    {
+        return AccessSpecifier::PUBLIC;
+    }
+    else if (access_specifier == "protected")
+    {
+        return AccessSpecifier::PROTECTED;
+    }
+    else if (access_specifier == "private")
+    {
+        return AccessSpecifier::PRIVATE;
+    }
+    else
+    {
+        throw GeneralError("Invalid access specifier");
+    }
+}

@@ -105,6 +105,12 @@ std::unordered_set<DataType> PHPSemanticASTactions::types_from_string(const std:
     return DataType::from_string(type_str, Language::PHP);
 }
 
+bool PHPSemanticASTactions::is_ctor_name(const std::string &name) const
+{
+    // Constructor name in PHP is the same as the class name
+    return name == "__construct";
+}
+
 void PHPSemanticASTactions::ast_handle_param(AST_Node *param)
 {
     this->append(param, QDIR::BACK);
@@ -129,8 +135,12 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     const Rule &rule = determinant;
     // const std::string rule_key = rule.key();
     // std::cout << std::endl;
-    // this->print_queue();
     // std::cout << "rule key: " << rule_key << std::endl;
+
+    // std::cout << "rule is " << rule.to_string() << "\n\n\n\n"
+    //           << std::endl;
+    // this->print_queue();
+
     static AST_Node *helper_ptr = nullptr;
     static std::stack<AST_Node *> if_nodes;
     static std::stack<AST_Node *> try_nodes;
@@ -325,7 +335,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     else if (rule.is("POSTINCDEC", ""))
     {
         if (this->get_queue().size() > 0 &&
-            this->get_queue_back(false)->get_type() != Node::EXPRESSION)
+            this->get_queue_back(false)->get_type() != Node::EXPRESSION && this->get_queue_back(false)->get_type() != Node::BLOCK)
             this->pop(QDIR::BACK);
     }
     // else if (rule_key == "POSTINCDEC->INCREMENTDECREMENT")
@@ -337,7 +347,8 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     // else if (rule_key == "VARIABLELVALUETRANSFORM->OBJECTPROPERTYSELECT" ||
     //          rule_key == "OBJECTACCESSREST->-> IDENTIFIER CALLACCESSSUBSCRIPT OBJECTACCESSREST")
     else if (rule.is("VARIABLELVALUETRANSFORM", "OBJECTPROPERTYSELECT") ||
-             rule.is("OBJECTACCESSREST", "->", "IDENTIFIER", "CALLACCESSSUBSCRIPT", "OBJECTACCESSREST"))
+             rule.is("OBJECTACCESSREST", "OBJECTPROPERTYSELECT") ||
+             rule.is("OBJECTACCESSREST", "CALLACCESSSUBSCRIPT"))
     {
         // this->next_id_expression = false;
         this->set_next_id_expression(false);
@@ -385,7 +396,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         if_nodes.push(this->ast_COMMAND_IFSTATEMENT());
     }
     // else if (rule_key == "ELSEIFSTATEMENT->else if ( CONDITIONIFWHILE ) BRACEDBODY")
-    else if (rule.is("ELSEIFSTATEMENT", "else", "if", "(", "CONDITIONIFWHILE", ")", "BRACEDBODY"))
+    else if (rule.is("ELSEIFSTATEMENT", "else if", "(", "CONDITIONIFWHILE", ")", "BRACEDBODY"))
     {
         this->ast_ELSEIFSTATEMENT(if_nodes.top());
     }
@@ -419,6 +430,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     {
         // this->last_body_end_functiondef = true;
         this->set_last_body_end_functiondef(true);
+        this->fill_symtable("", IDType::FUNC_BODY);
     }
     // else if (rule_key == "RETURNSTATEMENT->return RETVALUE")
     else if (rule.is("RETURNSTATEMENT", "return", "RETVALUE"))
@@ -440,12 +452,11 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         std::cout << "helper ptr has value: " << helper_ptr->get_value() << std::endl;
         const AST_Node *p = helper_ptr->get_parent();
         helper_ptr = nullptr;
-        p->print();
     }
     // else if (rule_key == "PARAMETERS->DATATYPE VARIABLE PARAMETERSREST" ||
     //          rule_key == "PARAMETERSREST->, DATATYPE VARIABLE PARAMETERSREST")
-    else if (rule.is("PARAMETERS", "DATATYPE", "VARIABLE", "PARAMETERSREST") ||
-             rule.is("PARAMETERSREST", ",", "DATATYPE", "VARIABLE", "PARAMETERSREST"))
+    else if (rule.is("PARAMETERS", "PARAMETER", "PARAMETERSREST") ||
+             rule.is("PARAMETERSREST", ",", "PARAMETER", "PARAMETERSREST"))
     {
         // this->next_id_parameter = true;
         // this->next_id_type = IDType::PARAMETER;
@@ -505,9 +516,9 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     }
     // else if (rule_key == "CATCHSTATEMENTLIST->CATCHSTATEMENT CATCHSTATEMENTLISTOPT" ||
     //          rule_key == "CATCHSTATEMENTLISTOPT->CATCHSTATEMENT CATCHSTATEMENTLISTOPT")
-    else if (rule.is("CATCHSTATEMENTLIST", "CATCHSTATEMENT", "CATCHSTATEMENTLISTOPT") ||
-             rule.is("CATCHSTATEMENTLISTOPT", "CATCHSTATEMENT", "CATCHSTATEMENTLISTOPT"))
+    else if (rule.is("CATCHSTATEMENTLIST", "CATCHSTATEMENT", "CATCHSTATEMENTLISTOPT"))
     {
+        std::cout << "executing ast_CATCHSTATEMENTLIST" << std::endl;
         this->ast_CATCHSTATEMENT(try_nodes.top());
         // this->next_id_type = IDType::DATATYPE;
         this->set_next_id_type(IDType::DATATYPE);
@@ -661,7 +672,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
     // else if (rule_key == "ECHOARGUMENTSREST->eps")
     else if (rule.is("ECHOARGUMENTSREST", ""))
     {
-        this->pop();
+        this->pop(QDIR::BACK);
     }
     // else if (rule_key == "CALLACCESSSUBSCRIPT->( ARGUMENTS )")
     else if (rule.is("CALLACCESSSUBSCRIPT", "(", "ARGUMENTS", ")"))

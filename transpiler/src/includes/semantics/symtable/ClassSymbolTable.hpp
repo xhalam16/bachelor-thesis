@@ -38,11 +38,14 @@ public:
 
     bool member_exists(const std::string &name) const;
 
+    // Does not check parent
+    bool own_member_exists(const std::string &name) const;
+
     virtual SymtableElement &get_symbol(const std::string &name) override;
 
     virtual const SymtableElement &get_symbol(const std::string &name) const override;
 
-    const SymtableElement &get_symbol_no_parent(const std::string &name) const;
+    const SymtableElement &get_own_symbol(const std::string &name) const;
 
     bool member_accessible(const std::string &name, bool call_within_class) const;
 

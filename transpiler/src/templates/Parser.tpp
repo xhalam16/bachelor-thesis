@@ -101,18 +101,6 @@ void Parser<TokenType>::ensure_is_expression(const std::string &input, std::vect
     // return true;
 }
 
-static inline void handle_block_end(bool &in_function, bool &in_class)
-{
-    if (in_function)
-    {
-        in_function = false;
-    }
-    else if (in_class)
-    {
-        in_class = false;
-    }
-}
-
 // template <typename TokenType>
 // void Parser<TokenType>::fill_symtables(const std::string &N, bool &in_function, bool &in_class)
 // {
@@ -205,6 +193,10 @@ size_t Parser<TokenType>::count_token_type_till(TokenType type, TokenType end_ty
         }
 
         this->next_token();
+        if (this->current_token == TokenType::T_EOF && end_type != TokenType::T_EOF)
+        {
+            throw SyntaxError("Unexpected end of file");
+        }
     }
 
     this->scanner = save;
@@ -242,8 +234,6 @@ std::string Parser<TokenType>::first_token_value_of(const std::set<Symbol> &symb
 template <typename TokenType>
 void Parser<TokenType>::predictive_analysis(const std::string &input, const std::string &start_nonterminal, const Grammar &g, std::vector<Rule> *derivation_sequence, bool parse_expressions)
 {
-    static bool in_function = false;
-    static bool in_class = false;
 
     this->scanner.reset_content();
     // Precedence analysis with stack and LL(1) parsing table
@@ -302,6 +292,7 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         {
             // TODO: Prettier, more generic
             // Handle echo
+            std::cout << "found echo" << std::endl;
             total_params_count = this->count_token_type_till(TokenType::T_COMMA, TokenType::T_SEMICOLON) + 1;
             current_param = total_params_count;
             this->end_marker_when_last_param = this->default_exp_end_marker;
@@ -326,11 +317,12 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         // std::cout << "stack top is " << top << std::endl;
         // std::cout << "next token is " << this->current_token << std::endl;
 
+        // Prediction of end marker
         if (g.is_non_terminal(top) && StrUtils::starts_with(top, expression_start_nonterminal))
         {
             const std::set<Symbol> top_follow = grammar_follow.at(top);
 
-            // If it has only one follow symbol and it is in the expression follow set
+            // If it is in the expression follow set
             if (expression_follow_set.find(*top_follow.begin()) != expression_follow_set.end())
             {
                 if (top_follow.size() == 1)
@@ -380,7 +372,7 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
 
                 std::cout << "set exp mrkr to " << expression_end_marker << std::endl;
             }
-            else if (this->end_marker_when_last_param != "")
+            else if (!this->end_marker_when_last_param.empty())
             {
                 std::cout << "exp" << std::endl;
                 expression_end_marker = this->end_marker_when_last_param;
@@ -397,12 +389,6 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             // std::cout << "Expression parsed" << std::endl;
             expression_end_marker = this->default_exp_end_marker;
             continue;
-        }
-
-        if (top == "}")
-        {
-            // Careful: This is only for PHP's grammar!
-            handle_block_end(in_function, in_class);
         }
 
         // this->fill_symtables(top, in_function, in_class);

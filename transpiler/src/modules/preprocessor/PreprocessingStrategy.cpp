@@ -18,7 +18,7 @@ void PreprocessingStrategy::set_loading_code_state()
     state = PreprocessingState::LOADING_CODE;
 }
 
-PreprocessingState PreprocessingStrategy::get_state() const
+PreprocessingStrategy::PreprocessingState PreprocessingStrategy::get_state() const
 {
     return state;
 }

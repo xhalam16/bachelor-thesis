@@ -75,8 +75,8 @@ void SymtableElement::add_data_type(const DataType &data_type)
         auto it = possible_data_types.find(data_type);
         if (it != possible_data_types.end())
         {
-            if ((data_type.type_name == DataType::DataTypeEnum::ARRAY ||
-                 data_type.type_name == DataType::DataTypeEnum::DICTIONARY) &&
+            if ((data_type.is_array() ||
+                 data_type.is_dict()) &&
                 it->array_types == nullptr && data_type.array_types != nullptr)
             {
                 possible_data_types.erase(it);
@@ -91,6 +91,17 @@ void SymtableElement::add_data_types(const std::unordered_set<DataType> &data_ty
     for (const DataType &data_type : data_types)
     {
         this->add_data_type(data_type);
+    }
+}
+
+void SymtableElement::add_array_types(const std::unordered_set<DataType> &data_types)
+{
+    for (const DataType &possible_type : this->possible_data_types)
+    {
+        if (possible_type.is_array() || possible_type.is_dict())
+        {
+            possible_type.array_types->insert(data_types.begin(), data_types.end());
+        }
     }
 }
 

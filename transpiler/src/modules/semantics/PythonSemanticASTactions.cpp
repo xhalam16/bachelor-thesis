@@ -14,6 +14,11 @@ std::unordered_set<DataType> PythonSemanticASTactions::types_from_string(const s
     return DataType::from_string(type_str, Language::PYTHON);
 }
 
+bool PythonSemanticASTactions::is_ctor_name(const std::string &name) const
+{
+    return name == "__init__";
+}
+
 void PythonSemanticASTactions::ast_handle_param(AST_Node *param)
 {
     this->append_or_override(param->get_value(), param->get_type(), QDIR::BACK);
@@ -77,10 +82,10 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
 
     static std::string current_method_name = "";
 
-    // std::cout << std::endl;
-    // std::cout << std::endl;
-    // this->print_queue();
-    // std::cout << "rule key: " << rule_key << std::endl;
+    std::cout << std::endl;
+    std::cout << std::endl;
+    this->print_queue();
+    std::cout << "rule key: " << rule.to_string() << std::endl;
 
     // if (rule_key == "STATEMENT->CLASSDEF")
     if (rule.is("STATEMENT", "CLASSDEF"))
@@ -132,7 +137,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         const std::string &id_value = r.get_terminal_substitution(rule.get_lead_symbol());
         if (this->get_next_id_type() == IDType::METHOD_NAME)
         {
-            if (id_value != this->CTOR_NAME)
+            if (!this->is_ctor_name(id_value))
             {
                 member_name_to_access_specifier(id_value);
                 AST_Node *func_name = this->get_queue_front(false);
@@ -201,7 +206,18 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         {
             // this->pop(QDIR::BACK);
             if (this->get_queue_back(false)->get_type() != Node::EXPRESSION)
+            {
+
+                std::cout << this->get_queue_back(false)->get_value() << std::endl;
+                AST_Node *last = this->get_queue_back(false);
+                if (last->get_type() == Node::BLOCK && last->get_value() == "Arguments")
+                {
+                    std::cout << "Last is arguments" << std::endl;
+                    last->transfer_children_to_parent();
+                    last->remove_self_from_parent();
+                }
                 this->pop(QDIR::BACK);
+            }
             // delete this->get_queue_back();
         }
     }
@@ -262,7 +278,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     // else if (rule_key == "NULL->None")
     else if (rule.is("NULL", "None"))
     {
-        this->ast_LITERAL_literal("null", Node::NIL);
+        this->ast_LITERAL_literal("None", Node::NIL);
     }
 
     // else if (rule_key == "VARIABLE->IDENTIFIER")
@@ -394,13 +410,25 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         // this->next_datatype_nullable = true;
         this->set_next_datatype_nullable(true);
     }
-    else if (r.get_lhs() == "TYPENAME" || rule.is("OPTIONAL", ""))
+    else if (rule.get_lhs() == "TYPENAME" || rule.is("OPTIONAL", "") || rule.get_lhs() == "ORDICT")
     {
         std::string type;
         if (rule.is("OPTIONAL", ""))
         {
             type = "None";
         }
+        else if (rule.get_lhs() == "ORDICT")
+        {
+            type = "list";
+
+            if (rule.is("ORDICT", "|", "dict"))
+            {
+                type += "|dict";
+            }
+
+            std::cout << "type: " << type << std::endl;
+        }
+
         else
         {
             type = r.get_lead_symbol();
@@ -615,7 +643,8 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     // else if (rule_key == "VARREST->OBJECTPROPERTYSELECT" ||
     //          rule_key == "OBJECTACCESSREST->. IDENTIFIER C OBJECTACCESSREST")
     else if (rule.is("VARREST", "OBJECTPROPERTYSELECT") ||
-             rule.is("OBJECTACCESSREST", ".", "IDENTIFIER", "C", "OBJECTACCESSREST"))
+             rule.is("OBJECTACCESSREST", "OBJECTPROPERTYSELECT") ||
+             rule.is("OBJECTACCESSREST", "C"))
     {
         this->set_next_id_expression(false);
         this->set_next_id_type(IDType::OBJECT_PROPERTY);
@@ -627,7 +656,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         if (assign_node == nullptr)
             throw SyntaxError("Type annotation without assignment");
 
-        if (current_method_name != this->CTOR_NAME)
+        if (!this->is_ctor_name(current_method_name))
         {
             throw SyntaxError("Type annotation assignment only allowed in constructor");
         }

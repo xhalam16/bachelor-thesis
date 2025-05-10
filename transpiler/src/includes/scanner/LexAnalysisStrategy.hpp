@@ -10,5 +10,7 @@ public:
 
     virtual bool handle_indentation() const abstract;
 
+    virtual void change_token_type(TokenType &type, TokenType peek) const abstract;
+
     virtual ~LexAnalysisStrategy() noexcept = default;
 };

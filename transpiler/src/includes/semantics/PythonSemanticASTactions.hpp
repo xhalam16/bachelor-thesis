@@ -8,8 +8,6 @@ class PythonSemanticASTactions : public SemanticASTactions
 
     bool next_string_dtype;
 
-    static inline const std::string CTOR_NAME = "__init__";
-
     inline void ast_PARAMETER(AST_Node **param_type, AST_Node *params);
 
     inline void ast_REGULAR_ASSIGN(AST_Node **assign_node);
@@ -20,6 +18,8 @@ protected:
     virtual void ast_handle_param(AST_Node *param) override final;
 
     virtual bool is_assign_op(const std::string &op) const override final;
+
+    virtual bool is_ctor_name(const std::string &name) const override final;
 
 public:
     PythonSemanticASTactions(const std::string &root_value);

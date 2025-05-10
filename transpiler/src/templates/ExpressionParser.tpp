@@ -528,6 +528,7 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
 
     std::cout << "current token is " << this->parent_parser.current_token << std::endl;
     std::cout << "peeked token is " << this->parent_parser.scanner.peek_token() << std::endl;
+    std::cout << "end marker is " << end_marker << std::endl;
 
     // The check: (!knows_token || identifier) is to prevent the parser from SKIPPING a token that has not been handled yet
     // Mostly used in Python parsing
@@ -551,6 +552,10 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
           furthest_terminal != TokenType::T_LPAREN)))
     {
         this->parent_parser.next_token();
+        if (loaded_token != nullptr)
+        {
+            *loaded_token = true;
+        }
         if (this->has_only_end(stack))
         {
             std::cout << "has only end" << std::endl;
@@ -559,6 +564,7 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
     }
     else
     {
+        std::cout << "did not load token" << std::endl;
         if (loaded_token != nullptr)
         {
             *loaded_token = false;
@@ -758,10 +764,13 @@ bool ExpressionParser<TokenType>::parent_parser_handle(const std::string &input,
         return true;
     }
 
+    std::cout << "token after call parent parser is " << this->parent_parser.current_token << std::endl;
+
     this->parent_parser.end_marker_when_last_param = save;
 
     if (!loaded_tkn && load_token_check)
     {
+        std::cout << "loaded token is false" << std::endl;
         this->parent_parser.next_token();
     }
 
@@ -872,6 +881,7 @@ auto ExpressionParser<TokenType>::parent_parser_handle_id_constructs(const Symbo
     std::cout << "unknown input is " << unknown_input << std::endl;
 
     std::string end_mrkr_when_last;
+    bool check_for_loaded_token = false;
     if (unknown_token == TokenType::T_LPAREN)
     {
 
@@ -887,6 +897,7 @@ auto ExpressionParser<TokenType>::parent_parser_handle_id_constructs(const Symbo
         // }
         // this->parent_parser.end_marker_when_last_param = ")";
         end_mrkr_when_last = ")";
+        check_for_loaded_token = true;
     }
     else if (unknown_token == TokenType::T_LBRACKET)
     {
@@ -907,7 +918,7 @@ auto ExpressionParser<TokenType>::parent_parser_handle_id_constructs(const Symbo
     StrUtils::trim(unknown_input, '(', ')');
 
     return this->parent_parser_handle(unknown_input, exp_end_marker, right_derivation_sequence,
-                                      stack, end_mrkr_when_last, false);
+                                      stack, end_mrkr_when_last, check_for_loaded_token);
 }
 
 template <typename TokenType>
@@ -997,6 +1008,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         {
             // Identifiers, object chains
 
+            std::cout << "incoming identifier" << std::endl;
             bool should_end = this->parent_parser_handle_id_constructs(exp_end_marker, right_derivation_sequence,
                                                                        stack);
 
@@ -1042,7 +1054,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         {
             // std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
             stack.clear();
-            throw SyntaxError("Expression parser: No operation defined for " + a + " and " + b);
+            throw SyntaxError("Expression parser: No operation defined for " + a + " and " + b + ", at position " + this->parent_parser.scanner.get_current_position());
         }
 
         PrecedenceTableOperation op = prec_table.get_operation(a, b);
@@ -1147,7 +1159,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             // std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
 
             stack.clear();
-            throw SyntaxError("Expression parser: No operation defined for " + a + " and " + b);
+            throw SyntaxError("Expression parser: No operation defined for " + a + " and " + b + ", at position " + this->parent_parser.scanner.get_current_position());
         }
 
         default:

@@ -142,6 +142,11 @@ bool ClassSymbolTable::member_exists(const std::string &name) const
     return this->variable_exists(name) || this->function_exists(name);
 }
 
+bool ClassSymbolTable::own_member_exists(const std::string &name) const
+{
+    return this->entry_exists(name);
+}
+
 SymtableElement &ClassSymbolTable::get_symbol(const std::string &name)
 {
     if (this->entry_exists(name))
@@ -172,14 +177,49 @@ const SymtableElement &ClassSymbolTable::get_symbol(const std::string &name) con
     throw NameError("Symbol " + name + " not found in class " + this->class_name);
 }
 
-const SymtableElement &ClassSymbolTable::get_symbol_no_parent(const std::string &name) const
+const SymtableElement &ClassSymbolTable::get_own_symbol(const std::string &name) const
 {
     return SymbolTable::get_symbol(name);
 }
 
 bool ClassSymbolTable::member_accessible(const std::string &name, bool call_within_class) const
 {
-    return this->member_exists(name) && (call_within_class || this->get_symbol(name).access_specifier == AccessSpecifier::PUBLIC);
+    // return this->member_exists(name) && (call_within_class || this->get_symbol(name).access_specifier == AccessSpecifier::PUBLIC);
+    if (!this->member_exists(name))
+    {
+        return false;
+    }
+
+    const SymtableElement &member = this->get_symbol(name);
+    if (member.access_specifier == AccessSpecifier::PUBLIC)
+    {
+        return true;
+    }
+    else if (member.access_specifier == AccessSpecifier::PROTECTED)
+    {
+        return call_within_class;
+    }
+    else if (member.access_specifier == AccessSpecifier::PRIVATE)
+    {
+        if (!call_within_class)
+        {
+            return false;
+        }
+
+        try
+        {
+            // try to look it up without going to parent
+            this->get_own_symbol(name);
+        }
+        catch (...)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    return false;
 }
 
 std::vector<std::pair<std::string, const SymtableElement *>> ClassSymbolTable::get_all_class_variables() const

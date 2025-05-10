@@ -106,8 +106,13 @@ void PHPSemanticActions::add_builtin_features()
     // Exception class
     ClassSymbolTable *exception_table = new ClassSymbolTable("Exception");
     exception_table->add_class_variable("message", AccessSpecifier::PROTECTED, {DataType(DType::STRING)});
-    FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
-    exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
+    // FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
+    // exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
+
+    Param exception_msg("message", {DataType(DType::STRING)});
+    FunctionSymbolTable *ctor = new FunctionSymbolTable("__construct", exception_table);
+    exception_table->add_method("__construct", AccessSpecifier::PUBLIC, ctor, {exception_msg}, DataType(DType::VOID));
+
     global_table.add_class("Exception", exception_table);
 }
 
@@ -142,12 +147,11 @@ void PHPSemanticActions::semantic_method_def(const AST_Node *definition)
         throw SemanticError("Constructor cannot have a return type");
     }
 
+    // this->current_symbol_table = this->global_symbol_table.get_function_symbol_table(name);
+    this->set_current_table(this->backup_table()->get_method_symbol_table(name));
     this->ensure_return_all_paths(definition);
 
     const AST_Node *methodBody = definition->get_rightmost_child();
-
-    // this->current_symbol_table = this->global_symbol_table.get_function_symbol_table(name);
-    this->set_current_table(this->backup_table()->get_method_symbol_table(name));
     this->perform_semantic_action(methodBody);
     this->set_current_table(&this->global_table());
 }
@@ -194,39 +198,70 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
     // 2. Determine type of operation
     // 3. Return the result type
 
-    DType left_type = left.type_name;
-    DType right_type = right.type_name;
+    // DType left_type = left.type_name;
+    // DType right_type = right.type_name;
 
-    if (op == "=")
+    if (strict_assign)
+    {
+        if (left.type_name == DType::ANY)
+        {
+            return right.type_name;
+        }
+        else if (right.type_name == DType::ANY)
+        {
+            return left.type_name;
+        }
+    }
+    else
+    {
+        if (left.type_name == DType::ANY || right.type_name == DType::ANY)
+        {
+            return DType::ANY;
+        }
+    }
+
+    if (this->is_pure_assign_op(op))
     {
         if (!strict_assign)
         {
-            return right_type;
+            // This is assignment without any type checking
+            return right.type_name;
         }
-        if (left_type == DType::CLASS_INSTANCE && right_type == DType::CLASS_INSTANCE)
+        if (left.is_class_instance() && right.is_class_instance())
         {
             // Check and potential polymorphism
+
             if (right.is_polymorphic_assignable(left))
             {
-                return right_type;
+                return left.type_name;
             }
 
             return DType::UNKNOWN;
         }
 
-        if (left_type == right_type)
+        if (left == right)
         {
-            return left_type;
+            return left.type_name;
         }
 
-        if (left_type == DType::FLOAT && right_type == DType::INT)
+        if (left.is_float() && right.is_int())
         {
             return DType::FLOAT; // Allow implicit promotion from INT to FLOAT
         }
 
-        if (left_type == DType::BOOL && (right_type == DType::INT || right_type == DType::FLOAT))
+        if (left.is_bool() && right.is_truthy())
         {
             return DType::BOOL;
+        }
+
+        if (left.is_array() || left.is_dict())
+        {
+            // Array and dict are compatible with each other
+            // Because php has only one type of array
+            if (right.is_array() || right.is_dict())
+            {
+                return left.type_name;
+            }
         }
 
         return DType::UNKNOWN;
@@ -235,17 +270,22 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
     {
         // +=, -=, *=, /=
         DType d = this->determine_type(left, right, op.substr(0, 1));
-        return d;
+        if (d == DType::UNKNOWN)
+        {
+            return DType::UNKNOWN;
+        }
+
+        return left.type_name;
     }
 
     if (is_arithmetic_op(op))
     {
-        bool left_side_numeric = left_type == DType::INT || left_type == DType::FLOAT;
-        bool right_side_numeric = right_type == DType::INT || right_type == DType::FLOAT;
+        bool left_side_numeric = left.is_numeric();
+        bool right_side_numeric = right.is_numeric();
 
         if (left_side_numeric && right_side_numeric)
         {
-            if (left_type == DType::INT && right_type == DType::INT)
+            if (left.is_int() && right.is_int())
             {
                 if (op == "/")
                 {
@@ -253,7 +293,7 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
                 }
                 return DType::INT;
             }
-            else if (left_type == DType::FLOAT || right_type == DType::FLOAT)
+            else if (left.is_float() || right.is_float())
             {
                 return DType::FLOAT;
             }
@@ -267,11 +307,11 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
         {
             // Compatibility:
             // INT op INT, INT op FLOAT, FLOAT op INT, FLOAT op FLOAT, STRING op STRING
-            if ((left_type == DType::INT && right_type == DType::INT) ||
-                (left_type == DType::INT && right_type == DType::FLOAT) ||
-                (left_type == DType::FLOAT && right_type == DType::INT) ||
-                (left_type == DType::FLOAT && right_type == DType::FLOAT) ||
-                (left_type == DType::STRING && right_type == DType::STRING))
+            if ((left.is_int() && right.is_int()) ||
+                (left.is_int() && right.is_float()) ||
+                (left.is_float() && right.is_int()) ||
+                (left.is_float() && right.is_float()) ||
+                (left.is_string() && right.is_string()))
             {
                 return DType::BOOL;
             }
@@ -293,8 +333,8 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
         //     return DType::UNKNOWN;
         // }
         // INT and FLOAT can be implicitly converted to BOOL
-        bool left_bool = left_type == DType::BOOL || left_type == DType::INT || left_type == DType::FLOAT;
-        bool right_bool = right_type == DType::BOOL || right_type == DType::INT || right_type == DType::FLOAT;
+        bool left_bool = left.is_truthy();
+        bool right_bool = right.is_truthy();
 
         if (left_bool && right_bool)
         {
@@ -308,14 +348,15 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
         // Compatibility:
         // STRING . STRING
 
-        if (left_type == DType::STRING && right_type == DType::STRING)
+        if (left.is_string() && right.is_string())
         {
             return DType::STRING;
         }
     }
     else if (op == "|" || op == "&")
     {
-        if (left_type == DType::INT && right_type == DType::INT)
+        if (left.is_numeric() &&
+            right.is_int())
         {
             return DType::INT;
         }
@@ -331,6 +372,10 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &operan
     // 1. Determine type of operand
     // 2. Determine type of operation
     // 3. Return the result type
+    if (operand.type_name == DType::ANY)
+    {
+        return DType::ANY;
+    }
 
     if (op == "!")
     {
@@ -349,7 +394,7 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &operan
 
         // This means indexing into some variable of DataType operand
         // We can only index into arrays or dictionaries
-        if (operand.type_name == DType::ARRAY || operand.type_name == DType::DICTIONARY)
+        if (operand.is_array() || operand.is_dict())
         {
             return operand.type_name;
         }
@@ -388,8 +433,10 @@ void PHPSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     const AST_Node *increment = for_loop->get_child(2);
     const AST_Node *block = for_loop->get_child(3);
 
+    bool has_condition = condition->get_children_count() > 0;
+
     this->perform_semantic_action(init);
-    if (!this->semantic_condition(condition))
+    if (has_condition && !this->semantic_condition(condition))
     {
         throw TypeError("Type incompatibility detected in condition");
     }

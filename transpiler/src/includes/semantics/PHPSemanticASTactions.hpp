@@ -38,6 +38,8 @@ protected:
 
     virtual void ast_handle_param(AST_Node *param) override final;
 
+    virtual bool is_ctor_name(const std::string &name) const override final;
+
 public:
     PHPSemanticASTactions(const std::string &root_value);
 

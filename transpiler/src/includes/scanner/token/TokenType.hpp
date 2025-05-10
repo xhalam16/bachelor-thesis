@@ -77,9 +77,6 @@ enum class PHPTokenType
     T_STAR_ASSIGN,  // *=
     T_SLASH_ASSIGN, // /=
 
-    // Other operators
-    T_SPREAD, // ...
-
     // Comments
     T_COMMENT,           // # or //
     T_MULTILINE_COMMENT, // /* */
@@ -333,8 +330,6 @@ inline std::string token_type_to_string(PHPTokenType type)
         return "T_STAR_ASSIGN";
     case PHPTokenType::T_SLASH_ASSIGN:
         return "T_SLASH_ASSIGN";
-    case PHPTokenType::T_SPREAD:
-        return "T_SPREAD";
     case PHPTokenType::T_COMMENT:
         return "T_COMMENT";
     case PHPTokenType::T_MULTILINE_COMMENT:

@@ -67,6 +67,12 @@ public:
     explicit RedefinitionError(const std::string &message);
 };
 
+class ReturnError : public SemanticError
+{
+public:
+    explicit ReturnError(const std::string &message);
+};
+
 class CodeGenerationError : public GeneralError
 {
 public:

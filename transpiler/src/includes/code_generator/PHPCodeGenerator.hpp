@@ -38,7 +38,7 @@ private:
 
     virtual bool is_shortcircuting_op(const AST_Node *node) const override final;
 
-    virtual void generate_assign(const AST_Node *node, bool generate_type = false) override final;
+    virtual void generate_assign(const AST_Node *node) override final;
 
     virtual void generate_function_def(const AST_Node *node, bool is_method = false) override final;
 
@@ -69,6 +69,8 @@ private:
     virtual void generate_block(const AST_Node *node) override final;
 
     virtual void generate_language_specific_statements(const AST_Node *stmt) override final;
+
+    virtual bool is_this(const AST_Node *node) const override final;
 
 public:
     PHPCodeGenerator(char separator = ';');

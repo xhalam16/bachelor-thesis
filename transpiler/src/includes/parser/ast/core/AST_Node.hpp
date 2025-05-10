@@ -59,7 +59,8 @@ private:
 
     std::vector<AST_Node *> children;
 
-    // vector of (x, y) pairs, where x is the pointer to preceding child node
+    // vector of (x, y) pairs, where x is the pointer to _preceding_ child node
+    // (x is from the children vector)
     // and y is the comment
     std::vector<std::pair<const AST_Node *, const AST_Node *>> comments;
 
@@ -128,6 +129,10 @@ public:
     void foreach_child(const std::function<void(const AST_Node *)> &callback) const;
 
     void inorder_traversal(const std::function<void(const AST_Node *)> &callback) const;
+
+    void postorder_traversal(const std::function<void(const AST_Node *)> &callback) const;
+
+    void preorder_traversal(const std::function<void(const AST_Node *)> &callback) const;
 
     size_t get_children_count(bool include_comments = false) const;
 

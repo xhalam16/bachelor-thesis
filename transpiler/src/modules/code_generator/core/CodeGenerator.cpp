@@ -77,11 +77,11 @@ void CodeGenerator::clear()
         throw CodeGenerationError("Output stream is not set");
     }
 
-    // if (file_stream.is_open())
-    // {
-    //     file_stream.close();
-    //     file_stream.open(this->fname, std::ios::out | std::ios::trunc);
-    // }
+    if (file_stream.is_open())
+    {
+        file_stream.close();
+        file_stream.open(this->fname, std::ios::out | std::ios::trunc);
+    }
 }
 
 void CodeGenerator::flush()
@@ -121,6 +121,7 @@ void CodeGenerator::ensure_separator(const AST_Node *node)
     case N::KEY:
     case N::CONDITION:
     case N::METHOD:
+    case N::STATEMENT:
         break;
 
     default:
@@ -149,15 +150,57 @@ void CodeGenerator::generate_code(const AST &ast)
 std::string CodeGenerator::generate_type_annotation(const std::unordered_set<DataType> &types)
 {
     // Generate type annotations for variables
-    auto found = std::find_if(types.begin(), types.end(), [](const DataType &type)
-                              { return type.type_name != DataType::DataTypeEnum::NIL; });
+    auto non_null = std::find_if(types.begin(), types.end(), [](const DataType &type)
+                                 { return type.type_name != DataType::DataTypeEnum::NIL; });
 
-    if (found == types.end())
+    if (non_null == types.end())
     {
         return this->translate_datatypes(DataType::DataTypeEnum::NIL);
     }
 
-    return this->translate_datatypes(*found, types.size() > 1);
+    if (types.size() == 1)
+    {
+        return this->translate_datatypes(*non_null);
+    }
+    else
+    {
+        auto nilable = std::find_if(types.begin(), types.end(), [](const DataType &type)
+                                    { return type.type_name == DataType::DataTypeEnum::NIL; });
+        if (nilable != types.end())
+        {
+            return this->translate_datatypes(*non_null, true);
+        }
+        else
+        {
+            std::string result = "";
+            for (auto it = types.begin(); it != types.end(); ++it)
+            {
+                if (it->type_name == DataType::DataTypeEnum::ANY)
+                {
+                    continue;
+                }
+
+                std::string type_str = this->translate_datatypes(*it);
+                if (StrUtils::contains(result, type_str) || type_str.empty())
+                {
+                    continue;
+                }
+
+                result += type_str;
+
+                if (it != types.begin())
+                {
+                    result += "|";
+                }
+            }
+            if (StrUtils::ends_with(result, "|"))
+            {
+                result = result.substr(0, result.size() - 1);
+            }
+
+            return result;
+        }
+    }
 }
 
 ClassSymbolTable *CodeGenerator::get_current_class() const
@@ -244,7 +287,8 @@ void CodeGenerator::generate_array_literal(const AST_Node *node)
 
 void CodeGenerator::generate_dict_literal(const AST_Node *node)
 {
-    this->translate_literals("dict start");
+
+    this->write(this->translate_literals("dict start"));
     for (size_t i = 0; i < node->get_children_count(); i++)
     {
         const AST_Node *key = node->get_child(i);
@@ -256,7 +300,7 @@ void CodeGenerator::generate_dict_literal(const AST_Node *node)
             this->write(", ");
         }
     }
-    this->translate_literals("dict end");
+    this->write(this->translate_literals("dict end"));
 }
 
 void CodeGenerator::generate_function_args(const AST_Node *args)
@@ -287,7 +331,16 @@ void CodeGenerator::generate_variable_starting_construct(const AST_Node *node)
 {
     // This should handle things like plain variables, object-chaining etc.
 
-    this->write(this->translate_identifiers(node->get_value()));
+    if (node->get_type() == Node::VARIABLE && !this->is_this(node))
+    {
+
+        this->write(node->get_value());
+    }
+    else
+    {
+
+        this->write(this->translate_identifiers(node->get_value()));
+    }
 
     if (node->get_children_count() > 0 && node->get_type() != Node::ARRAY_ACCESS)
     {
@@ -344,7 +397,11 @@ void CodeGenerator::generate_func_call(const AST_Node *call)
     if (GlobalSymbolTable::get_instance().class_exists(call->get_value()))
     {
         // ctor call
-        this->write(this->translate_operators("new"));
+        std::string new_op = this->translate_operators("new");
+        if (!new_op.empty())
+            new_op += " ";
+
+        this->write(new_op);
     }
 
     this->generate_function_call(call);
@@ -452,6 +509,7 @@ void CodeGenerator::generate(const AST_Node *node)
 
     case Node::IDENTIFIER:
         this->write(this->translate_identifiers(node->get_value()));
+        // this->write(node->get_value());
         break;
 
     case Node::BIN_OP:

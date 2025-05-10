@@ -4,6 +4,7 @@
 #include "utils/VectorUtils.hpp"
 #include "semantics/core/SemanticASTactions.hpp"
 #include "exceptions/Exceptions.hpp"
+#include <sstream>
 
 DataType::DataType(const DataTypeEnum &type, const std::optional<std::string> &additional_info) : type_name(type), additional_info(additional_info), array_types(nullptr)
 {
@@ -126,8 +127,16 @@ std::vector<std::string> DataType::get_class_hierarchy() const
 
 std::ostream &operator<<(std::ostream &os, const DataType &dt)
 {
+    os << dt.to_string();
+    return os;
+}
+
+std::string DataType::to_string() const
+{
+
+    std::stringstream os;
     os << "DataType: ";
-    switch (dt.type_name)
+    switch (this->type_name)
     {
     case DataType::DataTypeEnum::INT:
         os << "INT";
@@ -162,27 +171,30 @@ std::ostream &operator<<(std::ostream &os, const DataType &dt)
     case DataType::DataTypeEnum::UNKNOWN:
         os << "UNKNOWN";
         break;
+    case DataType::DataTypeEnum::ANY:
+        os << "ANY";
+        break;
     default:
         os << "INVALID";
         break;
     }
 
-    if (dt.additional_info.has_value())
+    if (this->additional_info.has_value())
     {
-        os << " (" << dt.additional_info.value() << ")";
+        os << " (" << this->additional_info.value() << ")";
     }
 
-    if (dt.array_types != nullptr)
+    if (this->array_types != nullptr)
     {
         os << " [";
-        for (const DataType &array_type : *dt.array_types)
+        for (const DataType &array_type : *this->array_types)
         {
             os << array_type << ", ";
         }
         os << "]";
     }
 
-    return os;
+    return os.str();
 }
 
 bool DataType::is_polymorphic_assignable(const DataType &other) const
@@ -244,6 +256,13 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
     else
     {
         std::cout << "type name: " << type_name << std::endl;
+        if (type_name == "list|dict")
+        {
+            // special Python type
+            types.insert(DataType(DataType::DataTypeEnum::ARRAY));
+            types.insert(DataType(DataType::DataTypeEnum::DICTIONARY));
+            return types;
+        }
         mapping = {
             {"int", DataType::DataTypeEnum::INT},
             {"float", DataType::DataTypeEnum::FLOAT},
@@ -307,6 +326,7 @@ const std::unordered_set<DataType> &DataType::get_array_types() const
 void DataType::set_array_types(const std::unordered_set<DataType> &array_types)
 {
     this->array_types = new std::unordered_set<DataType>(array_types);
+    // this->array_types = new std::unordered_set<DataType>();
 }
 
 std::unordered_set<DataType> DataType::datatype_any()

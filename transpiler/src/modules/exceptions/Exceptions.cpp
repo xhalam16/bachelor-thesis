@@ -55,6 +55,11 @@ RedefinitionError::RedefinitionError(const std::string &message)
 {
 }
 
+ReturnError::ReturnError(const std::string &message)
+    : SemanticError("ReturnError: " + message, ErrorCode::SEMANTIC_RETURNS)
+{
+}
+
 CodeGenerationError::CodeGenerationError(const std::string &message)
     : GeneralError("CodeGenerationError: " + message, ErrorCode::CODE_GENERATION)
 {

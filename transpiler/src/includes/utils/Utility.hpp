@@ -14,6 +14,7 @@
 
 // Prettier console output
 #if defined(_WIN32) || defined(_WIN64)
+#define IS_WINDOWS 1
 #include <windows.h>
 inline void enable_terminal_colors()
 {
@@ -31,6 +32,7 @@ inline void enable_terminal_colors()
 }
 
 #else
+#define IS_WINDOWS 0
 inline void enable_terminal_colors()
 {
     // No need to enable colors on non-Windows platforms

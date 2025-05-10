@@ -8,7 +8,7 @@ class PythonCodeGenerator : public CodeGenerator
 
     inline void init();
 
-    virtual void generate_assign(const AST_Node *node, bool generate_type = false) override final;
+    virtual void generate_assign(const AST_Node *node) override final;
 
     inline void generate_condition_friendly_assign(const AST_Node *node);
 
@@ -66,7 +66,7 @@ class PythonCodeGenerator : public CodeGenerator
 
     inline void transpile_prefix_op(const AST_Node *op, bool walrus = false);
 
-    inline void transpile_postfix_op(const AST_Node *op, bool in_condition = false, bool stand_alone = false);
+    inline void transpile_postfix_op(const AST_Node *op, bool in_expr = false, bool stand_alone = false);
 
     inline bool is_compound_assignment(const std::string &op);
 
@@ -100,6 +100,8 @@ class PythonCodeGenerator : public CodeGenerator
 
     virtual void generate_language_specific_statements(const AST_Node *stmt) override final;
 
+    virtual bool is_this(const AST_Node *node) const override final;
+
     // size_t indent_level;
 
     // // 4 spaces
@@ -107,15 +109,17 @@ class PythonCodeGenerator : public CodeGenerator
 
     bool assign_in_expression;
 
-    std::vector<const AST_Node *> nodes_to_increment_start;
+    std::vector<const AST_Node *> nodes_to_increment_postgen;
 
-    std::vector<const AST_Node *> nodes_to_increment_before;
+    std::vector<const AST_Node *> nodes_to_increment_before_return;
 
-    std::vector<const AST_Node *> nodes_to_increment_end;
+    std::stack<const AST_Node *> nodes_to_increment_block_end;
 
     bool in_ctor;
 
     bool in_return;
+
+    bool in_condition;
 
     // Override to write with indentation
     // void write_with_indent(const std::string &code, bool apply_separator = false);

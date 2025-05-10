@@ -67,17 +67,10 @@ void Scanner<TokenType>::skip_whitespace()
 
             if (this->strategy->handle_indentation())
             {
-                // std::cout << std::endl;
-                // std::cout << std::endl;
-                // std::cout << "found newline thats after `" << this->content[p - 1] << "`" << std::endl;
-                // std::cout << std::endl;
-                // std::cout << std::endl;
                 while (p + 1 <= this->content.length() && this->content[p + 1] == '\n')
                 {
                     p++;
                 }
-                // std::cout << "moved the newline after `" << this->content[p - 1] << "`" << std::endl;
-                // std::cout << "current char is `" << this->content[p] << "`" << std::endl;
 
                 break;
             }
@@ -104,27 +97,11 @@ Token<TokenType> Scanner<TokenType>::next_token()
         this->skip_whitespace();
     }
 
-    // if (this->current_pos >= this->content.length())
-    // {
-    //     return Token<TokenType>(TokenType::T_EOF);
-    // }
-
-    // std::cout << "last token was " << last_token << std::endl;
-
     if (this->strategy->handle_indentation() && (this->current_pos == 0 || last_token == TokenType::T_EOL))
     {
         // std::cout << "Handling indentation at pos: " << this->current_pos << std::endl;
         this->handle_indentation();
     }
-
-    // if (this->current_pos >= this->content.length())
-    // {
-    //     // return last_token = Token<TokenType>(TokenType::T_EOF);
-
-    //     std::cout << "returning EOF" << std::endl;
-    //     last_token = Token<TokenType>(TokenType::T_EOF);
-    //     return last_token;
-    // }
 
     if (!this->indent_dedents_tokens.empty() && this->strategy->handle_indentation())
     {
@@ -170,13 +147,19 @@ Token<TokenType> Scanner<TokenType>::next_token()
                 this->line++;
                 return Token<TokenType>(TokenType::T_COMMENT, value);
             }
+            this->strategy->change_token_type(type, this->peek_token().get_type());
+
+            if (type == TokenType::T_UNKNOWN)
+            {
+                throw LexerError("Unknown token " + value);
+            }
 
             return last_token = Token<TokenType>(type, value);
         }
     }
 
-    // std::cout << "setting last token to uNKNOWN" << std::endl;
-    return last_token = Token<TokenType>();
+    // return last_token = Token<TokenType>();
+    throw LexerError("Invalid token at position " + std::to_string(this->current_pos) + ": " + this->content.substr(this->current_pos, 10));
 }
 
 template <typename TokenType>

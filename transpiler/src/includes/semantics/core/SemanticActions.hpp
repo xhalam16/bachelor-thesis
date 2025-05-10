@@ -33,6 +33,10 @@ protected:
 
     bool is_else_statement(const AST_Node *node) const;
 
+    bool is_try_statement(const AST_Node *node) const;
+
+    bool is_finally_statement(const AST_Node *node) const;
+
     virtual bool is_void_return_type(const AST_Node *return_type) const abstract;
 
     virtual void add_builtin_features() abstract;
@@ -59,7 +63,7 @@ protected:
     bool is_variable(const AST_Node *expression) const;
 
     // This theoretically could be non-abstract, because it's the same for all languages
-    bool is_array_element(const AST_Node *expression);
+    bool is_array_element(const AST_Node *expression) const;
 
     bool is_assignable(const AST_Node *expression);
 

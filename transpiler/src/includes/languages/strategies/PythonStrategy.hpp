@@ -4,14 +4,9 @@
 #include "parser/ParsingStrategy.hpp"
 #include "semantics/SemanticStrategy.hpp"
 #include "code_generator/CodeGenStrategy.hpp"
-#include "core/BaseStrategy.hpp"
+#include "core/LanguageStrategy.hpp"
 
-class PythonStrategy : public PreprocessingStrategy,
-                       public LexAnalysisStrategy<PythonTokenType>,
-                       public ParsingStrategy,
-                       public SemanticStrategy,
-                       public CodeGenStrategy,
-                       public BaseStrategy
+class PythonStrategy : public LanguageStrategy<PythonTokenType>
 {
 public:
     PythonStrategy() = default;
@@ -21,6 +16,8 @@ public:
     virtual const TokenRegexMappingType<PythonTokenType> get_regex_mapping() const override final;
 
     virtual bool handle_indentation() const override final;
+
+    virtual void change_token_type(PythonTokenType &type, PythonTokenType peek) const override final;
 
     virtual const Grammar get_parsing_grammar() const override final;
 

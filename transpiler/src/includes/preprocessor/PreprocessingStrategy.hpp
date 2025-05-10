@@ -2,20 +2,20 @@
 #include <string>
 #include "utils/Utility.hpp"
 
-enum class PreprocessingState
-{
-    IN_STRING,
-    IN_SINGLE_LINE_COMMENT,
-    IN_MULTI_LINE_COMMENT,
-    LOADING_CODE,
-
-    INITIAL
-};
-
 class PreprocessingStrategy
 {
 
 protected:
+    enum class PreprocessingState
+    {
+        IN_STRING,
+        IN_SINGLE_LINE_COMMENT,
+        IN_MULTI_LINE_COMMENT,
+        LOADING_CODE,
+
+        INITIAL
+    };
+
     PreprocessingState state;
 
     void reset_state();

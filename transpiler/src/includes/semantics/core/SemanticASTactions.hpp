@@ -39,6 +39,7 @@ protected:
         FOREACH_VARIABLE,
         FOREACH_KEY,
         FOREACH_KEY_TO_VAL,
+        FUNC_BODY,
 
         NONE
     };
@@ -64,6 +65,8 @@ private:
     bool next_datatype_nullable;
 
     bool last_body_end_functiondef;
+
+    bool last_this;
 
     unsigned body_count;
 
@@ -154,6 +157,8 @@ protected:
     void fill_function_param(const std::string &id, const std::string &type, const std::string &function_name);
 
     virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const abstract;
+
+    virtual bool is_ctor_name(const std::string &name) const abstract;
 
     // AST actions
 
