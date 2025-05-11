@@ -1888,8 +1888,8 @@ Algoritmus má následující podobu:
 
 
 
-\cleardoublepage
-\ifodd\value{page}\else\hbox{}\newpage\fi
+% \cleardoublepage
+% \ifodd\value{page}\else\hbox{}\newpage\fi
 \chapter{Návrh obousměrného transpilátoru}
 \label{chap:design}
 \par V~rámci této kapitoly zabývající se návrhem obousměrného transpilátoru si nejprve specifikujeme podmnožiny jazyků, mezi kterými budeme transpilaci provádět.
@@ -1948,6 +1948,7 @@ Nový jazyk \ii{nepodporuje} alternativní notace pro řídící
 konstrukce jazyka\footnote{
     Viz. \href{https://www.php.net/manual/en/control-structures.alternative-syntax.php}{PHP: Alternative syntax for control structures}, ze zdroje~\cite{phpnet}
 }, jako je například použití \ii{:} pro začátek bloku a \ii{endX} pro ukončení bloku konstrukce \ii{X}.
+\par Klíčová slova v~novém jazyce jsou na~rozdíl od originálního jazyka PHP \ii{citlivá na velikost písmen} a existují pouze ve~variantě s~malými písmeny.
 
 
 \subsection{Typový systém jazyka Sub(PHP)}
@@ -2330,7 +2331,7 @@ zlepšení čitelnosti a přehlednosti kódu.
 
 \subsection{Nový jazyk Sub(Python)}
 \par Jazyk \subPython\ je podmnožinou jazyka Python, který se snaží o~zachování základních vlastností a syntaktických konstrukcí originálního jazyka.
-Jazyk využívá \ii{typových anotací} u~stanovených konstrukcí pro statickou typovou kontrolu vůči definovanému typovému systému, který si představíme níže.
+Využívá se zde \ii{typových anotací} u~stanovených konstrukcí pro statickou typovou kontrolu vůči definovanému typovému systému, který si představíme níže.
 \par Nechybí podpora ani pro obyčejné \ii{třídy}, ovšem pro zachování čisté transpilace je povolena pouze \ii{jednoduchá} dědičnost.
 Zároveň jazyk \subPython\ zlepšuje princip \ii{zapouzdření}, kde konvence, určující modifikátor přístupu k~třídním vlastnostem a metodám, jsou 
 při analýze kódu \ii{kontrolovány}.
@@ -3384,8 +3385,8 @@ bylo \ii{nepředvídatelné}.
 
 
 
-\cleardoublepage
-\ifodd\value{page}\else\hbox{}\newpage\fi
+% \cleardoublepage
+% \ifodd\value{page}\else\hbox{}\newpage\fi
 \chapter{Implementace a zhodnocení navrženého transpilátoru}
 \label{chap:implementation}
 \par Poslední část této práce se zaměřuje na samotnou implementaci
@@ -3532,6 +3533,8 @@ nebo \texttt{foreach(callback)} pro \ii{aplikaci} funkce na všechny potomky.
 \par V~rámci testování obousměrného transpilátoru mezi jazyky \subPHP\ a \subPython\ byly
 použity \ii{testovací} skripty, které ověřovaly korektní převod \ii{syntaktických} konstrukcí a \ii{komentářů}, 
 detekci \ii{syntaktických} a \ii{sémantických} chyb a \ii{funkční ekvivalenci} mezi zdrojovým a cílovým kódem.
+Tyto testy se zaměřují převážně na \ii{běžné} a \ii{středně pokročilé} případy použití. Komplexní scénáře a okrajové případy 
+\ii{nejsou v sadách zahrnuty}.
 
 \par Testy ověřují transpilaci z \ii{obou směrů}, tedy jedna sada převádí kód z~jazyka \subPHP\ do jazyka \subPython\ a druhá sada
 naopak.
@@ -3555,9 +3558,11 @@ fáze testování \ii{nevykazoval} \ii{nepředvídatelné} chování a \ii{nehl�
 
 \subsection{Zařazení do kontextu s~existujícími nástroji}
 \par Následující sekce porovnává implementovaný transpilátor s~již existujícími nástroji, které
-se zabývají transpilací mezi stejnými jazyky. Porovnání proběhne i
-s~\ii{nedeterministickými} nástroji pracujícími s~jazykovými modely, které v~poslední době
-\ii{rostou} na popularitě.
+se zabývají transpilací mezi stejnými jazyky. 
+\par Jelikož na trhu neexistuje velké množství \ii{obousměrných} transpilátorů mezi těmito jazyky, 
+provedeme porovnání s \ii{jednosměrnými} transpilátory.
+\par Porovnání proběhne i s~\ii{nedeterministickými} nástroji pracujícími s~jazykovými modely, které v~poslední době
+\ii{rostou} na popularitě. Takové nástroje již typicky podporují \ii{obousměrnost} a \ii{širší} množinu podporovaných konstrukcí.
 
 \subsubsection{php2python}
 \par Nástroj \texttt{php2python}~\cite{php2python} je \ii{jednosměrný} transpilátor mezi jazyky
@@ -3746,12 +3751,20 @@ Co se podmnožiny podporovaných jazykových konstrukcí týče, transpilátor
 poskytuje \ii{omezenější} množinu oproti existujícím transpilátorům, ale
 důležité a moderní konstrukce jsou v~ní zahrnuty.
 
+\par Implementovaný transpilátor byl úspěšně otesován vůči sadám testovacích skriptů, 
+které ověřovaly \ii{správnost} překladu a \ii{detekci} chyb jednotlivých fází transpilace.
+Testy byly prováděny pouze na \ii{běžných} a \ii{středně pokročilých} případech použití.
+
+
 \par Možný výhled do budoucna zahrnuje obecné \ii{rozšíření} podporovaných jazykových konstrukcí,
 například o~pokročilejší \ii{objektově orientované} funkce, jako jsou \ii{rozhraní} a \ii{abstraktní} třídy.
-Dále by bylo možné implementovat metodiky pro \ii{optimalizaci} cílového kódu.
+Dále by bylo možné implementovat metodiky pro \ii{optimalizaci} cílového kódu, která nebyla v rámci této
+práce implementována.
 Jelikož jsou oba zdrojové jazyky bohaté na \ii{vestavěné} funkce, bylo by 
 žádoucí tyto funkce do transpilátoru zakomponovat. V~podmnožině jazyka PHP je 
 podporována jistá modularita, ovšem toto by přivítal i jazyk Python.
+Zároveň by bylo vhodné rozšířit testovací sady o~\ii{okrajové} případy použití a \ii{komplexnější} scénaře pro 
+zvýšení \ii{kvality} a \ii{spolehlivosti} transpilátoru.
 
 
 
