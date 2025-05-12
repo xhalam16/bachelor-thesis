@@ -40,6 +40,7 @@ protected:
         FOREACH_KEY,
         FOREACH_KEY_TO_VAL,
         FUNC_BODY,
+        RESET_FOREACH_ARRAY,
 
         NONE
     };
@@ -75,6 +76,7 @@ private:
     inline SymbolTable *current_non_class_table();
 
     inline SymbolTable *current_non_function_table();
+
 
 public:
     using Node = AST_Node::NodeType;
@@ -171,6 +173,8 @@ protected:
     void expression_operator_expression(const std::string &op, bool is_binary = true);
 
     virtual bool is_assign_op(const std::string &op) const abstract;
+
+    virtual Language lang() const abstract;
 
     virtual void ast_handle_param(AST_Node *param) abstract;
 

@@ -133,7 +133,7 @@ void PythonSemanticActions::add_builtin_features()
 
     // Exception class
     ClassSymbolTable *exception_table = new ClassSymbolTable("Exception");
-    exception_table->add_class_variable("message", AccessSpecifier::PROTECTED, {DataType(DType::STRING)});
+    exception_table->add_class_variable("_message", AccessSpecifier::PROTECTED, {DataType(DType::STRING)});
     // FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
     // exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
 
@@ -170,8 +170,12 @@ void PythonSemanticActions::semantic_ctor(const AST_Node *ctor)
 
     extract_class_members(ctor);
 
+    std::cout << "PRINTING CTOR NODES\n";
+    this->backup_table()->print();
     for (const AST_Node *&node : assign_nodes)
     {
+
+        node->print();
 
         const AST_Node *lhs = node->get_leftmost_child();
         const AST_Node *type = node->get_child(1);
@@ -185,6 +189,8 @@ void PythonSemanticActions::semantic_ctor(const AST_Node *ctor)
         this->backup_table()->add_class_variable(var_name, get_access_specifier(), data_types);
     }
 
+    this->backup_table()->print();
+
     // this->backup_table()->print();
 
     // exit(1);
@@ -194,12 +200,15 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
 {
     // Logic for semantic method definition
     const std::string &name = definition->get_leftmost_child()->get_value();
-    if (definition->get_children_count() == 4 && name == "__init__")
+    bool ctor = name == get_ctor_name();
+    if (definition->get_children_count() == 4 && ctor)
     {
         throw SemanticError("Constructor cannot have a return type");
     }
+    std::cout << "semantic_method_def\n";
+    this->backup_table()->print();
 
-    if (name == get_ctor_name())
+    if (ctor)
     {
         // extract all class member definitions
         // and add them to the class symbol table
@@ -237,9 +246,15 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
 
     const AST_Node *array_last = array->get_furthest_right_child();
 
+    array->print();
+
     bool is_dot_value = this->is_object_property(array) && array_last->get_type() == Node::FUNCTION_CALL && array_last->get_value() == "values";
     bool is_dot_items = this->is_object_property(array) && array_last->get_type() == Node::FUNCTION_CALL && array_last->get_value() == "items";
     bool is_enumerate = array->get_type() == Node::FUNCTION_CALL && array->get_value() == "enumerate";
+
+    std::cout << "is dot value: " << is_dot_value << std::endl;
+    std::cout << "is dot items: " << is_dot_items << std::endl;
+    std::cout << "is enumerate: " << is_enumerate << std::endl;
 
     bool has_key = key != nullptr;
 
@@ -267,7 +282,11 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
         AST_Node array_without_dot = *array;
 
         // delete array_without_dot.get_furthest_right_child();
+        std::cout << "array without dot\n";
+        array_without_dot.print();
         array_without_dot.get_furthest_right_child()->remove_self_from_parent();
+        std::cout << "array without dot2\n";
+        array_without_dot.print();
 
         op = "dict_functions";
         array_types = this->infer_type(&array_without_dot);
@@ -279,6 +298,21 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     }
 
     std::unordered_set<DataType> compatible = this->determine_compatible_set(array_types, op);
+    std::cout << "array is " << array->to_string() << std::endl;
+    std::cout << "op is " << op << std::endl;
+
+    for (const DataType &type : array_types)
+    {
+        std::cout << "array type is " << type << std::endl;
+    }
+
+    for (const DataType &type : compatible)
+    {
+        std::cout << "compatible type is " << type << std::endl;
+    }
+
+    std::cout << "compatible size is " << compatible.size() << std::endl;
+
     if (compatible.size() == 0)
     {
         std::string msg = (op == "[]") ? "Foreach argument must be an array or dictionary" : ".values() or .items() can only be used on a dictionary";
@@ -286,6 +320,8 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
         throw TypeError(msg);
     }
 
+    block->print();
+    GlobalSymbolTable::get_instance().print();
     this->perform_semantic_action(block);
 }
 
@@ -293,6 +329,11 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &ope
 {
     // Logic for determining type based on operation
     // For example, if op is "+", return the type of the result
+
+    if (operand.type_name == DType::ANY)
+    {
+        return DType::ANY;
+    }
 
     if (op == "dict_functions")
     {
@@ -331,6 +372,25 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
     // For example, if op is "+", return the type of the result
     // DType left_type = left.type_name;
     // DType right_type = right.type_name;
+
+    if (strict_assign)
+    {
+        if (left.type_name == DType::ANY)
+        {
+            return right.type_name;
+        }
+        else if (right.type_name == DType::ANY)
+        {
+            return left.type_name;
+        }
+    }
+    else
+    {
+        if (left.type_name == DType::ANY || right.type_name == DType::ANY)
+        {
+            return DType::ANY;
+        }
+    }
 
     if (this->is_pure_assign_op(op))
     {
@@ -432,8 +492,7 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
             (left.is_int() && right.is_float()) ||
             (left.is_float() && right.is_int()) ||
             (left.is_float() && right.is_float()) ||
-            (left.is_string() && right.is_string()) ||
-            (left.is_nil() && right.is_nil()))
+            (left.is_string() && right.is_string()))
         {
             return DType::BOOL;
         }

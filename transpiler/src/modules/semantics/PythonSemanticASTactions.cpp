@@ -25,6 +25,11 @@ void PythonSemanticASTactions::ast_handle_param(AST_Node *param)
     delete param;
 }
 
+Language PythonSemanticASTactions::lang() const
+{
+    return Language::PYTHON;
+}
+
 bool PythonSemanticASTactions::is_assign_op(const std::string &op) const
 {
     const std::vector<std::string> assignments = {":="};
@@ -82,7 +87,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
 
     static std::string current_method_name = "";
 
-    std::cout << std::endl;
+    // std::cout << std::endl;
     std::cout << std::endl;
     this->print_queue();
     std::cout << "rule key: " << rule.to_string() << std::endl;
@@ -207,16 +212,24 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
             // this->pop(QDIR::BACK);
             if (this->get_queue_back(false)->get_type() != Node::EXPRESSION)
             {
-
-                std::cout << this->get_queue_back(false)->get_value() << std::endl;
+                AST_Node *last_front = this->get_queue_front(false);
                 AST_Node *last = this->get_queue_back(false);
-                if (last->get_type() == Node::BLOCK && last->get_value() == "Arguments")
+                if (last_front->get_type() == Node::BLOCK && last_front->get_value() == "Arguments" &&
+                    this->get_queue().size() == 1)
                 {
                     std::cout << "Last is arguments" << std::endl;
-                    last->transfer_children_to_parent();
-                    last->remove_self_from_parent();
+                    last_front->transfer_children_to_parent();
+                    last_front->remove_self_from_parent();
+                    this->pop();
                 }
-                this->pop(QDIR::BACK);
+                // if (last->get_type() != Node::BLOCK)
+                if (last->get_type() != Node::BLOCK &&
+                    last->get_type() != Node::ARRAY &&
+                    last->get_type() != Node::DICT)
+                {
+                    this->pop(QDIR::BACK);
+                    // last->remove_self_from_parent();
+                }
             }
             // delete this->get_queue_back();
         }
@@ -234,14 +247,19 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     // else if (rule_key == "EXPORASSIGNREST->eps")
     else if (rule.is("EXPORASSIGNREST", ""))
     {
-        if (this->get_queue().size() > 0)
+        if (this->get_queue().size() > 0 && this->get_queue_back(false)->get_type() != Node::BLOCK)
             this->get_queue_back()->remove_self_from_parent();
 
-        assign_node->transfer_children_to_parent();
-        // delete assign_node;
-        assign_node->remove_self_from_parent();
+        std::cout << "after remove self frmo    parent" << std::endl;
 
-        assign_node = nullptr;
+        if (assign_node != nullptr)
+        {
+            assign_node->transfer_children_to_parent();
+            // delete assign_node;
+            assign_node->remove_self_from_parent();
+
+            assign_node = nullptr;
+        }
     }
     else if (r.get_lhs() == "DEFINITIONASSIGN" || r.get_lhs() == "NONDEFINITIONASSIGN")
     {
@@ -319,6 +337,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
         // this->last_body_end_functiondef = true;
         this->set_last_body_end_functiondef(true);
         this->set_next_id_type(IDType::NONE); // Reset the next id type set by the return type
+        this->fill_symtable("", IDType::FUNC_BODY);
     }
     // else if (rule_key == "RETURNSTATEMENT->return RETVALUE")
     else if (rule.is("RETURNSTATEMENT", "return", "RETVALUE"))
@@ -572,12 +591,19 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     // else if (rule_key == "ARGUMENTSREST->eps" || rule_key == "ARGUMENTS->eps")
     else if (rule.is("ARGUMENTSREST", "") || rule.is("ARGUMENTS", ""))
     {
-        AST_Node *arguments = this->get_queue_back();
+        std::cout << "queue empty? " << this->get_queue().empty() << std::endl;
+        if (this->get_queue().size() > 0)
+        {
+            AST_Node *arguments = this->get_queue_back();
 
-        if (rule.is("ARGUMENTSREST", ""))
-            arguments->transfer_children_to_parent();
+            std::cout << "arguments nullptr? " << (arguments == nullptr) << std::endl;
+            std::cout << "arguments is " << arguments->get_value() << std::endl;
+            if (rule.is("ARGUMENTSREST", ""))
+                arguments->transfer_children_to_parent();
 
-        arguments->remove_self_from_parent();
+            arguments->remove_self_from_parent();
+            std::cout << "after remove s" << std::endl;
+        }
         // this->pop(QDIR::BACK);
     }
 
@@ -648,6 +674,10 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     {
         this->set_next_id_expression(false);
         this->set_next_id_type(IDType::OBJECT_PROPERTY);
+    }
+    else if (rule.is("OBJECTACCESSREST", ""))
+    {
+        this->fill_symtable("", IDType::RESET_FOREACH_ARRAY);
     }
     // else if (rule_key == "TYPEANNOTATION->: TYPE")
     else if (rule.is("TYPEANNOTATION", ":", "TYPE"))

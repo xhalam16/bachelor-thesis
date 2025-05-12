@@ -219,6 +219,20 @@ std::string PHPCodeGenerator::translate_keywords(const std::string &keyword)
     return keyword;
 }
 
+void PHPCodeGenerator::generate_intdiv_compount_assign(const AST_Node *node)
+{
+    // Handle intdiv compound assignment
+    const AST_Node *lhs = node->get_leftmost_child();
+    const AST_Node *rhs = node->get_rightmost_child();
+
+    this->generate(lhs);
+    this->write(" = intdiv(");
+    this->generate(lhs);
+    this->write(", ");
+    this->generate(rhs);
+    this->write(")");
+}
+
 void PHPCodeGenerator::generate_assign(const AST_Node *node)
 {
     // Avoid warning for unused variable
@@ -227,6 +241,12 @@ void PHPCodeGenerator::generate_assign(const AST_Node *node)
     const AST_Node *lhs = node->get_leftmost_child();
     const AST_Node *rhs = node->get_rightmost_child();
     const std::string &oper = node->get_value();
+
+    if (oper == "//=")
+    {
+
+        return this->generate_intdiv_compount_assign(node);
+    }
 
     this->generate(lhs);
     this->write(" " + this->translate_operators(oper) + " ");
@@ -335,7 +355,8 @@ void PHPCodeGenerator::generate_class_def(const AST_Node *class_def)
 
     this->set_current_class(GlobalSymbolTable::get_instance().get_class_symbol_table(class_name->get_value()));
 
-    std::vector<std::pair<std::string, const SymtableElement *>> class_variables = this->get_current_class()->get_all_class_variables();
+    std::vector<std::pair<std::string, const SymtableElement *>> class_variables =
+        this->get_current_class()->get_all_class_variables();
 
     this->write("class ");
     this->generate(class_name);
@@ -567,11 +588,13 @@ void PHPCodeGenerator::generate_if_statement(const AST_Node *node)
         const AST_Node *blck = node->get_child(i);
         if (blck->get_value() == "ElseIfStatement")
         {
+            this->write_current_indent();
             this->generate_if_statement(blck);
         }
         else if (blck->get_value() == "Else")
         {
-            this->writeLn("else");
+            this->write_with_indent("else");
+            this->writeLn();
             this->generate(blck); // Body
         }
     }
@@ -598,7 +621,7 @@ void PHPCodeGenerator::generate_try_catch_finally_statement(const AST_Node *node
         const AST_Node *block = node->get_child(i);
         if (block->get_value() == "Catch")
         {
-            this->write("catch (");
+            this->write_with_indent("catch (");
             const AST_Node *exception = block->get_leftmost_child();
             const AST_Node *alias = exception->get_leftmost_child();
             const AST_Node *body = block->get_rightmost_child();
@@ -615,7 +638,8 @@ void PHPCodeGenerator::generate_try_catch_finally_statement(const AST_Node *node
         }
         else if (block->get_value() == "Finally")
         {
-            this->writeLn("finally");
+            this->write_with_indent("finally");
+            this->writeLn();
             this->generate(block->get_leftmost_child());
         }
     }
@@ -624,24 +648,26 @@ void PHPCodeGenerator::generate_try_catch_finally_statement(const AST_Node *node
 void PHPCodeGenerator::generate_object_chain(const AST_Node *node)
 {
     const AST_Node *lead = node;
+    // node->print();
     bool lead_this = lead->get_value() == "self" && lead->get_type() == Node::VARIABLE;
     do
     {
         // Object chaining
         lead = lead->get_rightmost_child();
         this->write("->");
+        std::string value = lead->get_value();
+        if (lead_this)
+        {
+            member_name_to_access_specifier(value);
+            // break const-ness, specific case
+            AST_Node *lead_no_const = const_cast<AST_Node *>(lead);
+            lead_no_const->set_value(this->unmangle_name(value, get_access_specifier()));
+        }
 
         if (lead->get_type() == Node::IDENTIFIER)
         {
-            std::string value = lead->get_value();
-            if (lead_this)
-            {
-                std::cout << "\n\n\nunanging name " << value << std::endl;
-                std::cout << "access specifier " << access_spec_to_string() << std::endl;
-                member_name_to_access_specifier(value);
-                value = this->unmangle_name(value, get_access_specifier());
-            }
-            this->write(value);
+
+            this->write(lead->get_value());
         }
         else if (lead->get_type() == Node::FUNCTION_CALL)
         {
@@ -650,6 +676,7 @@ void PHPCodeGenerator::generate_object_chain(const AST_Node *node)
         else if (lead->get_type() == Node::ARRAY_ACCESS)
         {
             // this->generate(lead);
+            std::cout << "Array access in obj chain" << std::endl;
             this->generate_variable_starting_construct(lead);
         }
         lead_this = false;

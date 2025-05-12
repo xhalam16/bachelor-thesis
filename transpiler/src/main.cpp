@@ -51,6 +51,8 @@ void action(const Language src_lang, const std::string &in, const std::string &o
     }
     catch (...)
     {
+        GlobalSymbolTable::get_instance().print("gst.txt");
+        parser.get_ast().printDot("ast.dot");
         delete strategy;
         throw;
     }

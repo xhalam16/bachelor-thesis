@@ -504,6 +504,7 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
     std::cout << "calling is_expression? with current token being " << this->parent_parser.current_token << std::endl;
     this->parent_parser.ensure_is_expression(input, seq_ptr, parent_perform_semantic);
 
+    std::cout << "after" << std::endl;
     this->parent_parser.expression_call_counter--;
 
     // for (const Rule &r : seq)
@@ -545,15 +546,42 @@ bool ExpressionParser<TokenType>::call_parent_parser(const std::string &input, c
         // default constructor of Token already handles that
     }
 
+    int paren_pairs = 0;
+    for (const StackElement &e : stack)
+    {
+        if (e.is_terminal())
+        {
+            const Token<TokenType> *t = static_cast<const Token<TokenType> *>(e.data);
+            if (*t == TokenType::T_LPAREN)
+            {
+                paren_pairs++;
+            }
+            else if (*t == TokenType::T_RPAREN)
+            {
+                paren_pairs--;
+            }
+        }
+    }
+
+    std::cout << "paren pairs is " << paren_pairs << std::endl;
+
+    bool current_token_closing_paren =
+        this->parent_parser.current_token == TokenType::T_RPAREN && paren_pairs > 0;
+
+    std::cout << "current token is closing paren? " << current_token_closing_paren << std::endl;
+
+    std::cout << "furthest terminal is " << furthest_terminal << std::endl;
+
     if (this->is_end(this->parent_parser.scanner.peek_token(), end_marker) &&
         (!this->knows_token(this->parent_parser.current_token) ||
          this->parent_parser.current_token == TokenType::T_IDENTIFIER ||
          (this->parent_parser.current_token == TokenType::T_RPAREN &&
-          furthest_terminal != TokenType::T_LPAREN)))
+          !current_token_closing_paren)))
     {
         this->parent_parser.next_token();
         if (loaded_token != nullptr)
         {
+            std::cout << "loading next token" << std::endl;
             *loaded_token = true;
         }
         if (this->has_only_end(stack))
@@ -953,6 +981,8 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             Comment c(this->parent_parser.current_token.get_value(), this->parent_parser.current_token == TokenType::T_MULTILINE_COMMENT);
 
             this->parent_parser.semantic_analyzer.handle_comment(c);
+            std::cout << "skipping comment" << std::endl;
+            std::cout << "end marker is " << exp_end_marker << std::endl;
             this->parent_parser.next_token();
             continue;
         }
@@ -1009,6 +1039,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             // Identifiers, object chains
 
             std::cout << "incoming identifier" << std::endl;
+
             bool should_end = this->parent_parser_handle_id_constructs(exp_end_marker, right_derivation_sequence,
                                                                        stack);
 
@@ -1040,7 +1071,11 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         // const Token<TokenType> current_token = this->parent_parser.current_token;
         const Token<TokenType> *current_token = new Token<TokenType>(curr_token);
         // std::cout << "current token is " << current_token << std::endl;
+        std::cout << "current token is " << *current_token << std::endl;
         b = this->token_to_precedence_key(*current_token); // column
+        std::cout << "b is " << b << std::endl;
+        std::cout << "b is end marker? " << (b == exp_end_marker) << std::endl;
+        std::cout << "exp end marker is " << exp_end_marker << std::endl;
         transform_b(b, exp_end_marker, opening_parenthesis_cnt);
 
         if (b == ":=" && opening_parenthesis_cnt == 0)

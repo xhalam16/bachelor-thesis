@@ -5,6 +5,52 @@
 #include <iostream>
 #include <sstream>
 
+// Private
+bool PythonStrategy::left_is_newline_skip_whitespace(const std::string &content, size_t start_at, size_t *spaces_skipped) const
+{
+    if (spaces_skipped != nullptr)
+        *spaces_skipped = 0;
+
+    size_t i = start_at;
+
+    // Skip leading whitespace
+    while (i >= 0 && (content[i] == ' ' || content[i] == '\t'))
+    {
+        if (spaces_skipped != nullptr)
+            ++(*spaces_skipped);
+        i--;
+    }
+
+    // Check if the next character is a newline
+    if (i >= 0 && content[i] == '\n')
+    {
+        return true;
+    }
+
+    return false; // No newline found
+}
+
+bool PythonStrategy::is_only_whitespace_till_newline(const std::string &content, size_t start_at, size_t *end_idx) const
+{
+    size_t i = start_at;
+    for (; i < content.length(); ++i)
+    {
+        if (content[i] == '\n')
+        {
+            break;
+        }
+        else if (content[i] != ' ' && content[i] != '\t')
+        {
+            return false;
+        }
+    }
+    if (end_idx != nullptr)
+    {
+        *end_idx = i;
+    }
+    return true;
+}
+
 void PythonStrategy::process(std::string &code)
 {
     // std::cout << "PythonStrategy::process" << std::endl;
@@ -26,16 +72,7 @@ void PythonStrategy::process(std::string &code)
             size_t spaces_to_remove = 0;
             if (i > 0)
             {
-                int j = i - 1;
-                while (j >= 0 && (code[j] == ' ' || code[j] == '\t')) // Check for spaces/tabs to the left
-                {
-                    spaces_to_remove++;
-                    j--;
-                }
-                if (j >= 0 && code[j] == '\n')
-                {
-                    left_is_newline_with_whitespace = true;
-                }
+                left_is_newline_with_whitespace = left_is_newline_skip_whitespace(code, i - 1, &spaces_to_remove);
             }
 
             // If it's NOT an empty line or a newline preceded by whitespace and another newline,
@@ -53,13 +90,44 @@ void PythonStrategy::process(std::string &code)
                 }
             }
         }
+        else if (code[i] == '\r')
+        {
+            // Ignore carriage return characters
+            continue;
+        }
+        else if (code[i] == '#')
+        {
+            // Remove the comment only IF previous character is not a newline
+            bool keep_comment = i == 0 || left_is_newline_skip_whitespace(code, i - 1);
+            while (i < code.length() && code[i] != '\n')
+            {
+                if (keep_comment)
+                    result += code[i]; // Keep the comment content
+                ++i;
+            }
+            result += '\n'; // Add a newline after the comment
+        }
+        else if (code[i] == ' ' || code[i] == '\t')
+        {
+            // Check if it is an empty indent = spaces and then newline
+            // If so, remove the spaces (and possibly the newline aswell)
+            size_t end = 0;
+            if (is_only_whitespace_till_newline(code, i, &end))
+            {
+                i = end; // Skip the spaces and newline
+            }
+            else
+            {
+                result += code[i]; // Keep the space or tab character
+            }
+        }
         else
         {
             result += code[i]; // Keep non-newline characters
         }
     }
 
-    std::cout << "Processed code: " << result << std::endl;
+    std::cout << "Processed code: `" << result << "`" << std::endl;
     code = result;
 }
 
@@ -69,22 +137,22 @@ const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping()
 
     const TokenRegexMappingType<PythonTokenType> mapping = {
         {PythonTokenType::T_STRING, REGEX(R"((["'])((?:\\.|[^\\])*?)\1)")},
-        {PythonTokenType::T_IF, KEYWORD_REGEX_I("if")},
-        {PythonTokenType::T_ELSEIF, KEYWORD_REGEX_I("elif")},
-        {PythonTokenType::T_ELSE, KEYWORD_REGEX_I("else")},
-        {PythonTokenType::T_WHILE, KEYWORD_REGEX_I("while")},
-        {PythonTokenType::T_FOR, KEYWORD_REGEX_I("for")},
+        {PythonTokenType::T_IF, KEYWORD_REGEX("if")},
+        {PythonTokenType::T_ELSEIF, KEYWORD_REGEX("elif")},
+        {PythonTokenType::T_ELSE, KEYWORD_REGEX("else")},
+        {PythonTokenType::T_WHILE, KEYWORD_REGEX("while")},
+        {PythonTokenType::T_FOR, KEYWORD_REGEX("for")},
         {PythonTokenType::T_PASS, KEYWORD_REGEX("pass")},
-        {PythonTokenType::T_BREAK, KEYWORD_REGEX_I("break")},
-        {PythonTokenType::T_CONTINUE, KEYWORD_REGEX_I("continue")},
-        {PythonTokenType::T_RETURN, KEYWORD_REGEX_I("return")},
-        {PythonTokenType::T_DEF, KEYWORD_REGEX_I("def")},
-        {PythonTokenType::T_CLASS, KEYWORD_REGEX_I("class")},
-        {PythonTokenType::T_TRY, KEYWORD_REGEX_I("try")},
-        {PythonTokenType::T_EXCEPT, KEYWORD_REGEX_I("except")},
-        {PythonTokenType::T_FINALLY, KEYWORD_REGEX_I("finally")},
-        {PythonTokenType::T_RAISE, KEYWORD_REGEX_I("raise")},
-        {PythonTokenType::T_GLOBAL, KEYWORD_REGEX_I("global")},
+        {PythonTokenType::T_BREAK, KEYWORD_REGEX("break")},
+        {PythonTokenType::T_CONTINUE, KEYWORD_REGEX("continue")},
+        {PythonTokenType::T_RETURN, KEYWORD_REGEX("return")},
+        {PythonTokenType::T_DEF, KEYWORD_REGEX("def")},
+        {PythonTokenType::T_CLASS, KEYWORD_REGEX("class")},
+        {PythonTokenType::T_TRY, KEYWORD_REGEX("try")},
+        {PythonTokenType::T_EXCEPT, KEYWORD_REGEX("except")},
+        {PythonTokenType::T_FINALLY, KEYWORD_REGEX("finally")},
+        {PythonTokenType::T_RAISE, KEYWORD_REGEX("raise")},
+        {PythonTokenType::T_GLOBAL, KEYWORD_REGEX("global")},
         {PythonTokenType::T_TRUE, KEYWORD_REGEX("True")},
         {PythonTokenType::T_FALSE, KEYWORD_REGEX("False")},
         {PythonTokenType::T_NULL, KEYWORD_REGEX("None")},
@@ -113,16 +181,16 @@ const TokenRegexMappingType<PythonTokenType> PythonStrategy::get_regex_mapping()
         {PythonTokenType::T_SLASH, REGEX(R"(/)")},
         {PythonTokenType::T_DOT, REGEX(R"(\.)")},
         {PythonTokenType::T_NOT_EQUAL, REGEX(R"(!=)")},
-        {PythonTokenType::T_GREATER, REGEX(R"(>)")},
-        {PythonTokenType::T_LESS, REGEX(R"(<)")},
         {PythonTokenType::T_GREATER_EQUAL, REGEX(R"(>=)")},
         {PythonTokenType::T_LESS_EQUAL, REGEX(R"(<=)")},
+        {PythonTokenType::T_GREATER, REGEX(R"(>)")},
+        {PythonTokenType::T_LESS, REGEX(R"(<)")},
 
-        {PythonTokenType::T_AND, REGEX(R"(and)")},
+        {PythonTokenType::T_AND, KEYWORD_REGEX(R"(and)")},
         {PythonTokenType::T_BITWISE_AND, REGEX(R"(&)")},
         {PythonTokenType::T_BITWISE_OR, REGEX(R"(\|)")},
-        {PythonTokenType::T_OR, REGEX(R"(or)")},
-        {PythonTokenType::T_NOT, REGEX(R"(not)")},
+        {PythonTokenType::T_OR, KEYWORD_REGEX(R"(or)")},
+        {PythonTokenType::T_NOT, KEYWORD_REGEX(R"(not)")},
 
         {PythonTokenType::T_LPAREN, REGEX(R"(\()")},
         {PythonTokenType::T_RPAREN, REGEX(R"(\))")},

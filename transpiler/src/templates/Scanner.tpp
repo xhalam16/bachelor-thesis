@@ -142,11 +142,14 @@ Token<TokenType> Scanner<TokenType>::next_token()
             // std::cout << "setting last token to " << Token<TokenType>(type, value) << std::endl;
             if (type == TokenType::T_COMMENT)
             {
+
                 this->current_pos += 1; // Skip the newline character
                 last_token = Token<TokenType>(TokenType::T_EOL);
+
                 this->line++;
                 return Token<TokenType>(TokenType::T_COMMENT, value);
             }
+            last_token = Token<TokenType>(type, value);
             this->strategy->change_token_type(type, this->peek_token().get_type());
 
             if (type == TokenType::T_UNKNOWN)
@@ -273,6 +276,9 @@ void Scanner<TokenType>::handle_indentation()
     // }
 
     // Error: mixed spaces and tabs
+    // std::cout << "FOUND INDENTATION: " << indent_count << std::endl;
+    // std::cout << "INCOMING CHARACTER: " << content[current_pos] << std::endl;
+
     if (using_spaces && using_tabs)
     {
         throw IndentationError("Inconsistent use of tabs and spaces in indentation");
@@ -303,6 +309,7 @@ void Scanner<TokenType>::handle_indentation()
         }
         if (indent_count != indent_stack.top())
         {
+            std::cout << "indent count vs indent_stack top: " << indent_count << " vs " << indent_stack.top() << std::endl;
             throw IndentationError("Unindent does not match any outer indentation level");
         }
     }

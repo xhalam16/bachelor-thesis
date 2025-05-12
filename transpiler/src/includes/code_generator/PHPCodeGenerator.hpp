@@ -38,6 +38,9 @@ private:
 
     virtual bool is_shortcircuting_op(const AST_Node *node) const override final;
 
+
+    inline void generate_intdiv_compount_assign(const AST_Node *node);
+
     virtual void generate_assign(const AST_Node *node) override final;
 
     virtual void generate_function_def(const AST_Node *node, bool is_method = false) override final;

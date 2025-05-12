@@ -8,6 +8,12 @@
 
 class PythonStrategy : public LanguageStrategy<PythonTokenType>
 {
+
+private:
+    bool left_is_newline_skip_whitespace(const std::string &content, size_t start_at, size_t *spaces_skipped = nullptr) const;
+
+    bool is_only_whitespace_till_newline(const std::string &content, size_t start_at, size_t *end_idx = nullptr) const;
+
 public:
     PythonStrategy() = default;
 

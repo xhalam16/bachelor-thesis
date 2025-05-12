@@ -460,6 +460,12 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         function_return_type_set = true;
         return;
     }
+    if (id_type == IDType::RESET_FOREACH_ARRAY)
+    {
+        foeach_array_name = "";
+        this->last_this = false;
+        return;
+    }
 
     if (id_type == IDType::CLASS_NAME)
     {
@@ -507,8 +513,20 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
         std::unordered_set<DataType> data_types = this->types_from_string(next_data_type_str);
 
-        id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table)
-                                       : this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
+        std::cout << "adding class variable " << id << std::endl;
+        bool inPython = this->lang() == Language::PYTHON;
+
+        if (id_type == IDType::METHOD_NAME)
+        {
+            this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table);
+        }
+        else if (!inPython)
+        {
+            this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
+        }
+
+        // id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table)
+        //                                : this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
 
         next_data_type_str = ""; // Reset
                                  // this->current_class_symbol_table->print();
@@ -579,6 +597,12 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             this->last_this = true;
             throw std::runtime_error("do not change next id type");
         }
+        else if (id == "enumerate")
+        {
+            throw std::runtime_error("do not change next id type");
+        }
+
+        // if (id_type == IDType::FOEACH_ARRAY || (id_type == IDType::OBJECT_PROPERTY && this->last_this))
         foeach_array_name = id;
     }
     else if (id_type == IDType::FOREACH_VARIABLE)
@@ -616,6 +640,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         bool is_key = id_type == IDType::FOREACH_KEY;
         if (is_key)
         {
+            std::cout << "setting last key to " << id << std::endl;
             last_key = id;
         }
         // Find the array
@@ -629,6 +654,8 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         std::cout << "foreach array name is " << foeach_array_name << std::endl;
         std::cout << "last this is " << this->last_this << std::endl;
 
+        // current_table->print();
+
         if (foeach_array_name.empty())
         {
             // Delay
@@ -641,6 +668,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             // last_this = false;
             // this->last_this = false;
         }
+        current_table->print();
 
         const SymtableElement &elem = current_table->get_symbol(foeach_array_name);
 
@@ -687,7 +715,11 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         {
 
             std::cout << "last key is " << last_key << std::endl;
+            std::cout << "changing key" << last_key << " to value" << std::endl;
+            std::cout << "current foreach array name is " << foeach_array_name << std::endl;
+
             this->current_non_class_table()->get_symbol(last_key).set_data_types(resulting_types);
+            this->current_non_class_table()->print();
             // current_table->get_symbol(last_key)
             //     .set_data_types(resulting_types);
 
@@ -935,7 +967,7 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     {
         this->fill_symtable(v, next_id, get_access_specifier());
     }
-    catch (std::runtime_error)
+    catch (const std::runtime_error &)
     {
         std::cout << "msg received, but not handled" << std::endl;
         // this means that we should nto change the next id type

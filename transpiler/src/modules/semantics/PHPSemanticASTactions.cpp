@@ -8,6 +8,12 @@ PHPSemanticASTactions::PHPSemanticASTactions(const std::string &root_value) : Se
 {
 }
 
+Language PHPSemanticASTactions::lang() const
+{
+    return Language::PHP;
+}
+
+
 inline void PHPSemanticASTactions::postfix_operator(const std::string &op)
 {
     // Associated with rule EXPRESSION -> EXPRESSION op

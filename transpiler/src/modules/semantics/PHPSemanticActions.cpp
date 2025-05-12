@@ -311,7 +311,8 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
                 (left.is_int() && right.is_float()) ||
                 (left.is_float() && right.is_int()) ||
                 (left.is_float() && right.is_float()) ||
-                (left.is_string() && right.is_string()))
+                (left.is_string() && right.is_string())
+            )
             {
                 return DType::BOOL;
             }

@@ -65,6 +65,7 @@ void Parser<TokenType>::ensure_is_expression(const std::string &input, std::vect
     // std::cout << "calling predictive analysis with current token being " << this->current_token << std::endl;
     this->predictive_analysis(input, this->e_parser->start_nonterminal(), used_grammar, derivation_sequence, perform_semantic_own_rules);
     // this->parse_expressions = true; // enable expression parsing
+    std::cout << "after predictive analysis" << std::endl;
     this->scanner = save;
     this->current_token = token_save;
     // std::cout << "restored token is " << this->current_token << std::endl;

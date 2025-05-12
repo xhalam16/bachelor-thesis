@@ -40,6 +40,8 @@ protected:
 
     virtual bool is_ctor_name(const std::string &name) const override final;
 
+    virtual Language lang() const override final;
+
 public:
     PHPSemanticASTactions(const std::string &root_value);
 

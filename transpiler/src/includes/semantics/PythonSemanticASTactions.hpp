@@ -21,6 +21,8 @@ protected:
 
     virtual bool is_ctor_name(const std::string &name) const override final;
 
+    virtual Language lang() const override final;
+
 public:
     PythonSemanticASTactions(const std::string &root_value);
 

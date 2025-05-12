@@ -287,7 +287,7 @@ std::unordered_set<DataType> SemanticActions::infer_type(const AST_Node *express
     if (expression == nullptr)
         return {DataType(DType::UNKNOWN)};
 
-    std::cout << "expression get type is " << static_cast<int>(expression->get_type()) << std::endl;
+    std::cout << "expression get type is " << expression->type_to_string() << std::endl;
 
     switch (expression->get_type())
     {
@@ -444,6 +444,11 @@ std::unordered_set<DataType> SemanticActions::infer_type(const AST_Node *express
         }
 
         const std::string &name = expression->get_value();
+
+        if (name == "enumerate")
+        {
+            return infer_type(expression->get_child(0));
+        }
 
         std::unordered_set<DataType> types = table->get_symbol(name).get_data_types();
         return types;
@@ -708,6 +713,9 @@ void SemanticActions::semantic_assign(const AST_Node *expression)
 
     const AST_Node *right_side = expression->get_rightmost_child();
 
+    std::cout << "semantic assign called" << std::endl;
+    std::cout << "left side is " << left_side->to_string() << std::endl;
+
     bool check_left_types = true;
 
     if (!this->is_assignable(left_side))
@@ -909,6 +917,8 @@ void SemanticActions::semantic_class_def(const AST_Node *class_def)
     ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(name->get_value());
 
     this->set_backup_table(class_table);
+    std::cout << "semantic class def called" << std::endl;
+    class_table->print();
     for (const AST_Node *child : classBody->get_children())
     {
         const AST_Node *rightmost = child->get_rightmost_child();
@@ -1112,11 +1122,13 @@ void SemanticActions::validate_function_call_args(const AST_Node *call, const Fu
 
     std::cout << "func data is " << std::endl;
     std::cout << func_table->get_function_fullname() << std::endl;
+
+    std::cout << "offset is " << offset << std::endl;
     // func_data->print();
 
     for (size_t i = offset; i < non_variadic_params.size(); i++)
     {
-        const AST_Node *arg = call->get_child(i);
+        const AST_Node *arg = call->get_child(i - offset);
 
         const FunctionSymbolData::FunctionParameter &param = non_variadic_params[i];
 
