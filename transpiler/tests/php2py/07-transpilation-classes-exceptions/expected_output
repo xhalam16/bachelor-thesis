@@ -6,7 +6,7 @@ class MyException(Exception):
     def __init__(self: "MyException", message: str):
         # Normally, we would call the parent constructor
         # But sub(PHP) does not support it (yet)
-        self._message: str = message
+        self._message = message
 
 
     def customGetMessage(self: "MyException") -> str:

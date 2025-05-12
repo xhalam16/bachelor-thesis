@@ -2,7 +2,6 @@
 // Following code demonstrates the use of a class and exception handling
 class MyException extends Exception
 {
-    protected string $message;
     public function __construct(string $message)
     {
         // Normally, we would call the parent constructor

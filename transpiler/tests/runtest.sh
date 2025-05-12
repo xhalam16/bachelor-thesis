@@ -61,6 +61,8 @@ compare_files() {
 runTest() {
     local folder=$1
     local input_files_count=$(find "$folder" -type f -name "input*.*" | wc -l)
+    local direction=$(find "$folder" -type f -name "input*.*" | head -n 1)
+    local extension="${direction##*.}"
     # local input_file="$folder/input.$extension"
     local expected_code=0
     if [[ -f "$folder/expected_code" ]]; then
@@ -77,7 +79,7 @@ runTest() {
         fi
 
         local output_file="$folder/output$i"
-        local args="-i $input_file -o $output_file --from $fromLanguageFlag"
+        local args="-i $input_file -o $output_file"
 
         # Run transpiler and check return code
         $program_executable_path $args >"$folder/log" 2>&1
@@ -122,18 +124,26 @@ fi
 
 if [ "$fromLanguageFlag" == "python" ]; then
     folder="tests/py2php"
-    extension="py"
-else
+elif [ "$fromLanguageFlag" == "php" ]; then
     folder="tests/php2py"
-    extension="php"
+elif [ "$fromLanguageFlag" == "all" ]; then
+    if [ -n "$testNum" ]; then
+        echo "Error: Cannot specify testNum when fromLanguageFlag is 'all'"
+        exit 1
+    fi
 fi
 
-if [ -n "$testNum" ]; then
-    # Specific test number
-    pattern="$(folderNumber "$testNum")-*"
-    folders=($(find "$folder" -maxdepth 1 -type d -name "$pattern" | sort))
+if [ "$fromLanguageFlag" == "all" ]; then
+    folders_php=($(find "tests/php2py" -maxdepth 1 -mindepth 1 -type d | sort))
+    folders_py=($(find "tests/py2php" -maxdepth 1 -mindepth 1 -type d | sort))
+    folders=("${folders_php[@]}" "${folders_py[@]}")
 else
-    folders=($(find "$folder" -maxdepth 1 -mindepth 1 -type d | sort))
+    if [ -n "$testNum" ]; then
+        pattern="$(folderNumber "$testNum")-*"
+        folders=($(find "$folder" -maxdepth 1 -type d -name "$pattern" | sort))
+    else
+        folders=($(find "$folder" -maxdepth 1 -mindepth 1 -type d | sort))
+    fi
 fi
 
 if [ ${#folders[@]} -eq 0 ]; then
