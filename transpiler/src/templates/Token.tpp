@@ -1,4 +1,11 @@
-// #include "scanner/token/Token.hpp"
+/**
+ * @file Token.tpp
+ * @brief Template implementation for the Token structure
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 
 #include "scanner/token/Token.hpp"

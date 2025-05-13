@@ -1,3 +1,11 @@
+/**
+ * @file Scanner.hpp
+ * @brief Header file for the Scanner class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 #include <string>
 #include <tuple>
@@ -7,8 +15,12 @@
 #include <stack>
 #include "exceptions/Exceptions.hpp"
 
-// line, current_pos, content
-// using ScannerSavePoint = std::tuple<unsigned, unsigned, std::string>;
+/**
+ * @class Scanner
+ * @brief Class responsible for lexical analysis of source code
+ *
+ * @tparam TokenType The type of tokens to be used in the scanner
+ */
 template <typename TokenType>
 class Scanner
 {
@@ -59,10 +71,7 @@ public:
     Token<TokenType> tokenize(const std::string &value);
 
     std::string get_current_position() const;
-
-    // ScannerSavePoint save();
-
-    // void restore(ScannerSavePoint &save_point);
 };
 
+// Include template specifications
 #include "../templates/Scanner.tpp"

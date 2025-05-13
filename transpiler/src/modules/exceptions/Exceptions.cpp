@@ -1,3 +1,12 @@
+/**
+ * @file Expcetions.cpp
+ * @brief Implementation of the Expcetions class
+ * @see Expcetions.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #include "exceptions/Exceptions.hpp"
 
 PreprocessorError::PreprocessorError(const std::string &message)

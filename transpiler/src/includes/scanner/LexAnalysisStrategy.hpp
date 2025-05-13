@@ -1,7 +1,20 @@
+/**
+ * @file LexAnalysisStrategy.hpp
+ * @brief Header file for the LexAnalysisStrategy interface
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 #include "scanner/token/TokenRegexMapping.hpp"
 #include "utils/Utility.hpp"
 
+/**
+ * @interface LexAnalysisStrategy
+ * @brief Interface for lex analysis strategy specific operations
+ * @note Defines specific strategy methods for performing lexical analysis that are language-specific
+ */
 template <typename TokenType>
 class LexAnalysisStrategy
 {

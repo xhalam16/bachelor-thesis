@@ -1,3 +1,11 @@
+/**
+ * @file ArgParser.tpp
+ * @brief Template implementation for the ArgParser class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date May 2025
+ */
+
 #pragma once
 
 #include "utils/ArgParser.hpp"

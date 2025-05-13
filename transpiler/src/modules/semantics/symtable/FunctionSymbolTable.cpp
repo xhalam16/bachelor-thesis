@@ -1,3 +1,11 @@
+/**
+ * @file FunctionSymbolTable.cpp
+ * @brief Implementation file for the FunctionSymbolTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/symtable/FunctionSymbolTable.hpp"
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 

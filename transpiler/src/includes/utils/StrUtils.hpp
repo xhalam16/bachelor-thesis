@@ -1,9 +1,24 @@
+/**
+ * @file StrUtils.hpp
+ * @brief Header file for the StrUtils class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 #include <string>
 #include <vector>
 #include <regex>
 #include <iostream>
 
+/**
+ * @class StrUtils
+ *
+ * @brief Class for string utility functions
+ *
+ * @note It provides various utility functions for string manipulation
+ */
 class StrUtils
 {
 public:

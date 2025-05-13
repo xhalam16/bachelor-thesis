@@ -1,3 +1,12 @@
+/**
+ * @file AST_Node.cpp
+ * @brief Implementation of the AST_Node class
+ * @see AST_Node.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #include "parser/ast/core/AST_Node.hpp"
 #include "utils/VectorUtils.hpp"
 #include "utils/StrUtils.hpp"
@@ -322,15 +331,6 @@ void AST_Node::set_type(NodeType type)
 AST_Node::~AST_Node() noexcept
 {
 
-    // remove this node from the parent's children
-
-    // // delete all children
-    // std::cout << "-----------------------------" << std::endl;
-    // std::cout << "del children of " << this->get_value() << std::endl;
-    // std::cout << "with id " << this->get_id() << std::endl;
-    // std::cout << "it has " << this->children.size() << " children" << std::endl;
-    // std::cout << "-----------------------------" << std::endl;
-
     for (auto &child : this->children)
     {
         delete child;
@@ -377,16 +377,6 @@ size_t AST_Node::get_children_count(bool include_comments) const
     size_t addon = include_comments ? this->comments.size() : 0;
 
     return this->children.size() + addon;
-}
-
-AST_Node *AST_Node::get_furthest_parent()
-{
-    AST_Node *parent = this->parent;
-    while (parent->parent != nullptr)
-    {
-        parent = parent->parent;
-    }
-    return parent;
 }
 
 const AST_Node *AST_Node::get_furthest_right_child(NodeType stop_when) const

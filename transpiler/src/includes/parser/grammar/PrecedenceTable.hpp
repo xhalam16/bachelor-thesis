@@ -1,8 +1,21 @@
+/**
+ * @file PrecedenceTable.hpp
+ * @brief Header file for the PrecedenceTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #pragma once
 
 #include <map>
+#include <vector>
 #include "utils/Table.hpp"
 
+/**
+ * @enum PrecedenceTableOperation
+ * @brief Enumeration of precedence table operations
+ */
 enum class PrecedenceTableOperation : u_char // for efficiency
 {
     SHIFT,  // <
@@ -12,6 +25,12 @@ enum class PrecedenceTableOperation : u_char // for efficiency
     NONE // \0
 };
 
+/**
+ * @class PrecedenceTable
+ * @brief Class representing a precedence table for parsing expressions
+ *
+ * @details This class extends the Table class and provides methods to access and manipulate the precedence table.
+ */
 class PrecedenceTable : public Table<std::string, PrecedenceTableOperation>
 {
 

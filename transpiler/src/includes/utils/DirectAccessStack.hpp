@@ -1,10 +1,24 @@
+/**
+ * @file DirectAccessStack.hpp
+ * @brief Header file for the DirectAccessStack class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #pragma once
 #include <forward_list>
 #include <functional>
 
-// Custom stack ADT that allows insertion at any position
-// Can also access elements at any position
-// Implemented using SLL
+/**
+ * @class DirectAccessStack
+ *
+ * @brief Custom stack ADT that allows insertion at any position
+ * @note Can also access elements at any position
+ * @note Implemented using singly linked list
+ *
+ * @tparam D Type of data stored in the stack
+ */
 template <typename D>
 class DirectAccessStack
 {
@@ -53,4 +67,5 @@ public:
     ~DirectAccessStack() = default;
 };
 
+// Include the template implementation
 #include "../templates/DirectAccessStack.tpp"

@@ -1,3 +1,11 @@
+/**
+ * @file SemanticActions.hpp
+ * @brief Header file for the SemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "parser/ast/AST.hpp"
 #include "ISemanticAction.hpp"
@@ -10,6 +18,13 @@
 #include "utils/Utility.hpp"
 #include "exceptions/Exceptions.hpp"
 
+/**
+ * @class SemanticActions
+ *
+ * @brief Class for performing semantic actions on the AST
+ *
+ * @implements ISemanticAction
+ */
 class SemanticActions : public ISemanticAction<const AST_Node *>
 {
     GlobalSymbolTable &global_symbol_table;
@@ -24,6 +39,16 @@ protected:
     virtual bool is_loop(const AST_Node *node) const abstract;
 
     virtual bool is_loop_block(const AST_Node *node) const;
+
+    virtual bool is_division_op(const std::string &op) const abstract;
+
+    virtual void language_specific_function_call_check(const AST_Node *call) const abstract;
+
+    virtual void language_specific_unary_op_handler(const AST_Node *unary_op) abstract;
+
+    virtual void language_specific_statement_handler(const AST_Node *statement) abstract;
+
+    bool division_by_zero(const AST_Node *node) const;
 
     bool is_inside_loop(const AST_Node *node) const;
 
@@ -158,6 +183,8 @@ public:
     static bool is_object_property(const AST_Node *expression);
 
     SemanticActions();
+
+    virtual void perform_semantic_action(const AST_Node *const &determinant) override final;
 
     virtual ~SemanticActions() = default;
 };

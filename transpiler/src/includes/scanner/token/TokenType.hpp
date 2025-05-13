@@ -1,5 +1,19 @@
+/**
+ * @file TokenType.hpp
+ * @brief Header file containing enumerations for token types in PHP and Python
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
+
 #pragma once
 #include <string>
+
+/**
+ * @enum PHPTokenType
+ *
+ * @brief Enumeration of token types for PHP
+ */
 enum class PHPTokenType
 {
     T_DOLLAR,     // variable
@@ -12,9 +26,6 @@ enum class PHPTokenType
     T_WHILE,
     T_FOR,
     T_FOREACH,
-    T_SWITCH,
-    T_CASE,
-    T_DEFAULT,
     T_BREAK,
     T_CONTINUE,
     T_RETURN,
@@ -112,6 +123,11 @@ enum class PHPTokenType
 
 };
 
+/**
+ * @enum PythonTokenType
+ *
+ * @brief Enumeration of token types for Python
+ */
 enum class PythonTokenType
 {
 
@@ -228,12 +244,6 @@ inline std::string token_type_to_string(PHPTokenType type)
         return "T_FOR";
     case PHPTokenType::T_FOREACH:
         return "T_FOREACH";
-    case PHPTokenType::T_SWITCH:
-        return "T_SWITCH";
-    case PHPTokenType::T_CASE:
-        return "T_CASE";
-    case PHPTokenType::T_DEFAULT:
-        return "T_DEFAULT";
     case PHPTokenType::T_BREAK:
         return "T_BREAK";
     case PHPTokenType::T_CONTINUE:

@@ -1,3 +1,12 @@
+/**
+ * @file PHPStrategy.cpp
+ * @brief Implementation of the PHPStrategy class
+ * @see PHPStrategy.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #include "languages/strategies/PHPStrategy.hpp"
 #include "semantics/PHPSemanticActions.hpp"
 #include "semantics/PHPSemanticASTactions.hpp"
@@ -111,8 +120,7 @@ std::string PHPStrategy::get_php_content(const std::string &php_file_path)
 void PHPStrategy::expand_includes(std::string &content, const std::regex &include_regex)
 {
     using PreprocessingState = PreprocessingStrategy::PreprocessingState;
-    std::cout << "Expending content\n"
-              << content << std::endl;
+
     const std::string INCLUDE_WORD = "require";
     const std::regex INCLUDE_WORD_REGEX(INCLUDE_WORD, std::regex_constants::icase);
 
@@ -175,7 +183,6 @@ void PHPStrategy::expand_includes(std::string &content, const std::regex &includ
                 std::string current_folder = this->file_name.substr(0, this->file_name.find_last_of("/\\"));
 
                 include_file = current_folder + "/" + include_file;
-                std::cout << "include file is: " << include_file << std::endl;
 
                 std::string include_content = this->get_php_content(include_file);
 

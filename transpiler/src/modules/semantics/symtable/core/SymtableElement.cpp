@@ -1,3 +1,12 @@
+/**
+ * @file SymtableElement.cpp
+ * @brief Implementation of the SymtableElement and similar classes
+ * @see SymtableElement.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/symtable/core/SymtableElement.hpp"
 
 // ------------------ SymbolType ------------------

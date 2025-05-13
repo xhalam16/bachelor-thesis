@@ -23,9 +23,9 @@ OBJECTS=$(patsubst %.cpp,$(OBJDIR)/%.o,$(notdir $(MAIN))) \
 
 DEP=$(OBJECTS:.o=.d) # Dependency files
 
-PROJECT=php2python
+PROJECT=phpy_transpiler
 
-.PHONY: all clean
+.PHONY: all clean tests tests_php tests_python tree pack doc test
 
 # Ensure obj directory exists before compilation
 $(shell mkdir -p $(OBJDIR))
@@ -45,20 +45,34 @@ $(OBJDIR)/%.o: $(DIRMODULES)/%.cpp $(HEADERS) $(TPP)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INC) -MMD -MP -c $< -o $@
 
-# Include generated dependency files (auto-tracks .hpp and .tpp changes)
+# Include generated dependency files
 -include $(DEP)
 
 tree:
 	dot -Tpdf ast.dot -o ast.pdf
 
 
-tests_php:
+tests_php: all
 	./tests/runtest.sh php
 
-tests_python:
+tests_python: all
 	./tests/runtest.sh python
 
-tests: tests_php tests_python
+tests: all
+	./tests/runtest.sh all
+
+test: all
+	./tests/runtest.sh $(LANG) $(NUM)
+
+
+doc:
+	$(shell mkdir -p doc)
+	doxygen ./doc/Doxyfile
+
+
+pack: 
+	zip -r $(P).zip $(PROJECT) Makefile ./doc/Doxyfile ./src ./tests ./grammars README.md ./examples -x "*.DS_Store"
 
 clean:
-	rm -rf $(OBJDIR) $(PROJECT)
+	rm -rf $(OBJDIR) $(PROJECT) ast.pdf doc/html doc/latex
+	make -C tests clean

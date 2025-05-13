@@ -1,8 +1,22 @@
+/**
+ * @file ClassSymbolTable.hpp
+ * @brief Header file for the ClassSymbolTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "core/SymbolTable.hpp"
 #include <utility>
 
 // Stores class methods and member variables
+/**
+ * @class ClassSymbolTable
+ * @extends SymbolTable
+ *
+ * @brief ClassSymbolTable is a subclass of SymbolTable that represents a symbol table for a class.
+ */
 class ClassSymbolTable : public SymbolTable
 {
 
@@ -49,8 +63,7 @@ public:
 
     bool member_accessible(const std::string &name, bool call_within_class) const;
 
-    std::vector<
-        std::pair<std::string, const SymtableElement *>>
+    std::vector<std::pair<std::string, const SymtableElement *>>
     get_all_class_variables() const;
 
     void change_access_specifier(const std::string &name, AccessSpecifier new_access_specifier);

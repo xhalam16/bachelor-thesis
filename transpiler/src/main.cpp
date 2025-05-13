@@ -1,3 +1,12 @@
+/**
+ * @file main.cpp
+ * @brief Main entry point for the transpilator application
+ * 
+ * @author Marek Halamka (xhalam16)
+ * @date May 2025
+ */
+
+
 #include <iostream>
 #include "preprocessor/Preprocessor.hpp"
 #include "scanner/Scanner.hpp"

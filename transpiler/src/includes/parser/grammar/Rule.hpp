@@ -1,8 +1,25 @@
+/**
+ * @file Rule.hpp
+ * @brief Header file for the Rule class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #pragma once
 #include <string>
 #include <vector>
+#include <limits>
 #include "utils/VectorUtils.hpp"
 
+/**
+ * @class Rule
+ *
+ * @brief Class representing a grammar rule
+ *
+ * @details This class represents a grammar rule in the form of a left-hand side (LHS) and a right-hand side (RHS).
+ * It provides methods to manipulate and analyze the rule.
+ */
 class Rule
 {
     using TerminalSubstitution = std::pair<std::string, std::string>;
@@ -40,7 +57,7 @@ public:
 
     std::vector<int> nonterminal_position(const std::string &nonterminal) const;
 
-    void apply_on(std::vector<std::string> &rhs, const size_t n = SIZE_T_MAX) const;
+    void apply_on(std::vector<std::string> &rhs, const size_t n = std::numeric_limits<size_t>::max()) const;
 
     void add_terminal_substitution(const std::string &terminal, const std::string &value);
 

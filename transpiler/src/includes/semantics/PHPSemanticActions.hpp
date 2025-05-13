@@ -1,25 +1,25 @@
+/**
+ * @file PHPSemanticActions.hpp
+ * @brief Header file for the PHPSemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "core/SemanticActions.hpp"
 
+/**
+ * @class PHPSemanticActions
+ *
+ * @extends SemanticActions
+ *
+ * @brief Class for performing semantic actions in PHP
+ */
 class PHPSemanticActions : public SemanticActions
 {
-
 protected:
-    // virtual bool is_variable(const AST_Node *expression) const override final;
-
-    // virtual bool is_object_property(const AST_Node *expression) const override final;
-
-    // virtual bool is_array_element(const AST_Node *expression) override final;
-
-    // virtual void semantic_assign(const AST_Node *expression) override final;
-
-    // virtual void semantic_function_def(const AST_Node *definition) override final;
-
     virtual void semantic_method_def(const AST_Node *definition) override final;
-
-    // virtual void semantic_function_call(const AST_Node *call, FunctionSymbolTable *existing_function_table = nullptr) override final;
-
-    // virtual void semantic_if_statement(const AST_Node *if_stmt) override final;
 
     virtual void semantic_for_loop(const AST_Node *for_loop) override final;
 
@@ -47,21 +47,9 @@ protected:
 
     void semantic_foreach_loop(const AST_Node *foreach_loop);
 
-    // virtual std::unordered_set<DataType> validate_object_chain(const AST_Node *object_chain) override final;
-
-    // virtual std::unordered_set<DataType> validate_array_access(const AST_Node *array_access) override final;
-
-    // virtual bool is_static_typed(const AST_Node *leftside) const override final;
-
     virtual bool is_loop(const AST_Node *node) const override final;
 
-    // virtual bool is_loop_block(const AST_Node *node) const override final;
-
-    // virtual bool is_return(const AST_Node *node) const override final;
-
-    // virtual bool is_if_statement(const AST_Node *node) const override final;
-
-    // virtual bool is_else_statement(const AST_Node *node) const override final;
+    virtual bool is_division_op(const std::string &op) const override final;
 
     virtual bool is_void_return_type(const AST_Node *return_type) const override final;
 
@@ -69,11 +57,14 @@ protected:
 
     void perform_function_call_transformation(const AST_Node *call, const FunctionSymbolTable *func_table) override final;
 
+    virtual void language_specific_function_call_check(const AST_Node *call) const override final;
+
+    virtual void language_specific_unary_op_handler(const AST_Node *unary_op) override final;
+
+    virtual void language_specific_statement_handler(const AST_Node *statement) override final;
+
 public:
     PHPSemanticActions();
-
-    // Its a constant reference to a constant pointer
-    virtual void perform_semantic_action(const AST_Node *const &determinant) override final;
 
     virtual ~PHPSemanticActions() override = default;
 };

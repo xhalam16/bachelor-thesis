@@ -1,3 +1,11 @@
+/**
+ * @file ArgParser.cpp
+ * @brief Implementation file for the ArgParser class and similar subclasses
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date May 2025
+ */
+
 #include "utils/ArgParser.hpp"
 
 #include <iostream>

@@ -1,3 +1,11 @@
+/**
+ * @file SymbolTable.hpp
+ * @brief Header file for the SymbolTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include <unordered_map>
 #include <string>
@@ -7,6 +15,12 @@
 
 class FunctionSymbolTable;
 
+/**
+ * @class SymbolTable
+ * @brief Base class for symbol tables
+ *
+ * @note This class is abstract and should not be instantiated directly.
+ */
 class SymbolTable
 {
 

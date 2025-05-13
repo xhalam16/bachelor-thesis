@@ -1,8 +1,25 @@
+
+/**
+ * @file PythonSemanticASTactions.hpp
+ * @brief Header file for the PythonSemanticASTactions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 
 #include "core/SemanticASTactions.hpp"
 #include "utils/VectorUtils.hpp"
 
+/**
+ * @class PythonSemanticASTactions
+ *
+ * @extends SemanticASTactions
+ *
+ *
+ * @brief Class for performing AST building during semantic analysis for Python
+ */
 class PythonSemanticASTactions : public SemanticASTactions
 {
 

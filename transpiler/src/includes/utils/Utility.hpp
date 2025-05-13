@@ -1,3 +1,11 @@
+/**
+ * @file Utility.hpp
+ * @brief Header file for various utility functions and macros
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 #include <iostream>
 #include <string>

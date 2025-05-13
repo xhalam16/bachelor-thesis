@@ -1,8 +1,23 @@
+/**
+ * @file VectorUtils.hpp
+ * @brief Header file for the VectorUtils class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 #include <vector>
 #include <algorithm>
 #include <functional>
 
+/**
+ * @class VectorUtils
+ *
+ * @brief Class for vector utility functions
+ *
+ * @note It provides various utility functions for vector manipulation
+ */
 class VectorUtils
 {
 

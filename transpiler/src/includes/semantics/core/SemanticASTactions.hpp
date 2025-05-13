@@ -1,3 +1,11 @@
+/**
+ * @file SemanticASTactions.hpp
+ * @brief Header file for the SemanticASTactions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 
 #include "parser/ast/AST.hpp"
@@ -11,6 +19,13 @@
 #include <stack>
 #include "utils/Utility.hpp"
 
+/**
+ * @class SemanticASTactions
+ *
+ * @brief Class for performing AST action (building) during semantic analysis
+ *
+ * @implements ISemanticAction
+ */
 class SemanticASTactions : public ISemanticAction<Rule>
 {
 
@@ -76,7 +91,6 @@ private:
     inline SymbolTable *current_non_class_table();
 
     inline SymbolTable *current_non_function_table();
-
 
 public:
     using Node = AST_Node::NodeType;

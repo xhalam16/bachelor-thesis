@@ -1,3 +1,11 @@
+/**
+ * @file PHPSemanticActions.cpp
+ * @brief Implementation file for the PHPSemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/PHPSemanticActions.hpp"
 #include <vector>
 #include <functional>
@@ -123,9 +131,65 @@ bool PHPSemanticActions::is_loop(const AST_Node *node) const
             node->get_value() == "ForStatement" || node->get_value() == "ForeachStatement");
 }
 
+bool PHPSemanticActions::is_division_op(const std::string &op) const
+{
+    return op == "/";
+}
+
 bool PHPSemanticActions::is_void_return_type(const AST_Node *return_type) const
 {
     return return_type->get_value() == "void";
+}
+
+void PHPSemanticActions::language_specific_function_call_check(const AST_Node *call) const
+{
+    if (call->get_value() == "intdiv")
+    {
+        // check for possible division by zero
+        const AST_Node *dividend = call->get_rightmost_child();
+        if (dividend && dividend->get_type() == Node::NUMBER)
+        {
+            if (dividend->get_value() == "0" || dividend->get_value() == "0.0")
+            {
+                throw ValueError("Division by zero");
+            }
+        }
+    }
+}
+
+void PHPSemanticActions::language_specific_unary_op_handler(const AST_Node *unary_op)
+{
+    if (unary_op->get_value() == "new")
+    {
+        this->perform_semantic_action(unary_op->get_child(0));
+    }
+}
+
+void PHPSemanticActions::language_specific_statement_handler(const AST_Node *statement)
+{
+    const std::string &val = statement->get_value();
+
+    if (val == "WhileStatement")
+    {
+        if (!this->semantic_condition(statement->get_child(0)))
+        {
+            throw TypeError("Type incompatibility detected in condition");
+        }
+
+        this->perform_semantic_action(statement->get_child(1)); // Block
+    }
+    else if (val == "ForStatement")
+    {
+        this->semantic_for_loop(statement);
+    }
+    else if (val == "ForeachStatement")
+    {
+        this->semantic_foreach_loop(statement);
+    }
+    else if (val == "echo")
+    {
+        this->semantic_echo(statement);
+    }
 }
 
 void PHPSemanticActions::semantic_method_def(const AST_Node *definition)
@@ -311,8 +375,7 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
                 (left.is_int() && right.is_float()) ||
                 (left.is_float() && right.is_int()) ||
                 (left.is_float() && right.is_float()) ||
-                (left.is_string() && right.is_string())
-            )
+                (left.is_string() && right.is_string()))
             {
                 return DType::BOOL;
             }
@@ -503,143 +566,5 @@ void PHPSemanticActions::semantic_echo(const AST_Node *echo_stmt)
         {
             throw TypeError("Argument #" + std::to_string(i + 1) + " in echo is of incompatible type");
         }
-    }
-}
-
-void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
-{
-    // Logic for choosing action based on rule
-    // We need to check the rule and perform the appropriate action
-    // const AST &program_ast = determinant;
-    if (determinant == nullptr)
-    {
-        // Noop
-        // throw std::runtime_error("Internal error: Null determinant in semantic action");
-        return;
-    }
-
-    const AST_Node *const &ast = determinant;
-
-    std::cout << "performing semantic action on " << ast->get_value() << " with type "
-              << static_cast<int>(ast->get_type()) << std::endl;
-
-    Node type = ast->get_type();
-
-    switch (type)
-    {
-    case Node::ASSIGN:
-    {
-        this->semantic_assign(ast);
-        break;
-    }
-    case Node::VARIABLE:
-    case Node::ARRAY_ACCESS:
-    {
-        this->infer_type(ast);
-        break;
-    }
-    case Node::EXPRESSION:
-    {
-        this->variables_exist(ast);
-        break;
-    }
-    case Node::BIN_OP:
-    case Node::UN_OP:
-    {
-        // this->variables_exist(ast);
-        if (ast->get_value() == "new")
-        {
-            this->perform_semantic_action(ast->get_child(0));
-        }
-
-        this->infer_type(ast);
-        break;
-    }
-    case Node::FUNCTION:
-    {
-        this->semantic_function_def(ast);
-        break;
-    }
-    case Node::METHOD:
-    {
-        this->semantic_method_def(ast);
-        break;
-    }
-
-    case Node::BLOCK:
-    {
-        for (size_t i = 0; i < ast->get_children_count(); i++)
-        {
-            this->perform_semantic_action(ast->get_child(i));
-        }
-        break;
-    }
-    case Node::STATEMENT:
-    {
-        const std::string &val = ast->get_value();
-        if (val == "return")
-        {
-            this->semantic_return(ast);
-        }
-        else if (val == "global")
-        {
-            this->semantic_global(ast);
-        }
-        else if (val == "WhileStatement")
-        {
-            if (!this->semantic_condition(ast->get_child(0)))
-            {
-                throw TypeError("Type incompatibility detected in condition");
-            }
-
-            this->perform_semantic_action(ast->get_child(1)); // Block
-        }
-        else if (val == "TryCatchFinallyStatement")
-        {
-            this->semantic_try_catch_finally(ast);
-        }
-        else if (val == "Throw")
-        {
-            this->semantic_throw(ast);
-        }
-        else if (val == "IfStatement")
-        {
-            this->semantic_if_statement(ast);
-        }
-        else if (val == "ForStatement")
-        {
-            this->semantic_for_loop(ast);
-        }
-        else if (val == "ForeachStatement")
-        {
-            this->semantic_foreach_loop(ast);
-        }
-        else if (val == "break" || val == "continue")
-        {
-            if (!this->is_inside_loop(ast))
-            {
-                throw SyntaxError("Detected " + val + " statement outside of loop");
-            }
-        }
-        else if (val == "echo")
-        {
-            this->semantic_echo(ast);
-        }
-
-        break;
-    }
-    case Node::CLASSDEF:
-    {
-        this->semantic_class_def(ast);
-        break;
-    }
-    case Node::FUNCTION_CALL:
-    {
-        this->semantic_function_call(ast);
-        break;
-    }
-
-    default:
-        break;
     }
 }

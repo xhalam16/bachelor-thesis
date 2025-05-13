@@ -1,3 +1,11 @@
+/**
+ * @file Grammar.hpp
+ * @brief Header file for the Grammar class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #pragma once
 #include <set>
 #include <unordered_set>
@@ -9,6 +17,11 @@ using Symbol = std::string;
 
 using GrammarString = std::vector<Symbol>;
 
+/**
+ * @class Grammar
+ *
+ * @brief Class representing a context-free grammar
+ */
 class Grammar
 {
 
@@ -35,7 +48,7 @@ public:
         RIGHTMOST
     };
 
-    std::vector<const Rule> lhs_rules(const Symbol &nonterminal) const;
+    std::vector<Rule> lhs_rules(const Symbol &nonterminal) const;
 
     static inline const Symbol EPSILON = "E";
 

@@ -1,3 +1,11 @@
+/**
+ * @file DataType.hpp
+ * @brief Header file for the DataType representation
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #pragma once
 #include <string>
 #include <vector>
@@ -14,6 +22,13 @@ namespace std
     struct hash<DataType>;
 }
 
+/**
+ * @struct DataType
+ *
+ * @brief Struct for representing data type
+ *
+ * @details This struct is used to represent the data type of a variable, function return type, etc.
+ */
 struct DataType
 {
     // uint_8 is used to save memory

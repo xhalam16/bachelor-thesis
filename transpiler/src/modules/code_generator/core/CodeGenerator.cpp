@@ -1,6 +1,16 @@
+/**
+ * @file CodeGenerator.cpp
+ * @brief Implementation of the CodeGenerator class
+ * @see CodeGenerator.hpp for specific function documentation
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #include "code_generator/core/CodeGenerator.hpp"
 #include "exceptions/Exceptions.hpp"
 
+// CTORS
 CodeGenerator::CodeGenerator(char separator, const std::string &indent)
     : output_stream(nullptr), file_stream(), command_separator(separator), current_class(nullptr), indent_level(0), indent(indent)
 {
@@ -22,7 +32,8 @@ CodeGenerator::CodeGenerator(const std::string &output_file, char separator, con
     output_stream = &file_stream;
 }
 
-CodeGenerator::~CodeGenerator()
+// Destructor
+CodeGenerator::~CodeGenerator() noexcept
 {
     if (file_stream.is_open())
     {
@@ -357,7 +368,6 @@ void CodeGenerator::generate_variable_starting_construct(const AST_Node *node)
 
 void CodeGenerator::generate_array_access(const AST_Node *node)
 {
-    std::cout << "generate array access" << std::endl;
     node->print();
 
     for (size_t i = 0; i < node->get_children_count(); i++)
@@ -478,6 +488,8 @@ void CodeGenerator::generate_statement(const AST_Node *stmt)
 void CodeGenerator::generate(const AST_Node *node)
 {
     const Node type = node->get_type();
+
+    DEBUG("Generating node of type: " + node->type_to_string());
 
     switch (type)
     {

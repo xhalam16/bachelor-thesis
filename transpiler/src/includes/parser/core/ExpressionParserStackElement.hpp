@@ -1,6 +1,19 @@
+/**
+ * @file ExpressionParserStackElement.hpp
+ * @brief Header file for the ExpressionParserStackElement structure
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #pragma once
 #include <string>
 
+/**
+ * @struct ExpressionParserStackElement
+ *
+ * @brief Structure representing an element in the expression parser stack
+ */
 struct ExpressionParserStackElement
 {
     enum class SymbolType
@@ -12,6 +25,7 @@ struct ExpressionParserStackElement
     };
 
     const void *data;
+
     SymbolType type;
 
     ExpressionParserStackElement(const void *data, SymbolType type);

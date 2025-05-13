@@ -1,3 +1,11 @@
+/**
+ * @file SymbolTypeData.hpp
+ * @brief Header file for the SymbolTypeData, FunctionSymbolData, ClassSymbolData, and GlobalRefSymbolData classes
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include <vector>
 #include <optional>
@@ -11,7 +19,12 @@ class ClassSymbolTable;
 class FunctionSymbolTable;
 struct SymtableElement;
 
-// Empty class to be used as a base class for all SymbolData classes
+/**
+ * @class SymbolTypeData
+ * @brief Base class for symbol type data
+ *
+ * @note This class serves as a base for different types of symbol data, such as function and class symbols.
+ */
 class SymbolTypeData
 {
 public:
@@ -20,6 +33,12 @@ public:
     virtual ~SymbolTypeData() = default;
 };
 
+/**
+ * @class FunctionSymbolData
+ * @brief Class for function symbol data
+ *
+ * @note This class contains information about function parameters and their types.
+ */
 class FunctionSymbolData : public SymbolTypeData
 {
 public:
@@ -70,6 +89,11 @@ public:
     virtual ~FunctionSymbolData() override = default;
 };
 
+/**
+ * @class ClassSymbolData
+ * @brief Class for class symbol data
+ *
+ */
 class ClassSymbolData : public SymbolTypeData
 {
     // Note: Owns the class symbol table
@@ -87,6 +111,12 @@ public:
     virtual ~ClassSymbolData() override = default;
 };
 
+/**
+ * @class GlobalRefSymbolData
+ * @brief Class for global reference symbol data
+ *
+ * @note Represents a global reference within the symbol table.
+ */
 class GlobalRefSymbolData : public SymbolTypeData
 {
     // Does not own, therefore does not delete

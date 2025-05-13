@@ -1,8 +1,21 @@
+/**
+ * @file AccessSpecifier.hpp
+ * @brief Header file for the AccessSpecifier representation
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include <iostream>
 #include "utils/StrUtils.hpp"
 #include "exceptions/Exceptions.hpp"
 
+/**
+ * @enum AccessSpecifier
+ *
+ * @brief Enum class for access specifiers
+ */
 enum class AccessSpecifier : uint8_t
 {
     PUBLIC,
@@ -47,7 +60,6 @@ inline std::string access_spec_to_string()
 
 inline void to_access_specifier(const std::string &access_specifier)
 {
-    std::cout << "to acces specifier called with " << access_specifier << std::endl;
     if (access_specifier == "public")
     {
         // current_access_specifier = AccessSpecifier::PUBLIC;

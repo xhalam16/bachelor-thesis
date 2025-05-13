@@ -1,3 +1,12 @@
+/**
+ * @file DataType.cpp
+ * @brief Implementation of the DataType structure
+ * @see DataType.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #include "semantics/core/DataType.hpp"
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 #include "semantics/symtable/ClassSymbolTable.hpp"
@@ -255,7 +264,6 @@ std::unordered_set<DataType> DataType::from_string(const std::string &type_str, 
     }
     else
     {
-        std::cout << "type name: " << type_name << std::endl;
         if (type_name == "list|dict")
         {
             // special Python type

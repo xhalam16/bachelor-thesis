@@ -1,3 +1,12 @@
+/**
+ * @file PHPCodeGenerator.cpp
+ * @brief Implementation of the PHPCodeGenerator class
+ * @see PHPCodeGenerator.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #include "code_generator/PHPCodeGenerator.hpp"
 #include "utils/StrUtils.hpp"
 #include "semantics/core/SemanticActions.hpp"
@@ -397,7 +406,6 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
 
     if (!left_comparison || !right_comparison)
     {
-        std::cout << "Not a comparison operator" << std::endl;
         return false;
     }
 
@@ -419,7 +427,6 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
     if (left_op != right_op)
     {
         // Different comparison operators
-        std::cout << "Different comparison operators" << std::endl;
         return false;
     }
 
@@ -437,7 +444,6 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
         right_operand_1_type && right_operand_2_type)
     {
         // All operands are type checks - not allowed
-        std::cout << "All operands are type checks" << std::endl;
         return false;
     }
 
@@ -445,7 +451,6 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
     {
         if (left_operand_1_type != left_operand_2_type)
         {
-            std::cout << "Left operand types do not match" << std::endl;
             return false;
         }
     }
@@ -453,14 +458,12 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
     {
         if (right_operand_1_type != right_operand_2_type)
         {
-            std::cout << "Right operand types do not match" << std::endl;
             return false;
         }
     }
     else
     {
         // Neither operand is a type check
-        std::cout << "Neither operand is a type check" << std::endl;
         return false;
     }
     // Now we know that atleast one side has a type check
@@ -472,13 +475,11 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
 
         if (!left_arg->equals(right_operand_1) && !left_arg->equals(right_operand_2))
         {
-            std::cout << "Left operand types do not match" << std::endl;
             return false;
         }
 
         if (!right_arg->equals(right_operand_1) && !right_arg->equals(right_operand_2))
         {
-            std::cout << "Right operand types do not match" << std::endl;
             return false;
         }
 
@@ -494,13 +495,11 @@ bool PHPCodeGenerator::check_for_triple_equals(const AST_Node *node, const AST_N
 
         if (!left_arg->equals(left_operand_1) && !left_arg->equals(left_operand_2))
         {
-            std::cout << "Left operand types do not match" << std::endl;
             return false;
         }
 
         if (!right_arg->equals(left_operand_1) && !right_arg->equals(left_operand_2))
         {
-            std::cout << "Right operand types do not match" << std::endl;
             return false;
         }
 
@@ -675,8 +674,6 @@ void PHPCodeGenerator::generate_object_chain(const AST_Node *node)
         }
         else if (lead->get_type() == Node::ARRAY_ACCESS)
         {
-            // this->generate(lead);
-            std::cout << "Array access in obj chain" << std::endl;
             this->generate_variable_starting_construct(lead);
         }
         lead_this = false;

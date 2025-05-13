@@ -1,3 +1,11 @@
+/**
+ * @file Parser.hpp
+ * @brief Header file for the Parser class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "scanner/Scanner.hpp"
 #include "grammar/LL1_Table.hpp"
@@ -6,6 +14,16 @@
 #include "ParsingStrategy.hpp"
 #include "ast/AST.hpp"
 #include "semantics/SemanticAnalyzer.hpp"
+
+/**
+ * @class Parser
+ *
+ * @brief Class representing a top-down parser
+ *
+ * @details This class is responsible for parsing the input using a given grammar.
+ * @note Performs syntax analysis, also drives whole translation process, because of
+ * syntax driven translation technique.
+ */
 template <typename TokenType>
 class Parser
 {

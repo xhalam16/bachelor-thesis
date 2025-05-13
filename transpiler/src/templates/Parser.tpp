@@ -1,3 +1,11 @@
+/**
+ * @file Parser.tpp
+ * @brief Template implementation for the Parser class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date May 2025
+ */
+
 #pragma once
 
 #include "parser/Parser.hpp"
@@ -49,94 +57,15 @@ const std::string &Parser<TokenType>::determine_LL1_key(const Token<TokenType> &
 template <typename TokenType>
 void Parser<TokenType>::ensure_is_expression(const std::string &input, std::vector<Rule> *derivation_sequence, bool perform_semantic_own_rules)
 {
-    // std::string i = input;
-    // every expression needs to end with a semicolon
-    // if (!StrUtils::ends_with(i, end_marker))
-    // {
-    //     i += end_marker;
-    // }
-    // ScannerSavePoint save = this->scanner.save();
+
     Scanner<TokenType> save = this->scanner;
     Token<TokenType> token_save = this->current_token;
-    // std::cout << "saved token is " << token_save << std::endl;
-    // std::cout << "and peek token after saved is " << this->scanner.peek_token() << std::endl;
-    // this->parse_expressions = false; // disable expression parsing to avoid infinite recursion
+
     static const Grammar used_grammar = Grammar(this->grammar, this->e_parser->start_nonterminal());
-    // std::cout << "calling predictive analysis with current token being " << this->current_token << std::endl;
     this->predictive_analysis(input, this->e_parser->start_nonterminal(), used_grammar, derivation_sequence, perform_semantic_own_rules);
-    // this->parse_expressions = true; // enable expression parsing
-    std::cout << "after predictive analysis" << std::endl;
     this->scanner = save;
     this->current_token = token_save;
-    // std::cout << "restored token is " << this->current_token << std::endl;
-    // std::cout << "and peek is " << this->scanner.peek_token() << std::endl;
-
-    // build tree
-    // for (const Rule &r : derivation_sequence)
-    // {
-    //     std::cout << "rule applied: " << r.to_string() << std::endl;
-    //     // if (r.get_lhs() == this->e_parser->start_nonterminal())
-    //     // {
-    //     //     return true;
-    //     // }
-    // }
-    // bool derives_expression = VectorUtils::vector_any<Rule>(derivation_sequence, [this](const Rule &r)
-    //                                                         { return r.get_lhs() == this->e_parser->start_nonterminal(); });
-
-    // if (derives_expression)
-    // {
-    //     // build expression AST
-    //     VectorUtils::reverse_in_place(derivation_sequence);
-    //     std::vector<Rule> expression_derivation =
-    //         VectorUtils::filter_until<Rule>(derivation_sequence, [this](const Rule &r)
-    //                                         { return r.get_lhs() == this->e_parser->start_nonterminal() && r.get_lhs() != this->grammar.start_nonterminal(); }, true);
-
-    //     for (const Rule &r : expression_derivation)
-    //     {
-    //         std::cout << "rule applied in expr derivation: " << r.to_string() << std::endl;
-    //     }
-
-    //     return true;
-    // }
-
-    // return true;
 }
-
-// template <typename TokenType>
-// void Parser<TokenType>::fill_symtables(const std::string &N, bool &in_function, bool &in_class)
-// {
-//     static bool first_id_classname = false;
-//     static bool dont_fill = false;
-//     if (N == "CLASSDEF")
-//     {
-//         first_id_classname = true;
-//     }
-
-//     if (N == "EXPRESSION")
-//     {
-//         // do not fill expressions because they require special handling
-//         dont_fill = true;
-//     }
-
-//     if (N == "FUNCTIONBODY")
-//     {
-//         in_function = true;
-//     }
-
-//     if (N == "CLASSB")
-//     {
-//         std::cout << "in class" << std::endl;
-//         in_class = true;
-//     }
-
-//     if (N == "IDENTIFIER" && !dont_fill)
-//     {
-//         // place into symbol table
-//         std::cout << "placing symbol " << this->current_token.get_value() << " into symbol table, in_class?" << in_class << "in_function?" << in_function << "class name?" << first_id_classname << std::endl;
-//         first_id_classname = false;
-//         dont_fill = false;
-//     }
-// }
 
 template <typename TokenType>
 std::string Parser<TokenType>::translate_end_marker(const Symbol &marker) const
@@ -156,7 +85,7 @@ size_t Parser<TokenType>::count_token_type_till(TokenType type, TokenType end_ty
     Scanner<TokenType> save = this->scanner;
     Token<TokenType> token_save = this->current_token;
 
-    size_t bracket_counter = 0, paren_counter = 0, count = 0;
+    int bracket_counter = 0, paren_counter = 0, count = 0;
 
     while (this->current_token != end_type)
     {
@@ -238,10 +167,7 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
 
     this->scanner.reset_content();
     // Precedence analysis with stack and LL(1) parsing table
-    // std::cout << "input is " << input << std::endl;
     this->scanner.set_content(input);
-
-    // std::cout << "current token is at start of predictive analysis " << this->current_token << std::endl;
 
     const LL1_Table &table = g.get_LL1_table();
     // table.print();
@@ -282,18 +208,12 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
 
     this->next_token(); // Initialize current_token
 
-    // std::cout << "current token is after init " << this->current_token << std::endl;
-
     bool calculated = false;
     while (true)
     {
 
-        // std::cout << "current tokn is " << this->current_token << std::endl;
         if (this->current_token == TokenType::T_ECHO && !calculated)
         {
-            // TODO: Prettier, more generic
-            // Handle echo
-            std::cout << "found echo" << std::endl;
             total_params_count = this->count_token_type_till(TokenType::T_COMMA, TokenType::T_SEMICOLON) + 1;
             current_param = total_params_count;
             this->end_marker_when_last_param = this->default_exp_end_marker;
@@ -315,8 +235,6 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         }
 
         std::string &top = stack.top();
-        // std::cout << "stack top is " << top << std::endl;
-        // std::cout << "next token is " << this->current_token << std::endl;
 
         // Prediction of end marker
         if (g.is_non_terminal(top) && StrUtils::starts_with(top, expression_start_nonterminal))
@@ -328,20 +246,11 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
             {
                 if (top_follow.size() == 1)
                 {
-                    // std::cout << "setting marker to " << *top_follow.begin() << std::endl;
                     expression_end_marker = *top_follow.begin();
                 }
                 else if (top == "EXPRESSIONLHS")
                 {
                     std::string marker = this->first_token_value_of(top_follow);
-
-                    std::cout << "found marker `" << marker << "`" << std::endl;
-                    std::cout << "found marker empty? " << marker.empty() << std::endl;
-
-                    // for (const Symbol &s : top_follow)
-                    // {
-                    //     std::cout << "follow of " << top << " is " << s << std::endl;
-                    // }
 
                     if (!marker.empty())
                         expression_end_marker = marker;
@@ -352,11 +261,9 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         if (top == expression_start_nonterminal && rule_cnt != 0)
         {
             // Handle expression parsing
-            // std::cout << "call counter is " << this->expression_call_counter << std::endl;
 
             if (total_params_count != 0)
             {
-                // std::cout << "total params count is " << total_params_count << std::endl;
                 // there are some params
                 if (current_param > 0)
                     current_param--;
@@ -370,29 +277,21 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                     this->end_marker_when_last_param = "";
                     // this->end_marker_when_last_param = "";
                 }
-
-                std::cout << "set exp mrkr to " << expression_end_marker << std::endl;
             }
             else if (!this->end_marker_when_last_param.empty())
             {
-                std::cout << "exp" << std::endl;
                 expression_end_marker = this->end_marker_when_last_param;
             }
 
             std::vector<Rule> *existing_seq = this->expression_call_counter == 0 ? nullptr : derivation_sequence;
 
-            // std::cout << "existing_seq nullptr? and has size " << ((existing_seq != nullptr) ? existing_seq->size() : 0) << std::endl;
-
             this->e_parser->parse_expression(this->translate_end_marker(expression_end_marker),
                                              this->expression_call_counter == 0, existing_seq);
 
             stack.pop();
-            // std::cout << "Expression parsed" << std::endl;
             expression_end_marker = this->default_exp_end_marker;
             continue;
         }
-
-        // this->fill_symtables(top, in_function, in_class);
 
         if (top == end_marker)
         {
@@ -412,20 +311,17 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         }
         else if (g.is_terminal(top))
         {
-            std::cout << "top (" << top << ") is terminal, equals current token? (" << this->current_token << ")" << std::endl;
+            DEBUG("top (" + top + ") is terminal, equals current token? (" + this->current_token.get_value() + ")");
             if (this->current_token.val_equals(top))
             {
-#ifdef PARSER_DEBUG
-                std::cout << "terminal match: " << top << " and " << this->current_token << std::endl;
-#endif
+                DEBUG("terminal match: " + top + " and " + this->current_token.get_value());
                 stack.pop();
                 this->next_token();
-                std::cout << "loaded next token " << this->current_token << std::endl;
+                DEBUG("loaded next token: " + this->current_token.get_value());
             }
             else
             {
                 // Error
-                // std::cerr << "Error: Terminal mismatch: " << top << " and " << this->current_token << std::endl;
                 throw SyntaxError("Terminal mismatch: " + top + " and " + this->current_token.get_value() + " near " + this->scanner.get_current_position());
             }
         }
@@ -441,23 +337,17 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                 if (k != this->current_token.get_value() && k != Grammar::EOF_TERMINAL)
                     r_copy.add_terminal_substitution(k, this->current_token.get_value());
 
-                // std::cout << "applied rule: " << r_copy.to_string() << std::endl;
                 if (derivation_sequence != nullptr)
                 {
-                    // std::cout << "putting rule " << r_copy.to_string() << " into derivation sequence" << std::endl;
                     derivation_sequence->push_back(r_copy);
                 }
 
-                // std::cout << "parse expression is " << parse_expressions << std::endl;
                 if (build_tree)
                 {
                     this->semantic_analyzer.semantic_analysis(r_copy);
-                    // std::cout << "expanded ast with rule " << r_copy.to_string() << std::endl;
                 }
 
-#ifdef PARSER_DEBUG
-                std::cout << "Rule: " << r_copy.to_string() << std::endl;
-#endif
+                DEBUG("Rule: " + r_copy.to_string());
                 rule_cnt++;
                 stack.pop();
 
@@ -467,20 +357,16 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                 {
                     stack.push(symbol);
                 }
-
-                // std::cout << "stack top is " << stack.top() << std::endl;
             }
             catch (const std::out_of_range &e)
             {
                 // Error
-                // std::cerr << "Error: No rule found for " << N << " and " << this->current_token << std::endl;
                 throw SyntaxError("No rule found for " + N + " and " + this->current_token.get_value());
             }
         }
         else
         {
             // Error
-            // std::cerr << "Error: Invalid symbol on stack: " << top << std::endl;
             throw SyntaxError("Invalid symbol on stack: " + top);
         }
     }

@@ -1,7 +1,19 @@
+/**
+ * @file PreprocessingStrategy.hpp
+ * @brief Header file for the PreprocessingStrategy interface
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
 #pragma once
 #include <string>
 #include "utils/Utility.hpp"
 
+/**
+ * @interface PreprocessingStrategy
+ * @brief Interface for preprocessor specific operations
+ * @note Defines specific strategy methods for performing preprocessing that are language-specific
+ */
 class PreprocessingStrategy
 {
 

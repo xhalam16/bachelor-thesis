@@ -1,3 +1,12 @@
+/**
+ * @file PreprocessingStrategy.cpp
+ * @brief Implementation of the PreprocessingStrategy class
+ * @see PreprocessingStrategy.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
+
 #include "preprocessor/PreprocessingStrategy.hpp"
 #include <sstream>
 #include <fstream>

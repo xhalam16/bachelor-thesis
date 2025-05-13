@@ -1,3 +1,12 @@
+/**
+ * @file PythonStrategy.cpp
+ * @brief Implementation of the PythonStrategy class
+ * @see PythonStrategy.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #include "languages/strategies/PythonStrategy.hpp"
 #include "semantics/PythonSemanticASTactions.hpp"
 #include "semantics/PythonSemanticActions.hpp"
@@ -11,7 +20,7 @@ bool PythonStrategy::left_is_newline_skip_whitespace(const std::string &content,
     if (spaces_skipped != nullptr)
         *spaces_skipped = 0;
 
-    size_t i = start_at;
+    int i = start_at;
 
     // Skip leading whitespace
     while (i >= 0 && (content[i] == ' ' || content[i] == '\t'))
@@ -53,7 +62,6 @@ bool PythonStrategy::is_only_whitespace_till_newline(const std::string &content,
 
 void PythonStrategy::process(std::string &code)
 {
-    // std::cout << "PythonStrategy::process" << std::endl;
     if (code.empty())
     {
         return;
@@ -127,7 +135,6 @@ void PythonStrategy::process(std::string &code)
         }
     }
 
-    std::cout << "Processed code: `" << result << "`" << std::endl;
     code = result;
 }
 

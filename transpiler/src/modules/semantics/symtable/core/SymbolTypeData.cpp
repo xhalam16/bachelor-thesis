@@ -1,3 +1,12 @@
+/**
+ * @file SymbolTypeData.cpp
+ * @brief Implementation of the SymbolTypeData and similar classes
+ * @see SymbolTypeData.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/symtable/core/SymbolTypeData.hpp"
 #include "utils/VectorUtils.hpp"
 
@@ -108,13 +117,10 @@ bool FunctionSymbolData::has_variadic_params() const
 
 const FunctionSymbolData::FunctionParameter &FunctionSymbolData::get_variadic_param() const
 {
-    std::cout << "this parameters size is " << this->parameters.size() << std::endl;
     if (this->parameters.size() == 0)
     {
         throw GeneralError("get_variadic_param() called on function with no parameters");
     }
-
-    std::cout << "this parameters size is " << this->parameters.size() << std::endl;
 
     return this->parameters.back();
 }

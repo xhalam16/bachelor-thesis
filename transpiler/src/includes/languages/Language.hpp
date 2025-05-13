@@ -98,16 +98,6 @@ static inline void validate_languages(Language &src_lang, Language &target_lang,
         throw std::invalid_argument("No way to determine source and target languages");
     }
 
-    // if (lang_from_src_file == Language::ERROR && src_lang == Language::ERROR)
-    // {
-    //     throw std::invalid_argument("No way to determine source language");
-    // }
-
-    // if (lang_from_dst_file == Language::ERROR && target_lang == Language::ERROR)
-    // {
-    //     throw std::invalid_argument("No way to determine target language");
-    // }
-
     if (lang_from_src_file != src_lang)
     {
         if (lang_from_src_file != Language::ERROR && src_lang != Language::ERROR)

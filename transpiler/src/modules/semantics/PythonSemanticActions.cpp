@@ -1,3 +1,11 @@
+/**
+ * @file PythonSemanticActions.cpp
+ * @brief Implementation file for the PythonSemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/PythonSemanticActions.hpp"
 #include "utils/Utility.hpp"
 
@@ -19,6 +27,28 @@ void PythonSemanticActions::perform_function_call_transformation(const AST_Node 
         {
             call->set_meta_value("str_len");
         }
+    }
+}
+
+void PythonSemanticActions::language_specific_function_call_check(const AST_Node *call) const
+{
+    // No-op for Python
+    UNUSED(call);
+}
+
+void PythonSemanticActions::language_specific_unary_op_handler(const AST_Node *unary_op)
+{
+    // No-op for Python
+    UNUSED(unary_op);
+}
+
+void PythonSemanticActions::language_specific_statement_handler(const AST_Node *statement)
+{
+    const std::string &val = statement->get_value();
+
+    if (val == "ForeachStatement")
+    {
+        this->semantic_for_loop(statement);
     }
 }
 
@@ -70,6 +100,11 @@ bool PythonSemanticActions::is_loop(const AST_Node *node) const
 {
     return node->get_type() == Node::STATEMENT &&
            (node->get_value() == "WhileStatement" || node->get_value() == "ForeachStatement");
+}
+
+bool PythonSemanticActions::is_division_op(const std::string &op) const
+{
+    return op == "/" || op == "//";
 }
 
 void PythonSemanticActions::add_builtin_features()
@@ -170,7 +205,6 @@ void PythonSemanticActions::semantic_ctor(const AST_Node *ctor)
 
     extract_class_members(ctor);
 
-    std::cout << "PRINTING CTOR NODES\n";
     this->backup_table()->print();
     for (const AST_Node *&node : assign_nodes)
     {
@@ -205,7 +239,6 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
     {
         throw SemanticError("Constructor cannot have a return type");
     }
-    std::cout << "semantic_method_def\n";
     this->backup_table()->print();
 
     if (ctor)
@@ -226,7 +259,6 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
 
     if (parameters.size() == 0 || parameters[0].name != "self")
     {
-        std::cout << "parameters size is " << parameters.size() << std::endl;
         throw SemanticError("Method " + method_table->get_function_fullname() + " must have a `self` parameter as the first argument");
     }
 
@@ -252,14 +284,7 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     bool is_dot_items = this->is_object_property(array) && array_last->get_type() == Node::FUNCTION_CALL && array_last->get_value() == "items";
     bool is_enumerate = array->get_type() == Node::FUNCTION_CALL && array->get_value() == "enumerate";
 
-    std::cout << "is dot value: " << is_dot_value << std::endl;
-    std::cout << "is dot items: " << is_dot_items << std::endl;
-    std::cout << "is enumerate: " << is_enumerate << std::endl;
-
     bool has_key = key != nullptr;
-
-    std::cout << "is dot value: " << is_dot_value << std::endl;
-    std::cout << "is dot items: " << is_dot_items << std::endl;
 
     if (has_key && !is_dot_items && !is_enumerate)
     {
@@ -282,10 +307,8 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
         AST_Node array_without_dot = *array;
 
         // delete array_without_dot.get_furthest_right_child();
-        std::cout << "array without dot\n";
         array_without_dot.print();
         array_without_dot.get_furthest_right_child()->remove_self_from_parent();
-        std::cout << "array without dot2\n";
         array_without_dot.print();
 
         op = "dict_functions";
@@ -298,20 +321,6 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     }
 
     std::unordered_set<DataType> compatible = this->determine_compatible_set(array_types, op);
-    std::cout << "array is " << array->to_string() << std::endl;
-    std::cout << "op is " << op << std::endl;
-
-    for (const DataType &type : array_types)
-    {
-        std::cout << "array type is " << type << std::endl;
-    }
-
-    for (const DataType &type : compatible)
-    {
-        std::cout << "compatible type is " << type << std::endl;
-    }
-
-    std::cout << "compatible size is " << compatible.size() << std::endl;
 
     if (compatible.size() == 0)
     {
@@ -398,9 +407,6 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
         {
             return right.type_name;
         }
-
-        std::cout << "left" << left << std::endl;
-        std::cout << "right" << right << std::endl;
 
         if (left.is_class_instance() && right.is_class_instance())
         {
@@ -548,108 +554,108 @@ size_t PythonSemanticActions::get_method_args_offset()
     return 1;
 }
 
-void PythonSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
-{
+// void PythonSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
+// {
 
-    if (determinant == nullptr)
-    {
-        return;
-    }
+//     if (determinant == nullptr)
+//     {
+//         return;
+//     }
 
-    const AST_Node *const &ast = determinant;
+//     const AST_Node *const &ast = determinant;
 
-    Node type = ast->get_type();
+//     Node type = ast->get_type();
 
-    switch (type)
-    {
-    case Node::ASSIGN:
-    {
-        this->semantic_assign(ast);
-        break;
-    }
-    case Node::VARIABLE:
-    case Node::ARRAY_ACCESS:
-    {
-        this->infer_type(ast);
-        break;
-    }
-    case Node::EXPRESSION:
-    {
-        this->variables_exist(ast);
-        break;
-    }
-    case Node::BIN_OP:
-    case Node::UN_OP:
-    {
-        this->infer_type(ast);
-        break;
-    }
-    case Node::FUNCTION:
-    {
-        this->semantic_function_def(ast);
-        break;
-    }
-    case Node::METHOD:
-    {
-        this->semantic_method_def(ast);
-        break;
-    }
-    case Node::CLASSDEF:
-    {
-        this->semantic_class_def(ast);
-        break;
-    }
-    case Node::BLOCK:
-    {
-        for (size_t i = 0; i < ast->get_children_count(); i++)
-        {
-            this->perform_semantic_action(ast->get_child(i));
-        }
-        break;
-    }
-    case Node::FUNCTION_CALL:
-    {
-        this->semantic_function_call(ast);
-        break;
-    }
-    case Node::STATEMENT:
-    {
-        const std::string &val = ast->get_value();
-        if (val == "return")
-        {
-            this->semantic_return(ast);
-        }
-        else if (val == "global")
-        {
-            this->semantic_global(ast);
-        }
-        else if (val == "Throw")
-        {
-            this->semantic_throw(ast);
-        }
-        else if (val == "IfStatement")
-        {
-            this->semantic_if_statement(ast);
-        }
-        else if (val == "break" || val == "continue")
-        {
-            if (!this->is_inside_loop(ast))
-            {
-                throw SyntaxError("Detected " + val + " statement outside of loop");
-            }
-        }
-        else if (val == "TryCatchFinallyStatement")
-        {
-            this->semantic_try_catch_finally(ast);
-        }
-        else if (val == "ForeachStatement")
-        {
-            this->semantic_for_loop(ast);
-        }
+//     switch (type)
+//     {
+//     case Node::ASSIGN:
+//     {
+//         this->semantic_assign(ast);
+//         break;
+//     }
+//     case Node::VARIABLE:
+//     case Node::ARRAY_ACCESS:
+//     {
+//         this->infer_type(ast);
+//         break;
+//     }
+//     case Node::EXPRESSION:
+//     {
+//         this->variables_exist(ast);
+//         break;
+//     }
+//     case Node::BIN_OP:
+//     case Node::UN_OP:
+//     {
+//         this->infer_type(ast);
+//         break;
+//     }
+//     case Node::FUNCTION:
+//     {
+//         this->semantic_function_def(ast);
+//         break;
+//     }
+//     case Node::METHOD:
+//     {
+//         this->semantic_method_def(ast);
+//         break;
+//     }
+//     case Node::CLASSDEF:
+//     {
+//         this->semantic_class_def(ast);
+//         break;
+//     }
+//     case Node::BLOCK:
+//     {
+//         for (size_t i = 0; i < ast->get_children_count(); i++)
+//         {
+//             this->perform_semantic_action(ast->get_child(i));
+//         }
+//         break;
+//     }
+//     case Node::FUNCTION_CALL:
+//     {
+//         this->semantic_function_call(ast);
+//         break;
+//     }
+//     case Node::STATEMENT:
+//     {
+//         const std::string &val = ast->get_value();
+//         if (val == "return")
+//         {
+//             this->semantic_return(ast);
+//         }
+//         else if (val == "global")
+//         {
+//             this->semantic_global(ast);
+//         }
+//         else if (val == "Throw")
+//         {
+//             this->semantic_throw(ast);
+//         }
+//         else if (val == "IfStatement")
+//         {
+//             this->semantic_if_statement(ast);
+//         }
+//         else if (val == "break" || val == "continue")
+//         {
+//             if (!this->is_inside_loop(ast))
+//             {
+//                 throw SyntaxError("Detected " + val + " statement outside of loop");
+//             }
+//         }
+//         else if (val == "TryCatchFinallyStatement")
+//         {
+//             this->semantic_try_catch_finally(ast);
+//         }
+//         else if (val == "ForeachStatement")
+//         {
+//             this->semantic_for_loop(ast);
+//         }
 
-        break;
-    }
-    default:
-        break;
-    }
-}
+//         break;
+//     }
+//     default:
+//         break;
+//     }
+// }

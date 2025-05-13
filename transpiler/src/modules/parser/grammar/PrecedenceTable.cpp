@@ -1,3 +1,12 @@
+/**
+ * @file PrecedenceTable.cpp
+ * @brief Implementation of the PrecedenceTable class
+ * @see PrecedenceTable.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #include "parser/grammar/PrecedenceTable.hpp"
 #include <iostream>
 

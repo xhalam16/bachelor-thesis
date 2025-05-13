@@ -1,9 +1,21 @@
+/**
+ * @file ArgParser.hpp
+ * @brief Header file for the arg parser structures and ArgParser class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #pragma once
 #include <functional>
 #include <string>
 #include <optional>
 #include "utils/Utility.hpp"
 
+/**
+ * @struct ArgParserArgument
+ * @brief Base structure for command line argument parsing
+ */
 struct ArgParserArgument
 {
     enum class ArgType
@@ -48,6 +60,12 @@ struct ArgParserArgument
     virtual ~ArgParserArgument() = default;
 };
 
+/**
+ * @struct CLIOption
+ *
+ * @extends ArgParserArgument
+ * @brief Structure for command line option
+ */
 struct CLIOption : public ArgParserArgument
 {
     std::string long_name;
@@ -80,6 +98,12 @@ struct CLIOption : public ArgParserArgument
     virtual ~CLIOption() override = default;
 };
 
+/**
+ * @struct CLIPositional
+ *
+ * @extends ArgParserArgument
+ * @brief Structure for command line positional argument
+ */
 struct CLIPositional : public ArgParserArgument
 {
 
@@ -99,6 +123,12 @@ private:
     static int position_gen();
 };
 
+/**
+ * @class ArgParser
+ * @brief Class for parsing command line arguments
+ *
+ * @note This class is used to parse command line arguments and options.
+ */
 class ArgParser
 {
 
@@ -116,20 +146,6 @@ class ArgParser
 
     template <typename T>
     T convert(const std::string &value) const;
-
-    // Specialization for bool, must be placed in the header
-    template <>
-    inline bool convert<bool>(const std::string &value) const
-    {
-        return value == TRUTH_STRING;
-    }
-
-    // Specialization for string, identity function
-    template <>
-    inline std::string convert<std::string>(const std::string &value) const
-    {
-        return value;
-    }
 
     std::string get_n_tabs(const std::string &str) const;
 
@@ -159,4 +175,19 @@ public:
     ~ArgParser();
 };
 
+// Specialization for bool, must be placed in the header
+template <>
+inline bool ArgParser::convert<bool>(const std::string &value) const
+{
+    return value == TRUTH_STRING;
+}
+
+// Specialization for string, identity function
+template <>
+inline std::string ArgParser::convert<std::string>(const std::string &value) const
+{
+    return value;
+}
+
+// Include template implementations
 #include "../../templates/ArgParser.tpp"

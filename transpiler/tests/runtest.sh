@@ -1,5 +1,5 @@
 #!/bin/bash
-program_executable_path="./php2python"
+program_executable_path="./phpy_transpiler"
 
 folderNumber() {
     num=$1

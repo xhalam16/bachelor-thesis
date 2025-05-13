@@ -1,6 +1,20 @@
+/**
+ * @file GeneralError.hpp
+ * @brief Header file for the GeneralError class along with ErrorCode enum
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date May 2025
+ */
+
 #pragma once
 #include <exception>
 #include <string>
+
+/**
+ * @enum ErrorCode
+ *
+ * @brief Enumeration of error codes for the transpiler
+ */
 enum class ErrorCode
 {
     PREPROCESSOR = 10,                     // 10
@@ -20,17 +34,51 @@ enum class ErrorCode
     INTERNAL = 100,                        // 100
 };
 
+/**
+ * @class GeneralError
+ *
+ * @brief Class representing a general error that can occur during transpilation
+ *
+ * @details This class extends std::exception and provides a custom error message and error code.
+ */
 class GeneralError : public std::exception
 {
 protected:
+    /**
+     * @brief Error message
+     */
     std::string msg;
 
+    /**
+     * @brief Error code
+     */
     ErrorCode code;
 
 public:
+    /**
+     * @brief Constructor for GeneralError
+     *
+     * @param message The error message
+     * @param error_code The error code (default is GENERAL)
+     */
     explicit GeneralError(const std::string &message, ErrorCode error_code = ErrorCode::GENERAL);
 
+    /**
+     * @brief Override the what() function to return the error message
+     *
+     * @return The error message
+     */
     virtual const char *what() const noexcept override;
 
+    /**
+     * @brief Get the error code
+     *
+     * @return The error code
+     */
     ErrorCode get_code() const noexcept;
+
+    /**
+     * @brief Destructor for GeneralError
+     */
+    virtual ~GeneralError() noexcept override = default;
 };

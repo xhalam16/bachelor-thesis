@@ -1,3 +1,11 @@
+/**
+ * @file SemanticAnalyzer.cpp
+ * @brief Implementation file for the SemanticAnalyzer class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/SemanticAnalyzer.hpp"
 
 SemanticAnalyzer::SemanticAnalyzer(SemanticStrategy *semantic_strategy)
@@ -9,7 +17,6 @@ SemanticAnalyzer::SemanticAnalyzer(SemanticStrategy *semantic_strategy)
 void SemanticAnalyzer::semantic_analysis(const Rule &r)
 {
     // Get the rule's semantic action
-    // std::cout << "semantic analysis for rule " << r.to_string() << std::endl;
     // return;
 
     static size_t child_index = 0;

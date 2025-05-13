@@ -1,3 +1,12 @@
+/**
+ * @file LL1_Table.cpp
+ * @brief Implementation of the LL1_Table class
+ * @see LL1_Table.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #include "parser/grammar/LL1_Table.hpp"
 #include <iostream>
 #include <fstream>
