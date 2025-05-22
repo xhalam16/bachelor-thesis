@@ -48,4 +48,6 @@ ast.pdf
 TODO.*
 output.py
 output.php
+input.py
+input.php
 whitespace.sh

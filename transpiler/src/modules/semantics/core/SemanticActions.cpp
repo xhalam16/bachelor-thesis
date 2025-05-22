@@ -588,7 +588,6 @@ void SemanticActions::ensure_return_all_paths(const AST_Node *functionDef) const
 
                 if (!this->contains_return(catch_block))
                 {
-                    catch_block->print();
                     all_catches_return = false;
                     break;
                 }
@@ -891,7 +890,6 @@ void SemanticActions::semantic_class_def(const AST_Node *class_def)
     ClassSymbolTable *class_table = this->global_table().get_class_symbol_table(name->get_value());
 
     this->set_backup_table(class_table);
-    class_table->print();
     for (const AST_Node *child : classBody->get_children())
     {
         const AST_Node *rightmost = child->get_rightmost_child();
@@ -1405,7 +1403,7 @@ void SemanticActions::perform_semantic_action(const AST_Node *const &determinant
 
     const AST_Node *const &ast = determinant;
 
-    DEBUG("Performing semantic action on " + ast->get_value() + " with type " + ast->type_to_string());
+    VERBOSE_OUT("Performing semantic action on " + ast->get_value() + " with type " + ast->type_to_string());
 
     Node type = ast->get_type();
 

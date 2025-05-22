@@ -368,7 +368,6 @@ void CodeGenerator::generate_variable_starting_construct(const AST_Node *node)
 
 void CodeGenerator::generate_array_access(const AST_Node *node)
 {
-    node->print();
 
     for (size_t i = 0; i < node->get_children_count(); i++)
     {
@@ -489,7 +488,7 @@ void CodeGenerator::generate(const AST_Node *node)
 {
     const Node type = node->get_type();
 
-    DEBUG("Generating node of type: " + node->type_to_string());
+    VERBOSE_OUT("Generating node of type: " + node->type_to_string());
 
     switch (type)
     {

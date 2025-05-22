@@ -1,4 +1,14 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
+# This script runs the transpiler tests for both PHP to Python and Python to PHP.
+# Author: Marek Halamka
+# Part of practical bachelor thesis
+# Date: May 2025
+
+# Usage: ./runtest.sh <fromLanguageFlag> [<test_num>]
+# fromLanguageFlag: php or py or all
+# test_num: optional, specify a test number to run a specific test, cannot be used with 'all'
+
 program_executable_path="./phpy_transpiler"
 
 folderNumber() {

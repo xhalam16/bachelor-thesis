@@ -25,15 +25,15 @@ DEP=$(OBJECTS:.o=.d) # Dependency files
 
 PROJECT=phpy_transpiler
 
-.PHONY: all clean tests tests_php tests_python tree pack doc test
+.PHONY: all clean tests tests_php tests_python tree pack doc test prep
 
 # Ensure obj directory exists before compilation
-$(shell mkdir -p $(OBJDIR))
 
 all: $(PROJECT)
 
 # Link final binary
 $(PROJECT): $(OBJECTS)
+	$(shell mkdir -p $(OBJDIR))
 	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@ $(LDLIBS)
 
 # Implicit rule for main
@@ -70,8 +70,8 @@ doc:
 	doxygen ./doc/Doxyfile
 
 
-pack: 
-	zip -r $(P).zip $(PROJECT) Makefile ./doc/Doxyfile ./src ./tests ./grammars README.md ./examples -x "*.DS_Store"
+pack:
+	zip -r $(P).zip $(PROJECT) Makefile ./doc/Doxyfile ./src ./tests ./grammars README.md ./examples -x "*/.DS_Store" "*/.gitignore"
 
 clean:
 	rm -rf $(OBJDIR) $(PROJECT) ast.pdf doc/html doc/latex

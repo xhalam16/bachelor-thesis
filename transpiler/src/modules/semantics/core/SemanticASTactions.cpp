@@ -18,7 +18,8 @@ SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root
                                                                         next_id_expression(false),
                                                                         next_datatype_nullable(false),
                                                                         last_body_end_functiondef(false),
-                                                                        last_this(false)
+                                                                        last_this(false),
+                                                                        body_count(0)
 {
 }
 
@@ -393,7 +394,6 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             this->fill_function_param(next_parameter_name, next_data_type_str, current_function_name);
             next_parameter_name = "";
 
-            // this->current_function_symbol_table->print();
             next_data_type_str = ""; // Reset
             // this->set_next_id_type(IDType::NONE);
             return;
@@ -485,7 +485,6 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         //                                : this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
 
         next_data_type_str = ""; // Reset
-                                 // this->current_class_symbol_table->print();
     }
 
     if (id_type == IDType::FUNC_NAME)
@@ -598,7 +597,6 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         {
             current_table = this->current_class_symbol_table;
         }
-        current_table->print();
 
         const SymtableElement &elem = current_table->get_symbol(foeach_array_name);
 
@@ -642,7 +640,6 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         {
 
             this->current_non_class_table()->get_symbol(last_key).set_data_types(resulting_types);
-            this->current_non_class_table()->print();
 
             last_key = "";
             foeach_array_name = "";

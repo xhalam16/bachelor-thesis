@@ -1,0 +1,65 @@
+# NO epsilon rules allowed
+# NO two rules with the same handle (RHS) allowed
+
+# Unlike LL grammars, LR grammars can have left recursion
+# Unlike LL grammars, there can be ambiguity
+
+# Grammar
+<Expression> ::= "(" <Expression> ")"
+<Expression> ::= "!" <Expression>
+<Expression> ::= "-" <Expression>
+<Expression> ::= "+" <Expression>
+<Expression> ::= "++" <Expression> | "--" <Expression> 
+<Expression> ::= "new" <Expression>
+<Expression> ::= <Operand>
+<Expression> ::= <Expression> "+" <Expression>
+<Expression> ::= <Expression> "-" <Expression>
+<Expression> ::= <Expression> "*" <Expression>
+<Expression> ::= <Expression> "/" <Expression> 
+<Expression> ::= <Expression> "." <Expression>
+<Expression> ::= <Expression> "==" <Expression>
+<Expression> ::= <Expression> "===" <Expression>
+<Expression> ::= <Expression> "!=" <Expression>
+<Expression> ::= <Expression> "!==" <Expression>
+<Expression> ::= <Expression> "!=" <Expression>
+<Expression> ::= <Expression> "<" <Expression>
+<Expression> ::= <Expression> ">" <Expression>
+<Expression> ::= <Expression> "<=" <Expression>
+<Expression> ::= <Expression> ">=" <Expression>
+<Expression> ::= <Expression> "&&" <Expression>
+<Expression> ::= <Expression> "||" <Expression> 
+<Expression> ::= <Expression> "&" <Expression>
+<Expression> ::= <Expression> "|" <Expression>
+<Expression> ::= <Expression> "??" <Expression>
+<Expression> ::= <Expression> "+=" <Expression> 
+<Expression> ::= <Expression> "-=" <Expression>
+<Expression> ::= <Expression> "*=" <Expression>
+<Expression> ::= <Expression> "/=" <Expression>
+<Expression> ::= <Expression> "=" <Expression>
+<Expression> ::= <Expression> "++" | <Expression>  "--"
+<Expression> ::= <Expression> "[" <Expression> "]"
+#<Expression> ::= "new" <Identifier> "(" ")" | "new" <Identifier> "(" <Expression> ")" | "new" <Identifier> "(" <Arguments> ")"
+
+#<Expression> ::= "$" <Identifier>
+#<Identifier> ::= <Identifier> "->" <Identifier> 
+#<Identifier> ::= <Identifier> "->" <Identifier> "(" ")" | <Identifier> "->" <Identifier> "(" <Expression> ")" | <Identifier> "->" <Identifier> "(" <Arguments> ")"
+#<Expression> ::= <Expression> "->" <Identifier>
+#<Expression> ::= <Expression> "->" <Identifier> "(" ")" | <Expression> "->" <Identifier> "(" <Expression> ")" | <Expression> "->" <Identifier> "(" <Arguments> ")"
+
+
+
+
+<Operand> ::= <IncrementDecrement> <Variable> | <RV> | <Variable> <IncrementDecrement> | <Variable>
+<RV> ::= <ImmediateValue> | <FunctionCall>
+<IncrementDecrement> ::= "++" | "--"
+
+<ImmediateValue> ::= <Number> | <String> | <Boolean> | <Null>
+
+<Number> ::= "number"
+<String> ::= "String"
+<Boolean> ::= "true" | "false"
+<Null> ::= "null"
+<Identifier> ::= "identifier"
+
+# <As> ::= "as"
+

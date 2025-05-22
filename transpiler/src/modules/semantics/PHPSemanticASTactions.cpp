@@ -146,7 +146,7 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 {
 
     const Rule &rule = determinant;
-    DEBUG("Performing semantic action for rule: " + rule.to_string());
+    VERBOSE_OUT("Performing semantic action for rule: " + rule.to_string());
     // this->print_queue();
 
     static AST_Node *helper_ptr = nullptr;

@@ -1,6 +1,6 @@
 # Two way transpiler between PHP and Python
 
-FIT BUT, academic year 2024/2025  
+FIT BUT Brno, academic year 2024/2025  
 **Author:** Marek Halamka  
 **Login:** xhalam16  
 Practical part of **bachelor thesis**  
@@ -55,8 +55,11 @@ The project is structured into several directories, each serving a specific purp
   - `tests/runtest.sh` - script for running the tests. More on running the tests below.
 - `Makefile` - provides various `make` commands for managing the project. Commands are described below.
 - `README.md` - this file
+- `phpy_transpiler` - prebuilt executable program. Built using `Apple clang version 16.0.0`.
 
 ## Makefile commands
+
+<span style="color: red">**NOTE**</span> The `make` commands are designed to be run from the project root. Also the `Makefile` was developed using `GNU Make`, so be cautious when using other `make` implementations.
 
 - `make` - builds the project. The executable is called `phpy_transpiler` and is created in the root directory of the project. Object files are generated into the `obj` directory.
 - `make tests` - runs **ALL** tests.
@@ -116,18 +119,18 @@ The `--from` argument here is needed, otherwise the program would not know the i
 As mentioned above, the tests are divided into two sets, one for PHP and one for Python.
 You can run tests using the `make tests` (to run **ALL** tests) or `make tests_php` or `make tests_python` commands for specific language tests.
 
-You can also run specific tests using the `make test LANG=<lang> NUM=<num>` command, where `LANG` is the language of the source code (PHP or Python) and `NUM` is the number of the test.
+You can also run specific test using the `make test LANG=<lang> NUM=<num>` command, where `LANG` is the language of the source code (PHP or Python) and `NUM` is the number of the test.
 This just calls the script `tests/runtest.sh` with specified parameters, which are:
 
 - `LANG` - language of the source code (`php` or `php` or `all`)
 - `NUM` - number of the test (the test number is in the folder name, xx-testname). This option cannot be used with `LANG=all`.
 
-<span style="color: red">**NOTE:**</span> The script `tests/runtest.sh` is expected to be run from the root directory of the project.
+<span style="color: red">**NOTE:**</span> The script `tests/runtest.sh` is expected to be run from the root directory of the project. Developed and tested on `bash`, so be cautious when using other shells.
 
 Each test folder either contains a file called `expected_output` or `expected_code`.
-In the first case, the transpiler is expected to produce the same output as in the `expected_output` file. Error code `0` is expected.  
+In the first case, the transpiler is expected to produce the same output as in the `expected_output` file. Error code `0` is assumed.  
 In the second case, the transpiler is expected to produce the same code as in the `expected_code` file.  
-Testing input is always located in the `input.(py|php)` file. Some tests, especially those that check for errors, contain multiple input files. In that case the test is successful if <span style="color: red">**ANY**</span> of the input files produce the same code as `expected_code` or the same output as `expected_output`.
+Testing input is always located in the `input.(py|php)` file. Some tests, especially those that check for errors, contain multiple input files. In that case the test is successful if <span style="color: red">**ALL**</span> of the input files produce the same code as `expected_code` or the same output as `expected_output`.
 
 ## Error codes
 
@@ -151,3 +154,6 @@ The error codes are:
 - `50` - Code generation error (rarely used, typically when code gen does not support specific construct)
 - `99` - General error (bad usage, usually does not happen during run, but rather during debugging)
 - `100` - Internal error (error out of the transpiler's control, like memory allocation failure, etc.)
+
+## Final notes
+The transpiler was tested successfully on `merlin@fit.vutbr.cz` server, and on local machine with `macOS Sequoia 15.3.2`.

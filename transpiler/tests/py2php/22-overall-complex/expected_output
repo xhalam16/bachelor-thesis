@@ -17,9 +17,9 @@ class MyException extends Exception {
 }
 
 class Product {
-protected int $stock;
-protected float $price;
 protected string $name;
+protected float $price;
+protected int $stock;
     public function __construct(string $name, float $price, int $stock)
     {
         $this->name = $name;
@@ -90,9 +90,9 @@ protected string $name;
 }
 
 class Order {
+protected array $products;
 protected float $total;
 protected User $user;
-protected array $products;
     public function __construct(User $user, array $products)
     {
         $this->user = $user;

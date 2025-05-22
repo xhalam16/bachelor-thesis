@@ -205,11 +205,9 @@ void PythonSemanticActions::semantic_ctor(const AST_Node *ctor)
 
     extract_class_members(ctor);
 
-    this->backup_table()->print();
+    // this->backup_table()->print();
     for (const AST_Node *&node : assign_nodes)
     {
-
-        node->print();
 
         const AST_Node *lhs = node->get_leftmost_child();
         const AST_Node *type = node->get_child(1);
@@ -222,8 +220,6 @@ void PythonSemanticActions::semantic_ctor(const AST_Node *ctor)
 
         this->backup_table()->add_class_variable(var_name, get_access_specifier(), data_types);
     }
-
-    this->backup_table()->print();
 
     // this->backup_table()->print();
 
@@ -239,7 +235,6 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
     {
         throw SemanticError("Constructor cannot have a return type");
     }
-    this->backup_table()->print();
 
     if (ctor)
     {
@@ -277,8 +272,6 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     const AST_Node *block = for_loop->get_rightmost_child();
 
     const AST_Node *array_last = array->get_furthest_right_child();
-
-    array->print();
 
     bool is_dot_value = this->is_object_property(array) && array_last->get_type() == Node::FUNCTION_CALL && array_last->get_value() == "values";
     bool is_dot_items = this->is_object_property(array) && array_last->get_type() == Node::FUNCTION_CALL && array_last->get_value() == "items";
@@ -329,8 +322,6 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
         throw TypeError(msg);
     }
 
-    block->print();
-    GlobalSymbolTable::get_instance().print();
     this->perform_semantic_action(block);
 }
 

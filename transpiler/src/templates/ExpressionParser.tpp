@@ -875,7 +875,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
     DirectAccessStack<StackElement> stack(cleanup<TokenType>);
     // const Symbol &start_symbol = this->expression_grammar.start_nonterminal();
     stack.push(StackElement(&exp_end_marker, StackElement::SymbolType::END_MARKER));
-    print_stack(stack);
+    // print_stack(stack);
     Symbol b;
 
     unsigned opening_parenthesis_cnt = 0;
@@ -901,7 +901,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         if (incoming_function_call())
         {
             // Function calls
-            DEBUG("Incoming function call");
+            VERBOSE_OUT("Incoming function call");
             bool should_end = this->parent_parser_handle_function_call(exp_end_marker, right_derivation_sequence, stack);
             if (should_end)
             {
@@ -914,7 +914,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         else if (curr_token == TokenType::T_LBRACKET || curr_token == TokenType::T_LBRACE)
         {
             // Array literals
-            DEBUG("Incoming array literal");
+            VERBOSE_OUT("Incoming array literal");
 
             // Skip the left bracket
             TokenType start_symbol = curr_token.get_type();
@@ -934,7 +934,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         else if (this->incoming_array_subscript())
         {
             // Array subscripts
-            DEBUG("Incoming array subscript");
+            VERBOSE_OUT("Incoming array subscript");
             bool should_end = this->parent_parser_handle_array_subscript(exp_end_marker,
                                                                          right_derivation_sequence,
                                                                          stack);
@@ -950,7 +950,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         else if ((!this->knows_token(curr_token) || curr_token == TokenType::T_IDENTIFIER) && !is_end(curr_token, exp_end_marker))
         {
             // Identifiers, object chains
-            DEBUG("Incoming identifier structure");
+            VERBOSE_OUT("Incoming identifier structure");
 
             bool should_end = this->parent_parser_handle_id_constructs(exp_end_marker, right_derivation_sequence,
                                                                        stack);
@@ -991,7 +991,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
             throw SyntaxError("Walrus operator `:=` must be enclosed in parentheses");
         }
 
-        DEBUG("a: " + a + " b: " + b);
+        VERBOSE_OUT("a: " + a + " b: " + b);
         if (!prec_table.has_row(a) || !prec_table.has_col(b))
         {
             // std::cerr << "Expression parser: No operation defined for " << a << " and " << b << std::endl;
@@ -1000,7 +1000,7 @@ void ExpressionParser<TokenType>::precedence_analysis(const Symbol &exp_end_mark
         }
 
         PrecedenceTableOperation op = prec_table.get_operation(a, b);
-        DEBUG("Precedence operation: " + std::to_string(static_cast<int>(op)));
+        VERBOSE_OUT("Precedence operation: " + std::to_string(static_cast<int>(op)));
 
         switch (op)
         {
@@ -1104,13 +1104,13 @@ void ExpressionParser<TokenType>::parse_expression(const Symbol &exp_end_marker,
     // cleanup
     this->precedence_analysis(exp_end_marker, &seq);
 
-    DEBUG("obtained sequence is\n------------------");
+    VERBOSE_OUT("obtained sequence is\n------------------");
 
     for (const Rule &r : seq)
     {
-        DEBUG(r.to_string());
+        VERBOSE_OUT(r.to_string());
     }
-    DEBUG("------------------");
+    VERBOSE_OUT("------------------");
 
     std::vector<Rule> right_side_reversed = VectorUtils::reverse_copy(seq);
 

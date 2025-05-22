@@ -96,7 +96,7 @@ inline void PythonSemanticASTactions::perform_semantic_action(const Rule &r)
     static std::string current_method_name = "";
 
     // this->print_queue();
-    DEBUG("Performing semantic action for rule: " + rule.to_string());
+    VERBOSE_OUT("Performing semantic action for rule: " + rule.to_string());
 
     if (rule.is("STATEMENT", "CLASSDEF"))
     {

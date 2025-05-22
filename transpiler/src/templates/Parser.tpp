@@ -311,13 +311,13 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
         }
         else if (g.is_terminal(top))
         {
-            DEBUG("top (" + top + ") is terminal, equals current token? (" + this->current_token.get_value() + ")");
+            VERBOSE_OUT("top (" + top + ") is terminal, equals current token? (" + this->current_token.get_value() + ")");
             if (this->current_token.val_equals(top))
             {
-                DEBUG("terminal match: " + top + " and " + this->current_token.get_value());
+                VERBOSE_OUT("terminal match: " + top + " and " + this->current_token.get_value());
                 stack.pop();
                 this->next_token();
-                DEBUG("loaded next token: " + this->current_token.get_value());
+                VERBOSE_OUT("loaded next token: " + this->current_token.get_value());
             }
             else
             {
@@ -347,7 +347,7 @@ void Parser<TokenType>::predictive_analysis(const std::string &input, const std:
                     this->semantic_analyzer.semantic_analysis(r_copy);
                 }
 
-                DEBUG("Rule: " + r_copy.to_string());
+                VERBOSE_OUT("Rule: " + r_copy.to_string());
                 rule_cnt++;
                 stack.pop();
 

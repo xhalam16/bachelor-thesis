@@ -367,6 +367,22 @@ void PHPCodeGenerator::generate_class_def(const AST_Node *class_def)
     std::vector<std::pair<std::string, const SymtableElement *>> class_variables =
         this->get_current_class()->get_all_class_variables();
 
+    // sort by access specifiers
+    // first private, then protected, then public
+    // if equal, then alphabetically
+    std::sort(class_variables.begin(), class_variables.end(),
+              [](const std::pair<std::string, const SymtableElement *> &a,
+                 const std::pair<std::string, const SymtableElement *> &b)
+              {
+                  auto a_spec = a.second->access_specifier.value();
+                  auto b_spec = b.second->access_specifier.value();
+
+                  if (a_spec != b_spec)
+                      return a_spec > b_spec; // Descending by access specifier
+                  else
+                      return a.first < b.first; // Ascending alphabetically by name
+              });
+
     this->write("class ");
     this->generate(class_name);
     if (inheritance != nullptr)

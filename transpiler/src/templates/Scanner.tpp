@@ -263,13 +263,13 @@ void Scanner<TokenType>::handle_indentation()
     if (indent_count > prev_indent)
     {
         // Increase in indentation: push to stack and return INDENT
-        DEBUG("Increase in indentation: push to stack and return INDENT");
+        VERBOSE_OUT("Increase in indentation: push to stack and return INDENT");
         indent_stack.push(indent_count);
         indent_dedents_tokens.push(Token<TokenType>(TokenType::T_INDENT));
     }
     else if (indent_count < prev_indent)
     {
-        DEBUG("Decrease in indentation: pop from stack and return DEDENT");
+        VERBOSE_OUT("Decrease in indentation: pop from stack and return DEDENT");
         while (!indent_stack.empty() && indent_count < indent_stack.top())
         {
             indent_stack.pop();

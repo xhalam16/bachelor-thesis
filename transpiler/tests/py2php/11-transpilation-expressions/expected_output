@@ -25,9 +25,9 @@ public int $a;
 
 class B {
 public A $a;
+public array $arr;
 public array $assoc;
 public int $x;
-public array $arr;
     public function __construct(int $x)
     {
         $this->x = $x;
