@@ -1,3 +1,11 @@
+/**
+ * @file SymtableElement.hpp
+ * @brief Header file for the SymbolType and SymtableElement structures
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include <string>
 #include <forward_list>
@@ -7,6 +15,12 @@
 #include "SymbolTypeData.hpp"
 #include "semantics/core/AccessSpecifier.hpp"
 
+/**
+ * @struct SymbolType
+ * @brief Structure representing the type of a symbol in the symbol table
+ *
+ * @note This structure is used to represent different types of symbols, such as variables, functions, classes, etc.
+ */
 struct SymbolType
 {
     enum class SymbolTypeEnum
@@ -40,6 +54,11 @@ struct SymbolType
     bool is_reference() const;
 };
 
+/**
+ * @struct SymtableElement
+ *
+ * @brief Structure representing an element in the symbol table
+ */
 struct SymtableElement
 {
     SymbolType symbol_type;
@@ -69,6 +88,8 @@ struct SymtableElement
     void add_data_types(const std::unordered_set<DataType> &data_types);
 
     void set_data_types(const std::unordered_set<DataType> &data_types);
+
+    void add_array_types(const std::unordered_set<DataType> &data_types);
 
     bool has_unambiguous_data_type() const;
 

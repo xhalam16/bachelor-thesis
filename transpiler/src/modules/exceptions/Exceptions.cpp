@@ -1,3 +1,12 @@
+/**
+ * @file Expcetions.cpp
+ * @brief Implementation of the Expcetions class
+ * @see Expcetions.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #include "exceptions/Exceptions.hpp"
 
 PreprocessorError::PreprocessorError(const std::string &message)
@@ -52,6 +61,11 @@ EncapsulationError::EncapsulationError(const std::string &message)
 
 RedefinitionError::RedefinitionError(const std::string &message)
     : SemanticError("RedefinitionError: " + message, ErrorCode::SEMANTIC_REDEFINITION)
+{
+}
+
+ReturnError::ReturnError(const std::string &message)
+    : SemanticError("ReturnError: " + message, ErrorCode::SEMANTIC_RETURNS)
 {
 }
 

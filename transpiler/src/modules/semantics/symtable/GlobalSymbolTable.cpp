@@ -1,3 +1,11 @@
+/**
+ * @file GlobalSymbolTable.cpp
+ * @brief Implementation file for the GlobalSymbolTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/symtable/GlobalSymbolTable.hpp"
 
 std::unique_ptr<GlobalSymbolTable> GlobalSymbolTable::instance = nullptr;

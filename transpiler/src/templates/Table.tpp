@@ -1,3 +1,11 @@
+/**
+ * @file Table.tpp
+ * @brief Template implementation for the Table class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 
 #include "utils/Table.hpp"

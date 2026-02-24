@@ -1,3 +1,12 @@
+/**
+ * @file AST.cpp
+ * @brief Implementation of the AST class
+ * @see AST.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #include "parser/ast/AST.hpp"
 #include "utils/VectorUtils.hpp"
 #include <fstream>

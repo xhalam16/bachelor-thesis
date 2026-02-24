@@ -1,21 +1,33 @@
+/**
+ * @file PreprocessingStrategy.hpp
+ * @brief Header file for the PreprocessingStrategy interface
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
 #pragma once
 #include <string>
 #include "utils/Utility.hpp"
 
-enum class PreprocessingState
-{
-    IN_STRING,
-    IN_SINGLE_LINE_COMMENT,
-    IN_MULTI_LINE_COMMENT,
-    LOADING_CODE,
-
-    INITIAL
-};
-
+/**
+ * @interface PreprocessingStrategy
+ * @brief Interface for preprocessor specific operations
+ * @note Defines specific strategy methods for performing preprocessing that are language-specific
+ */
 class PreprocessingStrategy
 {
 
 protected:
+    enum class PreprocessingState
+    {
+        IN_STRING,
+        IN_SINGLE_LINE_COMMENT,
+        IN_MULTI_LINE_COMMENT,
+        LOADING_CODE,
+
+        INITIAL
+    };
+
     PreprocessingState state;
 
     void reset_state();

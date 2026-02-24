@@ -1,3 +1,11 @@
+/**
+ * @file DirectAccessStack.tpp
+ * @brief Template implementation for the DirectAccessStack class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #pragma once
 
 #include "utils/DirectAccessStack.hpp"

@@ -1,3 +1,11 @@
+/**
+ * @file PHPSemanticActions.cpp
+ * @brief Implementation file for the PHPSemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/PHPSemanticActions.hpp"
 #include <vector>
 #include <functional>
@@ -106,8 +114,13 @@ void PHPSemanticActions::add_builtin_features()
     // Exception class
     ClassSymbolTable *exception_table = new ClassSymbolTable("Exception");
     exception_table->add_class_variable("message", AccessSpecifier::PROTECTED, {DataType(DType::STRING)});
-    FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
-    exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
+    // FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
+    // exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
+
+    Param exception_msg("message", {DataType(DType::STRING)});
+    FunctionSymbolTable *ctor = new FunctionSymbolTable("__construct", exception_table);
+    exception_table->add_method("__construct", AccessSpecifier::PUBLIC, ctor, {exception_msg}, DataType(DType::VOID));
+
     global_table.add_class("Exception", exception_table);
 }
 
@@ -118,9 +131,65 @@ bool PHPSemanticActions::is_loop(const AST_Node *node) const
             node->get_value() == "ForStatement" || node->get_value() == "ForeachStatement");
 }
 
+bool PHPSemanticActions::is_division_op(const std::string &op) const
+{
+    return op == "/";
+}
+
 bool PHPSemanticActions::is_void_return_type(const AST_Node *return_type) const
 {
     return return_type->get_value() == "void";
+}
+
+void PHPSemanticActions::language_specific_function_call_check(const AST_Node *call) const
+{
+    if (call->get_value() == "intdiv")
+    {
+        // check for possible division by zero
+        const AST_Node *dividend = call->get_rightmost_child();
+        if (dividend && dividend->get_type() == Node::NUMBER)
+        {
+            if (dividend->get_value() == "0" || dividend->get_value() == "0.0")
+            {
+                throw ValueError("Division by zero");
+            }
+        }
+    }
+}
+
+void PHPSemanticActions::language_specific_unary_op_handler(const AST_Node *unary_op)
+{
+    if (unary_op->get_value() == "new")
+    {
+        this->perform_semantic_action(unary_op->get_child(0));
+    }
+}
+
+void PHPSemanticActions::language_specific_statement_handler(const AST_Node *statement)
+{
+    const std::string &val = statement->get_value();
+
+    if (val == "WhileStatement")
+    {
+        if (!this->semantic_condition(statement->get_child(0)))
+        {
+            throw TypeError("Type incompatibility detected in condition");
+        }
+
+        this->perform_semantic_action(statement->get_child(1)); // Block
+    }
+    else if (val == "ForStatement")
+    {
+        this->semantic_for_loop(statement);
+    }
+    else if (val == "ForeachStatement")
+    {
+        this->semantic_foreach_loop(statement);
+    }
+    else if (val == "echo")
+    {
+        this->semantic_echo(statement);
+    }
 }
 
 void PHPSemanticActions::semantic_method_def(const AST_Node *definition)
@@ -142,12 +211,11 @@ void PHPSemanticActions::semantic_method_def(const AST_Node *definition)
         throw SemanticError("Constructor cannot have a return type");
     }
 
+    // this->current_symbol_table = this->global_symbol_table.get_function_symbol_table(name);
+    this->set_current_table(this->backup_table()->get_method_symbol_table(name));
     this->ensure_return_all_paths(definition);
 
     const AST_Node *methodBody = definition->get_rightmost_child();
-
-    // this->current_symbol_table = this->global_symbol_table.get_function_symbol_table(name);
-    this->set_current_table(this->backup_table()->get_method_symbol_table(name));
     this->perform_semantic_action(methodBody);
     this->set_current_table(&this->global_table());
 }
@@ -194,39 +262,70 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
     // 2. Determine type of operation
     // 3. Return the result type
 
-    DType left_type = left.type_name;
-    DType right_type = right.type_name;
+    // DType left_type = left.type_name;
+    // DType right_type = right.type_name;
 
-    if (op == "=")
+    if (strict_assign)
+    {
+        if (left.type_name == DType::ANY)
+        {
+            return right.type_name;
+        }
+        else if (right.type_name == DType::ANY)
+        {
+            return left.type_name;
+        }
+    }
+    else
+    {
+        if (left.type_name == DType::ANY || right.type_name == DType::ANY)
+        {
+            return DType::ANY;
+        }
+    }
+
+    if (this->is_pure_assign_op(op))
     {
         if (!strict_assign)
         {
-            return right_type;
+            // This is assignment without any type checking
+            return right.type_name;
         }
-        if (left_type == DType::CLASS_INSTANCE && right_type == DType::CLASS_INSTANCE)
+        if (left.is_class_instance() && right.is_class_instance())
         {
             // Check and potential polymorphism
+
             if (right.is_polymorphic_assignable(left))
             {
-                return right_type;
+                return left.type_name;
             }
 
             return DType::UNKNOWN;
         }
 
-        if (left_type == right_type)
+        if (left == right)
         {
-            return left_type;
+            return left.type_name;
         }
 
-        if (left_type == DType::FLOAT && right_type == DType::INT)
+        if (left.is_float() && right.is_int())
         {
             return DType::FLOAT; // Allow implicit promotion from INT to FLOAT
         }
 
-        if (left_type == DType::BOOL && (right_type == DType::INT || right_type == DType::FLOAT))
+        if (left.is_bool() && right.is_truthy())
         {
             return DType::BOOL;
+        }
+
+        if (left.is_array() || left.is_dict())
+        {
+            // Array and dict are compatible with each other
+            // Because php has only one type of array
+            if (right.is_array() || right.is_dict())
+            {
+                return left.type_name;
+            }
         }
 
         return DType::UNKNOWN;
@@ -235,17 +334,22 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
     {
         // +=, -=, *=, /=
         DType d = this->determine_type(left, right, op.substr(0, 1));
-        return d;
+        if (d == DType::UNKNOWN)
+        {
+            return DType::UNKNOWN;
+        }
+
+        return left.type_name;
     }
 
     if (is_arithmetic_op(op))
     {
-        bool left_side_numeric = left_type == DType::INT || left_type == DType::FLOAT;
-        bool right_side_numeric = right_type == DType::INT || right_type == DType::FLOAT;
+        bool left_side_numeric = left.is_numeric();
+        bool right_side_numeric = right.is_numeric();
 
         if (left_side_numeric && right_side_numeric)
         {
-            if (left_type == DType::INT && right_type == DType::INT)
+            if (left.is_int() && right.is_int())
             {
                 if (op == "/")
                 {
@@ -253,7 +357,7 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
                 }
                 return DType::INT;
             }
-            else if (left_type == DType::FLOAT || right_type == DType::FLOAT)
+            else if (left.is_float() || right.is_float())
             {
                 return DType::FLOAT;
             }
@@ -267,11 +371,11 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
         {
             // Compatibility:
             // INT op INT, INT op FLOAT, FLOAT op INT, FLOAT op FLOAT, STRING op STRING
-            if ((left_type == DType::INT && right_type == DType::INT) ||
-                (left_type == DType::INT && right_type == DType::FLOAT) ||
-                (left_type == DType::FLOAT && right_type == DType::INT) ||
-                (left_type == DType::FLOAT && right_type == DType::FLOAT) ||
-                (left_type == DType::STRING && right_type == DType::STRING))
+            if ((left.is_int() && right.is_int()) ||
+                (left.is_int() && right.is_float()) ||
+                (left.is_float() && right.is_int()) ||
+                (left.is_float() && right.is_float()) ||
+                (left.is_string() && right.is_string()))
             {
                 return DType::BOOL;
             }
@@ -293,8 +397,8 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
         //     return DType::UNKNOWN;
         // }
         // INT and FLOAT can be implicitly converted to BOOL
-        bool left_bool = left_type == DType::BOOL || left_type == DType::INT || left_type == DType::FLOAT;
-        bool right_bool = right_type == DType::BOOL || right_type == DType::INT || right_type == DType::FLOAT;
+        bool left_bool = left.is_truthy();
+        bool right_bool = right.is_truthy();
 
         if (left_bool && right_bool)
         {
@@ -308,14 +412,15 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &left, 
         // Compatibility:
         // STRING . STRING
 
-        if (left_type == DType::STRING && right_type == DType::STRING)
+        if (left.is_string() && right.is_string())
         {
             return DType::STRING;
         }
     }
     else if (op == "|" || op == "&")
     {
-        if (left_type == DType::INT && right_type == DType::INT)
+        if (left.is_numeric() &&
+            right.is_int())
         {
             return DType::INT;
         }
@@ -331,6 +436,10 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &operan
     // 1. Determine type of operand
     // 2. Determine type of operation
     // 3. Return the result type
+    if (operand.type_name == DType::ANY)
+    {
+        return DType::ANY;
+    }
 
     if (op == "!")
     {
@@ -349,7 +458,7 @@ DataType::DataTypeEnum PHPSemanticActions::determine_type(const DataType &operan
 
         // This means indexing into some variable of DataType operand
         // We can only index into arrays or dictionaries
-        if (operand.type_name == DType::ARRAY || operand.type_name == DType::DICTIONARY)
+        if (operand.is_array() || operand.is_dict())
         {
             return operand.type_name;
         }
@@ -388,8 +497,10 @@ void PHPSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     const AST_Node *increment = for_loop->get_child(2);
     const AST_Node *block = for_loop->get_child(3);
 
+    bool has_condition = condition->get_children_count() > 0;
+
     this->perform_semantic_action(init);
-    if (!this->semantic_condition(condition))
+    if (has_condition && !this->semantic_condition(condition))
     {
         throw TypeError("Type incompatibility detected in condition");
     }
@@ -455,143 +566,5 @@ void PHPSemanticActions::semantic_echo(const AST_Node *echo_stmt)
         {
             throw TypeError("Argument #" + std::to_string(i + 1) + " in echo is of incompatible type");
         }
-    }
-}
-
-void PHPSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
-{
-    // Logic for choosing action based on rule
-    // We need to check the rule and perform the appropriate action
-    // const AST &program_ast = determinant;
-    if (determinant == nullptr)
-    {
-        // Noop
-        // throw std::runtime_error("Internal error: Null determinant in semantic action");
-        return;
-    }
-
-    const AST_Node *const &ast = determinant;
-
-    std::cout << "performing semantic action on " << ast->get_value() << " with type "
-              << static_cast<int>(ast->get_type()) << std::endl;
-
-    Node type = ast->get_type();
-
-    switch (type)
-    {
-    case Node::ASSIGN:
-    {
-        this->semantic_assign(ast);
-        break;
-    }
-    case Node::VARIABLE:
-    case Node::ARRAY_ACCESS:
-    {
-        this->infer_type(ast);
-        break;
-    }
-    case Node::EXPRESSION:
-    {
-        this->variables_exist(ast);
-        break;
-    }
-    case Node::BIN_OP:
-    case Node::UN_OP:
-    {
-        // this->variables_exist(ast);
-        if (ast->get_value() == "new")
-        {
-            this->perform_semantic_action(ast->get_child(0));
-        }
-
-        this->infer_type(ast);
-        break;
-    }
-    case Node::FUNCTION:
-    {
-        this->semantic_function_def(ast);
-        break;
-    }
-    case Node::METHOD:
-    {
-        this->semantic_method_def(ast);
-        break;
-    }
-
-    case Node::BLOCK:
-    {
-        for (size_t i = 0; i < ast->get_children_count(); i++)
-        {
-            this->perform_semantic_action(ast->get_child(i));
-        }
-        break;
-    }
-    case Node::STATEMENT:
-    {
-        const std::string &val = ast->get_value();
-        if (val == "return")
-        {
-            this->semantic_return(ast);
-        }
-        else if (val == "global")
-        {
-            this->semantic_global(ast);
-        }
-        else if (val == "WhileStatement")
-        {
-            if (!this->semantic_condition(ast->get_child(0)))
-            {
-                throw TypeError("Type incompatibility detected in condition");
-            }
-
-            this->perform_semantic_action(ast->get_child(1)); // Block
-        }
-        else if (val == "TryCatchFinallyStatement")
-        {
-            this->semantic_try_catch_finally(ast);
-        }
-        else if (val == "Throw")
-        {
-            this->semantic_throw(ast);
-        }
-        else if (val == "IfStatement")
-        {
-            this->semantic_if_statement(ast);
-        }
-        else if (val == "ForStatement")
-        {
-            this->semantic_for_loop(ast);
-        }
-        else if (val == "ForeachStatement")
-        {
-            this->semantic_foreach_loop(ast);
-        }
-        else if (val == "break" || val == "continue")
-        {
-            if (!this->is_inside_loop(ast))
-            {
-                throw SyntaxError("Detected " + val + " statement outside of loop");
-            }
-        }
-        else if (val == "echo")
-        {
-            this->semantic_echo(ast);
-        }
-
-        break;
-    }
-    case Node::CLASSDEF:
-    {
-        this->semantic_class_def(ast);
-        break;
-    }
-    case Node::FUNCTION_CALL:
-    {
-        this->semantic_function_call(ast);
-        break;
-    }
-
-    default:
-        break;
     }
 }

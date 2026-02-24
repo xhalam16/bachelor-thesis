@@ -1,3 +1,12 @@
+/**
+ * @file SymbolTable.cpp
+ * @brief Implementation of the SymbolTable class
+ * @see SymbolTable.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/symtable/core/SymbolTable.hpp"
 
 bool SymbolTable::entry_exists(const std::string &name) const

@@ -1,0 +1,39 @@
+# Ex. 1a: Classes exceptions php -> py
+./phpy_transpiler -i examples/classes_exceptions/out.php
+
+# Ex. 1b: Classes exceptions py -> php
+./phpy_transpiler -i examples/classes_exceptions/in.py
+(./phpy_transpiler -i output.py)
+
+
+# Ex. 2a: Recursion conditions php -> py
+./phpy_transpiler -i examples/recursion_conditions_echo/in.php
+
+# Ex. 2a: Recursion conditions py -> php
+./phpy_transpiler -i examples/recursion_conditions_echo/out.py
+
+
+# Ex. 3a: Complex program php -> py
+./phpy_transpiler -i examples/complex_program_eshop/out.php
+
+
+# Ex. 3a: Complex program py -> php
+./phpy_transpiler -i examples/complex_program_eshop/out.py
+(./phpy_transpiler -i output.py)
+
+
+# Ex. 4: Semantic error - type inference
+./phpy_transpiler -i tests/php2py/13-semantic-type-inference/input3.php
+
+./phpy_transpiler -i tests/php2py/13-semantic-type-inference/input4.php
+
+# Ex. 4: Semantic error - access modifiers
+./phpy_transpiler -i tests/php2py/11-semantic-access_modifiers/input.php
+
+
+# Ex. 5: PHP require
+./phpy_transpiler -i tests/php2py/01-preprocessor-require/input.php
+
+# Ex. 6: Expressions
+./phpy_transpiler -i tests/py2php/11-transpilation-expressions/input.py
+./phpy_transpiler -i tests/php2py/12-transpilation-expressions/input.php

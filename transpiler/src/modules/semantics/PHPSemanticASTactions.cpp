@@ -1,3 +1,11 @@
+/**
+ * @file PHPSemanticASTactions.cpp
+ * @brief Implementation file for the PHPSemanticASTactions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/PHPSemanticASTactions.hpp"
 #include <iostream>
 #include "utils/StrUtils.hpp"
@@ -6,6 +14,11 @@ PHPSemanticASTactions::PHPSemanticASTactions(const std::string &root_value) : Se
                                                                               preincrement_decrement(false)
 
 {
+}
+
+Language PHPSemanticASTactions::lang() const
+{
+    return Language::PHP;
 }
 
 inline void PHPSemanticASTactions::postfix_operator(const std::string &op)
@@ -105,6 +118,12 @@ std::unordered_set<DataType> PHPSemanticASTactions::types_from_string(const std:
     return DataType::from_string(type_str, Language::PHP);
 }
 
+bool PHPSemanticASTactions::is_ctor_name(const std::string &name) const
+{
+    // Constructor name in PHP is the same as the class name
+    return name == "__construct";
+}
+
 void PHPSemanticASTactions::ast_handle_param(AST_Node *param)
 {
     this->append(param, QDIR::BACK);
@@ -127,27 +146,23 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 {
 
     const Rule &rule = determinant;
-    // const std::string rule_key = rule.key();
-    // std::cout << std::endl;
+    VERBOSE_OUT("Performing semantic action for rule: " + rule.to_string());
     // this->print_queue();
-    // std::cout << "rule key: " << rule_key << std::endl;
+
     static AST_Node *helper_ptr = nullptr;
     static std::stack<AST_Node *> if_nodes;
     static std::stack<AST_Node *> try_nodes;
     static AST_Node *block_ptr = nullptr; // Used for class body
 
-    // if (rule_key == "STATEMENT->CLASSDEF")
     if (rule.is("STATEMENT", "CLASSDEF"))
     {
         this->ast_STATEMENT_CLASSDEF();
     }
-    // else if (rule_key == "CLASSDEF->class CLASSNAME INHERITANCE CLASSB")
     else if (rule.is("CLASSDEF", "class", "CLASSNAME", "INHERITANCE", "CLASSB"))
     {
         // store inheritance node in helper_ptr
         block_ptr = this->ast_CLASSDEF_CLASSNAME_INHERITANCE_CLASSB(&helper_ptr);
     }
-    // else if (rule_key == "CLASSNAME->IDENTIFIER")
     else if (rule.is("CLASSNAME", "IDENTIFIER"))
     {
         // Change only if it is not already inheritance
@@ -156,18 +171,15 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             // next_id = IDType::CLASS_NAME;
             this->set_next_id_type(IDType::CLASS_NAME);
     }
-    // else if (rule_key == "CLASSPROPERTY->DATATYPE VARIABLE ;")
     else if (rule.is("CLASSPROPERTY", "DATATYPE", "VARIABLE", ";"))
     {
         this->set_next_id_type(IDType::CLASS_VARIABLE);
     }
-    // else if (rule_key == "IDENTIFIER->identifier")
     else if (rule.is("IDENTIFIER", "identifier"))
     {
         const std::string &id_value = rule.get_terminal_substitution("identifier");
         this->ast_IDENTIFIER_identifier(id_value);
     }
-    // else if (rule_key == "INHERITANCE->extends CLASSNAME")
     else if (rule.is("INHERITANCE", "extends", "CLASSNAME"))
     {
         this->ast_INHERITANCE_extends_CLASSNAME();
@@ -175,7 +187,6 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         // this->next_id_type = IDType::INHERITANCE;
         this->set_next_id_type(IDType::INHERITANCE);
     }
-    // else if (rule_key == "INHERITANCE->eps")
     else if (rule.is("INHERITANCE", ""))
     {
         this->pop();
@@ -188,7 +199,6 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         const std::string &mod = rule.get_lead_symbol();
         this->ast_ACCESSMODIFIER(mod, block_ptr);
     }
-    // else if (rule_key == "DATATYPE->? TYPENAME")
     else if (rule.is("DATATYPE", "?", "TYPENAME"))
     {
         // this->next_datatype_nullable = true;
@@ -201,7 +211,6 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         const std::string &type = rule.get_lead_symbol();
         this->ast_DATATYPE(type);
     }
-    // else if (rule_key == "RETURNTYPESPEC->eps")
     else if (rule.is("RETURNTYPESPEC", ""))
     {
         // delete this->get_queue_back();
@@ -209,7 +218,6 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         return_type->remove_self_from_parent();
         // delete return_type;
     }
-    // else if (rule_key == "CLASSBODY->eps")
     else if (rule.is("CLASSBODY", ""))
     {
         // Reset the access specifier
@@ -231,17 +239,12 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
         // this->expression_operator_expression("!", false);
     }
-    // else if (rule_key == "OPERAND->INCREMENTDECREMENT VARIABLE VARIABLELVALUETRANSFORM")
     else if (rule.is("OPERAND", "INCREMENTDECREMENT", "VARIABLE", "VARIABLELVALUETRANSFORM"))
     {
         this->preincrement_decrement = true;
         // this->next_id_expression = true;
         this->set_next_id_expression(true);
-
-        // this->expression_operator_expression("++", false);
-        // this->pop_identifier();
     }
-    // else if (rule_key == "EXPRESSION->OPERAND" || rule_key == "EXPRESSIONREST->eps")
     else if (rule.is("EXPRESSION", "OPERAND") || rule.is("EXPRESSIONREST", ""))
     {
         // this->next_id_expression = false;
@@ -254,37 +257,31 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             this->add_to_queue(operand);
         }
     }
-    // else if (rule_key == "NUMBER->number")
     else if (rule.is("NUMBER", "number"))
     {
         const std::string &number_value = rule.get_terminal_substitution("number");
         this->ast_LITERAL_literal(number_value, Node::NUMBER);
     }
-    // else if (rule_key == "BOOLEAN->true")
     else if (rule.get_lhs() == "BOOLEAN")
     {
         const std::string &bool_value = rule.get_lead_symbol();
         this->ast_LITERAL_literal(bool_value, Node::BOOLEAN);
     }
-    // else if (rule_key == "STRING->String")
     else if (rule.is("STRING", "String"))
     {
         const std::string &string_value = rule.get_terminal_substitution("String");
         this->ast_LITERAL_literal(string_value, Node::STRING);
     }
-    // else if (rule_key == "NULL->null")
     else if (rule.is("NULL", "null"))
     {
         this->ast_LITERAL_literal("null", Node::NIL);
     }
 
-    // else if (rule_key == "VARIABLE->$ IDENTIFIER")
     else if (rule.is("VARIABLE", "$", "IDENTIFIER"))
     {
         // this->next_identifier_variable = true;
         this->set_next_identifier_variable(true);
     }
-    // else if (rule_key == "FUNCDEFNAME->IDENTIFIER")
     else if (rule.is("FUNCDEFNAME", "IDENTIFIER"))
     {
         // this->next_id_func_def_name = true;
@@ -293,14 +290,12 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             // this->next_id_type = IDType::FUNC_NAME;
             this->set_next_id_type(IDType::FUNC_NAME);
     }
-    // else if (rule_key == "OPERAND->VARIABLE VARIABLELVALUETRANSFORM POSTINCDEC")
     else if (rule.is("OPERAND", "VARIABLE", "VARIABLELVALUETRANSFORM", "POSTINCDEC"))
     {
         // this->next_id_expression = true;
         this->set_next_id_expression(true);
         // this->next_id_type = IDType::OPERAND;
     }
-    // else if (rule_key == "VARIABLELVALUETRANSFORM->eps")
     else if (rule.is("VARIABLELVALUETRANSFORM", ""))
     {
         // Pop the identifier since there is no transformation
@@ -310,7 +305,6 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             this->preincrement_decrement = false;
         }
     }
-    // else if (rule_key == "OBJECTACCESSREST->eps")
     else if (rule.is("OBJECTACCESSREST", ""))
     {
         if (this->preincrement_decrement)
@@ -321,30 +315,24 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         // this->next_id_expression = false;
     }
 
-    // else if (rule_key == "POSTINCDEC->eps")
     else if (rule.is("POSTINCDEC", ""))
     {
         if (this->get_queue().size() > 0 &&
-            this->get_queue_back(false)->get_type() != Node::EXPRESSION)
+            this->get_queue_back(false)->get_type() != Node::EXPRESSION && this->get_queue_back(false)->get_type() != Node::BLOCK)
             this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "POSTINCDEC->INCREMENTDECREMENT")
     else if (rule.is("POSTINCDEC", "INCREMENTDECREMENT"))
     {
         // this->next_id_expression = true;
         this->set_next_id_expression(true);
     }
-    // else if (rule_key == "VARIABLELVALUETRANSFORM->OBJECTPROPERTYSELECT" ||
-    //          rule_key == "OBJECTACCESSREST->-> IDENTIFIER CALLACCESSSUBSCRIPT OBJECTACCESSREST")
     else if (rule.is("VARIABLELVALUETRANSFORM", "OBJECTPROPERTYSELECT") ||
-             rule.is("OBJECTACCESSREST", "->", "IDENTIFIER", "CALLACCESSSUBSCRIPT", "OBJECTACCESSREST"))
+             rule.is("OBJECTACCESSREST", "OBJECTPROPERTYSELECT") ||
+             rule.is("OBJECTACCESSREST", "CALLACCESSSUBSCRIPT"))
     {
-        // this->next_id_expression = false;
         this->set_next_id_expression(false);
-        // this->next_id_type = IDType::OBJECT_PROPERTY;
         this->set_next_id_type(IDType::OBJECT_PROPERTY);
     }
-    // else if (rule_key == "INCREMENTDECREMENT->++" || rule_key == "INCREMENTDECREMENT->--")
     else if (rule.is("INCREMENTDECREMENT", "++") || rule.is("INCREMENTDECREMENT", "--"))
     {
         // postfix increment
@@ -352,22 +340,17 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         this->ast_increment_decrement(op);
         // this->postfix_operator(op);
     }
-    // else if (rule_key == "COMMAND->WHILESTATEMENT")
     else if (rule.is("COMMAND", "WHILESTATEMENT"))
     {
         this->ast_COMMAND_WHILESTATEMENT();
     }
-    // else if (rule_key == "BRACEDBODY->{ BODY }")
     else if (rule.is("BRACEDBODY", "{", "BODY", "}"))
     {
         // this->body_count++;
         this->increment_body_count();
     }
-    // else if (rule_key == "BODY->eps")
     else if (rule.is("BODY", ""))
     {
-        // QDIR dir = this->next_body_end_functiondef ? QDIR::FRONT : QDIR::BACK;
-        // this->body_count--;
         this->decrement_body_count();
         this->pop(QDIR::BACK); // Pop the body node
 
@@ -378,32 +361,27 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             this->set_current_function_symbol_table(nullptr);
         }
     }
-    // else if (rule_key == "COMMAND->IFSTATEMENT")
     else if (rule.is("COMMAND", "IFSTATEMENT"))
     {
         // if_ptr = this->ast_COMMAND_IFSTATEMENT();
         if_nodes.push(this->ast_COMMAND_IFSTATEMENT());
     }
-    // else if (rule_key == "ELSEIFSTATEMENT->else if ( CONDITIONIFWHILE ) BRACEDBODY")
-    else if (rule.is("ELSEIFSTATEMENT", "else", "if", "(", "CONDITIONIFWHILE", ")", "BRACEDBODY"))
+    else if (rule.is("ELSEIFSTATEMENT", "else if", "(", "CONDITIONIFWHILE", ")", "BRACEDBODY"))
     {
         this->ast_ELSEIFSTATEMENT(if_nodes.top());
     }
-    // else if (rule_key == "ELSESTATEMENT->eps")
     else if (rule.is("ELSESTATEMENT", ""))
     {
         // this->pop();
         // if_ptr = nullptr;
         if_nodes.pop();
     }
-    // else if (rule_key == "ELSESTATEMENT->else BRACEDBODY")
     else if (rule.is("ELSESTATEMENT", "else", "BRACEDBODY"))
     {
         this->ast_ELSESTATEMENT(if_nodes.top());
         // if_ptr = nullptr;
         if_nodes.pop();
     }
-    // else if (rule_key == "STATEMENT->FUNCTIONDEF" || rule_key == "METHOD->FUNCTIONDEF")
     else if (rule.is("STATEMENT", "FUNCTIONDEF") || rule.is("METHOD", "FUNCTIONDEF"))
     {
         helper_ptr = this->ast_FUNCTIONDEF();
@@ -414,18 +392,16 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             this->set_next_id_type(IDType::METHOD_NAME);
         }
     }
-    // else if (rule_key == "FUNCTIONBODY->BRACEDBODY")
     else if (rule.is("FUNCTIONBODY", "BRACEDBODY"))
     {
         // this->last_body_end_functiondef = true;
         this->set_last_body_end_functiondef(true);
+        this->fill_symtable("", IDType::FUNC_BODY);
     }
-    // else if (rule_key == "RETURNSTATEMENT->return RETVALUE")
     else if (rule.is("RETURNSTATEMENT", "return", "RETVALUE"))
     {
         helper_ptr = this->ast_RETURNSTATEMENT();
     }
-    // else if (rule_key == "RETVALUE->eps")
     else if (rule.is("RETVALUE", ""))
     {
         // ensure that no dangling return value is present if the return is empty
@@ -434,49 +410,34 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
             helper_ptr->clear_children();
         helper_ptr = nullptr;
     }
-    // else if (rule_key == "PARAMETERS->eps" || rule_key == "PARAMETERSREST->eps")
     else if (rule.is("PARAMETERS", "") || rule.is("PARAMETERSREST", ""))
     {
-        std::cout << "helper ptr has value: " << helper_ptr->get_value() << std::endl;
-        const AST_Node *p = helper_ptr->get_parent();
         helper_ptr = nullptr;
-        p->print();
     }
-    // else if (rule_key == "PARAMETERS->DATATYPE VARIABLE PARAMETERSREST" ||
-    //          rule_key == "PARAMETERSREST->, DATATYPE VARIABLE PARAMETERSREST")
-    else if (rule.is("PARAMETERS", "DATATYPE", "VARIABLE", "PARAMETERSREST") ||
-             rule.is("PARAMETERSREST", ",", "DATATYPE", "VARIABLE", "PARAMETERSREST"))
+    else if (rule.is("PARAMETERS", "PARAMETER", "PARAMETERSREST") ||
+             rule.is("PARAMETERSREST", ",", "PARAMETER", "PARAMETERSREST"))
     {
-        // this->next_id_parameter = true;
-        // this->next_id_type = IDType::PARAMETER;
         this->set_next_id_type(IDType::PARAMETER);
         this->ast_PARAMETER(helper_ptr);
     }
-    // else if (rule_key == "GLOBALSTATEMENT->global VARIABLE GLOBALSTATEMENTREST")
     else if (rule.is("GLOBALSTATEMENT", "global", "VARIABLE", "GLOBALSTATEMENTREST"))
     {
 
         ast_GLOBAL();
-        // this->next_id_type = IDType::GLOBAL;
         this->set_next_id_type(IDType::GLOBAL);
     }
-    // else if (rule_key == "GLOBALSTATEMENTREST->, VARIABLE GLOBALSTATEMENTREST")
     else if (rule.is("GLOBALSTATEMENTREST", ",", "VARIABLE", "GLOBALSTATEMENTREST"))
     {
-        // this->next_id_type = IDType::GLOBAL;
         this->set_next_id_type(IDType::GLOBAL);
     }
-    // else if (rule_key == "GLOBALSTATEMENTREST->eps")
     else if (rule.is("GLOBALSTATEMENTREST", ""))
     {
         this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "FUNCTIONCALL->IDENTIFIER ( ARGUMENTS )")
     else if (rule.is("FUNCTIONCALL", "IDENTIFIER", "(", "ARGUMENTS", ")"))
     {
         this->ast_FUNCTIONCALL();
     }
-    // else if (rule_key == "ARGUMENTSREST->eps" || rule_key == "ARGUMENTS->eps")
     else if (rule.is("ARGUMENTSREST", "") || rule.is("ARGUMENTS", ""))
     {
         AST_Node *arguments = this->get_queue_back();
@@ -493,42 +454,33 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
         // this->pop(QDIR::BACK);
     }
 
-    // else if (rule_key == "EXPRESSIONARGS->EXPRESSION")
     else if (rule.is("EXPRESSIONARGS", "EXPRESSION"))
     {
         this->ast_FUNCTION_ARGUMENT();
     }
-    // else if (rule_key == "COMMAND->TRYCATCHSTATEMENT")
     else if (rule.is("COMMAND", "TRYCATCHSTATEMENT"))
     {
         try_nodes.push(this->ast_TRYSTATEMENT());
     }
-    // else if (rule_key == "CATCHSTATEMENTLIST->CATCHSTATEMENT CATCHSTATEMENTLISTOPT" ||
-    //          rule_key == "CATCHSTATEMENTLISTOPT->CATCHSTATEMENT CATCHSTATEMENTLISTOPT")
-    else if (rule.is("CATCHSTATEMENTLIST", "CATCHSTATEMENT", "CATCHSTATEMENTLISTOPT") ||
-             rule.is("CATCHSTATEMENTLISTOPT", "CATCHSTATEMENT", "CATCHSTATEMENTLISTOPT"))
+    else if (rule.is("CATCHSTATEMENTLIST", "CATCHSTATEMENT", "CATCHSTATEMENTLISTOPT"))
     {
         this->ast_CATCHSTATEMENT(try_nodes.top());
         // this->next_id_type = IDType::DATATYPE;
         this->set_next_id_type(IDType::DATATYPE);
     }
-    // else if (rule_key == "VAROREPS->eps")
     else if (rule.is("VAROREPS", ""))
     {
         this->pop(QDIR::BACK);
         // this->next_id_type = IDType::NONE;
         this->set_next_id_type(IDType::NONE);
     }
-    // else if (rule_key == "CATCHSTATEMENTLISTOPT->eps")
     else if (rule.is("CATCHSTATEMENTLISTOPT", ""))
     {
     }
-    // else if (rule_key == "FINALLYSTATEMENTOPTIONAL->eps")
     else if (rule.is("FINALLYSTATEMENTOPTIONAL", ""))
     {
         try_nodes.pop();
     }
-    // else if (rule_key == "FINALLYSTATEMENT->finally BRACEDBODY")
     else if (rule.is("FINALLYSTATEMENT", "finally", "BRACEDBODY"))
     {
         if (try_nodes.empty())
@@ -540,56 +492,46 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
         try_nodes.pop();
     }
-    // else if (rule_key == "COMMAND->THROWSTATEMENT ;")
     else if (rule.is("COMMAND", "THROWSTATEMENT", ";"))
     {
         this->ast_THROWSTATEMENT();
     }
-    // else if (rule_key == "ARRAY->INDEXEDARRAY")
     else if (rule.is("ARRAY", "INDEXEDARRAY"))
     {
         this->change_value_back("IndexedArray", Node::ARRAY, false);
     }
-    // else if (rule_key == "ARRAY->ASSOCIATIVEARRAY")
     else if (rule.is("ARRAY", "ASSOCIATIVEARRAY"))
     {
-        // AST_Node *arr = this->make_tree("AssociativeArray", Node::DICT);
 
         // this->append(arr, QDIR::BACK, true, true);
         this->change_value_back("AssociativeArray", Node::DICT, false);
     }
-    // else if (rule_key == "KEYVALUEPAIRS->KEYVALUEPAIR KEYVALUEPAIRSREST" ||
-    //          rule_key == "KEYVALUEPAIRSREST->, KEYVALUEPAIR KEYVALUEPAIRSREST")
+
     else if (rule.is("KEYVALUEPAIRS", "KEYVALUEPAIR", "KEYVALUEPAIRSREST") ||
              rule.is("KEYVALUEPAIRSREST", ",", "KEYVALUEPAIR", "KEYVALUEPAIRSREST"))
     {
         this->ast_DICT_ELEMENT();
     }
-    // else if (rule_key == "KEYVALUEPAIRSREST->eps")
+
     else if (rule.is("KEYVALUEPAIRSREST", ""))
     {
         this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "ARRAYELEMENTS->EXPRESSIONARRAY ARRAYELEMENTSREST" ||
-    //          rule_key == "ARRAYELEMENTSREST->, EXPRESSIONARRAY ARRAYELEMENTSREST")
+
     else if (rule.is("ARRAYELEMENTS", "EXPRESSIONARRAY", "ARRAYELEMENTSREST") ||
              rule.is("ARRAYELEMENTSREST", ",", "EXPRESSIONARRAY", "ARRAYELEMENTSREST"))
     {
         this->ast_ARRAY_ELEMENT();
     }
-    // else if (rule_key == "ARRAYELEMENTSREST->eps")
     else if (rule.is("ARRAYELEMENTSREST", ""))
     {
         this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "ARRAYELEMENTS->eps" || rule_key == "KEYVALUEPAIRS->eps")
     else if (rule.is("ARRAYELEMENTS", "") || rule.is("KEYVALUEPAIRS", ""))
     {
         this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "VARIABLELVALUETRANSFORM->ARRAYACCESSLIST" ||
-    //          rule_key == "CALLACCESSSUBSCRIPT->ARRAYACCESSLIST" ||
-    //          rule_key == "ARRAYACCESSLISTREST->SUBSCRIPT ARRAYACCESSLISTREST")
+
     else if (rule.is("VARIABLELVALUETRANSFORM", "ARRAYACCESSLIST") ||
              rule.is("CALLACCESSSUBSCRIPT", "ARRAYACCESSLIST") ||
              rule.is("ARRAYACCESSLISTREST", "SUBSCRIPT", "ARRAYACCESSLISTREST"))
@@ -602,74 +544,63 @@ inline void PHPSemanticASTactions::perform_semantic_action(const Rule &determina
 
         this->ast_INDEX();
     }
-    // else if (rule_key == "FORSTATEMENT->FORLOOP")
+
     else if (rule.is("FORSTATEMENT", "FORLOOP"))
     {
         this->ast_COMMAND_FORLOOP();
     }
-    // else if (rule_key == "INITPART->eps" ||
-    //          rule_key == "TESTPART->eps" ||
-    //          rule_key == "UPDATEPART->eps")
+
     else if (rule.is("INITPART", "") ||
              rule.is("TESTPART", "") ||
              rule.is("UPDATEPART", ""))
     {
         this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "FORSTATEMENT->FOREACHLOOP")
+
     else if (rule.is("FORSTATEMENT", "FOREACHLOOP"))
     {
         this->ast_COMMAND_FOREACHLOOP();
     }
-    // else if (rule_key == "FOREACHVARIABLESPEC->VARIABLE VARSPEC")
+
     else if (rule.is("FOREACHVARIABLESPEC", "VARIABLE", "VARSPEC"))
     {
         // this->next_id_type = IDType::FOREACH_KEY;
         this->set_next_id_type(IDType::FOREACH_KEY);
     }
-    // else if (rule_key == "VARSPEC->eps")
+
     else if (rule.is("VARSPEC", ""))
     {
         this->fill_symtable("", IDType::FOREACH_KEY_TO_VAL); // Changes the datatype of the newly added key to value in the symbol table
         // delete this->get_queue_back();
         this->get_queue_back()->remove_self_from_parent();
     }
-    // else if (rule_key == "VARSPEC->=> VARIABLE")
+
     else if (rule.is("VARSPEC", "=>", "VARIABLE"))
     {
         // this->next_id_type = IDType::FOREACH_VARIABLE;
         this->set_next_id_type(IDType::FOREACH_VARIABLE);
     }
-    // else if (rule_key == "BREAKSTATEMENT->break" ||
-    //          rule_key == "CONTINUESTATEMENT->continue")
     else if (rule.is("BREAKSTATEMENT", "break") ||
              rule.is("CONTINUESTATEMENT", "continue"))
     {
         this->ast_BREAK_CONTINUE(rule.get_lead_symbol());
     }
-    // else if (rule_key == "COMMAND->ECHOSTATEMENT ;")
     else if (rule.is("COMMAND", "ECHOSTATEMENT", ";"))
     {
 
         this->ast_ECHO();
     }
-    // else if (rule_key == "ECHOARGUMENTSREST->, EXPRESSIONECHO ECHOARGUMENTSREST")
     else if (rule.is("ECHOARGUMENTSREST", ",", "EXPRESSIONECHO", "ECHOARGUMENTSREST"))
     {
         this->ast_ECHO_arg();
     }
-    // else if (rule_key == "ECHOARGUMENTSREST->eps")
     else if (rule.is("ECHOARGUMENTSREST", ""))
     {
-        this->pop();
+        this->pop(QDIR::BACK);
     }
-    // else if (rule_key == "CALLACCESSSUBSCRIPT->( ARGUMENTS )")
     else if (rule.is("CALLACCESSSUBSCRIPT", "(", "ARGUMENTS", ")"))
     {
-        // AST_Node *args = this->make_tree("Arguments", Node::BLOCK);
-        // this->get_queue_back(false)->set_type(Node::FUNCTION_CALL);
 
-        // this->append(args, QDIR::BACK, true, true);
         this->ast_OBJECT_PROP_CALL();
     }
 

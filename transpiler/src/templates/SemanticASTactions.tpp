@@ -1,3 +1,10 @@
+/**
+ * @file SemanticASTactions.tpp
+ * @brief Template fuction of the SemanticASTactions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
 #include "semantics/core/SemanticASTactions.hpp"
 
 template <typename... Children>

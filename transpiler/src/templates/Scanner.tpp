@@ -1,3 +1,11 @@
+/**
+ * @file Scanner.tpp
+ * @brief Template implementation for the Scanner class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 
 #include "scanner/Scanner.hpp"
@@ -57,8 +65,6 @@ template <typename TokenType>
 void Scanner<TokenType>::skip_whitespace()
 {
     unsigned &p = this->current_pos;
-    // std::cout << "current pos at start of skip_whitespace is " << p << std::endl;
-    // std::cout << "skipping whitespace, started at char `" << this->content[p] << "` at position " << p << std::endl;
     while (p < this->content.length() && std::isspace(this->content[p]))
     {
         if (this->content[p] == '\n')
@@ -67,26 +73,16 @@ void Scanner<TokenType>::skip_whitespace()
 
             if (this->strategy->handle_indentation())
             {
-                // std::cout << std::endl;
-                // std::cout << std::endl;
-                // std::cout << "found newline thats after `" << this->content[p - 1] << "`" << std::endl;
-                // std::cout << std::endl;
-                // std::cout << std::endl;
                 while (p + 1 <= this->content.length() && this->content[p + 1] == '\n')
                 {
                     p++;
                 }
-                // std::cout << "moved the newline after `" << this->content[p - 1] << "`" << std::endl;
-                // std::cout << "current char is `" << this->content[p] << "`" << std::endl;
 
                 break;
             }
         }
         p++;
     }
-    // std::cout << "current pos at end of skip_whitespace is " << p << std::endl;
-
-    // std::cout << "skipped whitespace, now at char `" << this->content[p] << "` at position " << p << std::endl;
 }
 
 template <typename TokenType>
@@ -104,38 +100,20 @@ Token<TokenType> Scanner<TokenType>::next_token()
         this->skip_whitespace();
     }
 
-    // if (this->current_pos >= this->content.length())
-    // {
-    //     return Token<TokenType>(TokenType::T_EOF);
-    // }
-
-    // std::cout << "last token was " << last_token << std::endl;
-
     if (this->strategy->handle_indentation() && (this->current_pos == 0 || last_token == TokenType::T_EOL))
     {
-        // std::cout << "Handling indentation at pos: " << this->current_pos << std::endl;
         this->handle_indentation();
     }
-
-    // if (this->current_pos >= this->content.length())
-    // {
-    //     // return last_token = Token<TokenType>(TokenType::T_EOF);
-
-    //     std::cout << "returning EOF" << std::endl;
-    //     last_token = Token<TokenType>(TokenType::T_EOF);
-    //     return last_token;
-    // }
 
     if (!this->indent_dedents_tokens.empty() && this->strategy->handle_indentation())
     {
         Token<TokenType> token = this->indent_dedents_tokens.top();
         this->indent_dedents_tokens.pop();
-        // std::cout << "setting last token to " << token << std::endl;
+
         return last_token = token;
     }
     else if (this->current_pos >= this->content.length())
     {
-        // std::cout << "setting last token to EOF" << std::endl;
         return last_token = Token<TokenType>(TokenType::T_EOF);
     }
 
@@ -162,21 +140,29 @@ Token<TokenType> Scanner<TokenType>::next_token()
                                     : match[num_groups - 1].str();
 
             this->current_pos += whole_match.length();
-            // std::cout << "setting last token to " << Token<TokenType>(type, value) << std::endl;
             if (type == TokenType::T_COMMENT)
             {
+
                 this->current_pos += 1; // Skip the newline character
                 last_token = Token<TokenType>(TokenType::T_EOL);
+
                 this->line++;
                 return Token<TokenType>(TokenType::T_COMMENT, value);
+            }
+            last_token = Token<TokenType>(type, value);
+            this->strategy->change_token_type(type, this->peek_token().get_type());
+
+            if (type == TokenType::T_UNKNOWN)
+            {
+                throw LexerError("Unknown token " + value);
             }
 
             return last_token = Token<TokenType>(type, value);
         }
     }
 
-    // std::cout << "setting last token to uNKNOWN" << std::endl;
-    return last_token = Token<TokenType>();
+    // return last_token = Token<TokenType>();
+    throw LexerError("Invalid token at position " + std::to_string(this->current_pos) + ": " + this->content.substr(this->current_pos, 10));
 }
 
 template <typename TokenType>
@@ -213,25 +199,8 @@ Token<TokenType> Scanner<TokenType>::peek_token()
         }
     }
     *this = save;
-    // std::cout << "peeked token is " << token << std::endl;
     return token;
 }
-
-// template <typename TokenType>
-// ScannerSavePoint Scanner<TokenType>::save()
-// {
-//     unsigned l = this->line, cp = this->current_pos;
-//     std::string c = this->content;
-//     return {l, cp, c};
-// }
-
-// template <typename TokenType>
-// void Scanner<TokenType>::restore(ScannerSavePoint &save_point)
-// {
-//     this->line = std::get<0>(save_point);
-//     this->current_pos = std::get<1>(save_point);
-//     this->content = std::get<2>(save_point);
-// }
 
 template <typename TokenType>
 Token<TokenType> Scanner<TokenType>::tokenize(const std::string &value)
@@ -284,35 +253,23 @@ void Scanner<TokenType>::handle_indentation()
         current_pos++;
     }
 
-    // if (indent_count == 0)
-    // {
-    //     return;
-    // }
-
-    // Error: mixed spaces and tabs
     if (using_spaces && using_tabs)
     {
         throw IndentationError("Inconsistent use of tabs and spaces in indentation");
     }
-    // std::cout << "indent_count: " << indent_count << std::endl;
 
     unsigned prev_indent = indent_stack.top();
-
-    // std::cout << "prev_indent: " << prev_indent << std::endl;
 
     if (indent_count > prev_indent)
     {
         // Increase in indentation: push to stack and return INDENT
-        // std::cout << "Increase in indentation: push to stack and return INDENT" << std::endl;
+        VERBOSE_OUT("Increase in indentation: push to stack and return INDENT");
         indent_stack.push(indent_count);
         indent_dedents_tokens.push(Token<TokenType>(TokenType::T_INDENT));
     }
     else if (indent_count < prev_indent)
     {
-        // // Decrease in indentation: pop stack and return DEDENT
-        // std::cout << "Decrease in indentation: pop stack and return DEDENT" << std::endl;
-        // std::cout << "indent count vs prev_indent: " << indent_count << " vs " << prev_indent << std::endl;
-
+        VERBOSE_OUT("Decrease in indentation: pop from stack and return DEDENT");
         while (!indent_stack.empty() && indent_count < indent_stack.top())
         {
             indent_stack.pop();
@@ -320,20 +277,18 @@ void Scanner<TokenType>::handle_indentation()
         }
         if (indent_count != indent_stack.top())
         {
+            std::cout << "indent count vs indent_stack top: " << indent_count << " vs " << indent_stack.top() << std::endl;
             throw IndentationError("Unindent does not match any outer indentation level");
         }
     }
     else
     {
         // No change in indentation
-        // std::cout << "No change in indentation" << std::endl;
-        // current_pos = start_pos;
-        // skip the spaces
     }
 }
 
 template <typename TokenType>
 std::string Scanner<TokenType>::get_current_position() const
 {
-    return std::to_string(this->line) + ":" + std::to_string(this->current_pos);
+    return std::to_string(this->line);
 }

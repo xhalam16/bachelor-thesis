@@ -1,3 +1,12 @@
+/**
+ * @file SemanticASTactions.cpp
+ * @brief Implementation of the SemanticASTactions class
+ * @see SemanticASTactions.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/core/SemanticASTactions.hpp"
 #include "utils/StrUtils.hpp"
 
@@ -8,7 +17,9 @@ SemanticASTactions::SemanticASTactions(const std::string &root_value) : ast(root
                                                                         next_identifier_variable(false),
                                                                         next_id_expression(false),
                                                                         next_datatype_nullable(false),
-                                                                        last_body_end_functiondef(false)
+                                                                        last_body_end_functiondef(false),
+                                                                        last_this(false),
+                                                                        body_count(0)
 {
 }
 
@@ -37,11 +48,7 @@ AST &SemanticASTactions::get_ast()
 void SemanticASTactions::append_comment(const Comment &comment)
 {
 
-    // std::cout << "\n\n\n\nINCOMING COMMENT, QUEUE IS" << std::endl;
-    // std::cout << comment.content << std::endl;
-    // std::cout << "last node is " << this->last_node->get_value() << std::endl;
     // this->print_queue();
-    // std::cout << "\n\n\n\n\n\n";
     if (!this->get_queue().size() || this->get_queue_back(false)->get_type() == Node::BLOCK)
     {
         Node type = comment.is_multi_line ? Node::ML_COMMENT : Node::COMMENT;
@@ -244,10 +251,7 @@ void SemanticASTactions::add_tree_node(AST_Node *node, SemanticASTactions::QDIR 
             parent->set_value(node->get_value());
             parent->set_type(node->get_type());
             parent->override_children(node);
-            // parent = std::move(node);
 
-            // std::cout << "is outside block" << std::endl;
-            // exit(1);
             node->remove_self_from_parent();
         }
         else
@@ -371,8 +375,6 @@ inline SymbolTable *SemanticASTactions::current_non_function_table()
 
 void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions::IDType id_type, AccessSpecifier specifier)
 {
-    // UNCOMMENT THIS
-    // return;
 
     static std::string current_class_name = "";
     static std::string current_function_name = "";
@@ -381,6 +383,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
     static std::string next_parameter_name = "";
     static std::string next_class_property_name = "";
+    static bool function_return_type_set = false;
 
     if (id_type == IDType::DATATYPE)
     {
@@ -391,7 +394,6 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             this->fill_function_param(next_parameter_name, next_data_type_str, current_function_name);
             next_parameter_name = "";
 
-            this->current_function_symbol_table->print();
             next_data_type_str = ""; // Reset
             // this->set_next_id_type(IDType::NONE);
             return;
@@ -399,20 +401,28 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
         // Update the data type of the current function or method
 
-        if (this->current_function_symbol_table != nullptr)
+        if (this->current_function_symbol_table != nullptr &&
+            !function_return_type_set)
         {
-            // SymbolTable *symbol_table = &this->global_symbol_table;
 
-            // if (this->current_class_symbol_table != nullptr)
-            // {
-            //     symbol_table = this->current_class_symbol_table;
-            // }
             SymbolTable *symbol_table = this->current_non_function_table();
 
-            symbol_table->get_symbol(current_function_name).set_data_types(this->types_from_string(id));
-            symbol_table->print();
-            // next_data_type_str = ""; // Reset
+            SymtableElement &function_symbol = symbol_table->get_symbol(current_function_name);
+
+            function_symbol.set_data_types(this->types_from_string(id));
         }
+    }
+
+    if (id_type == IDType::FUNC_BODY)
+    {
+        function_return_type_set = true;
+        return;
+    }
+    if (id_type == IDType::RESET_FOREACH_ARRAY)
+    {
+        foeach_array_name = "";
+        this->last_this = false;
+        return;
     }
 
     if (id_type == IDType::CLASS_NAME)
@@ -436,6 +446,8 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
 
     if (id_type == IDType::METHOD_NAME || id_type == IDType::FUNC_NAME)
     {
+        next_data_type_str = "";          // Reset
+        function_return_type_set = false; // Reset
         this->current_function_symbol_table = new FunctionSymbolTable(id, this->current_class_symbol_table);
     }
 
@@ -445,20 +457,34 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         // Add to class symbol table
         current_function_name = id_type == IDType::METHOD_NAME ? id : current_function_name;
 
-        std::cout << "current function name: " << current_function_name << std::endl;
         if (specifier == AccessSpecifier::UNUSED)
         {
-            throw SyntaxError("Access specifier not set for class variable");
+            throw SyntaxError("Access specifier not set for class attribute" + id);
+        }
+
+        if (specifier != AccessSpecifier::PUBLIC && this->is_ctor_name(id))
+        {
+            throw SyntaxError("Constructors are only supported as public");
         }
         // this->current_class_symbol_table->add_class_member(id, specifier, id_type == IDType::METHOD_NAME);
 
         std::unordered_set<DataType> data_types = this->types_from_string(next_data_type_str);
 
-        id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table)
-                                       : this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
+        bool inPython = this->lang() == Language::PYTHON;
+
+        if (id_type == IDType::METHOD_NAME)
+        {
+            this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table);
+        }
+        else if (!inPython)
+        {
+            this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
+        }
+
+        // id_type == IDType::METHOD_NAME ? this->current_class_symbol_table->add_method(id, specifier, this->current_function_symbol_table)
+        //                                : this->current_class_symbol_table->add_class_variable(id, specifier, data_types);
 
         next_data_type_str = ""; // Reset
-                                 // this->current_class_symbol_table->print();
     }
 
     if (id_type == IDType::FUNC_NAME)
@@ -472,23 +498,9 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
     {
         if (next_data_type_str != "")
         {
-            std::cout << "\n\n\n\n\n\ndatatype string: \n\n\n\n\n"
-                      << next_data_type_str << std::endl;
-            // bool is_method = this->current_class_symbol_table != nullptr;
 
-            // std::unordered_set<DataType> param_tpes = this->types_from_string(next_data_type_str);
-
-            // if (is_method)
-            // {
-            //     this->current_class_symbol_table->add_method_parameter(current_function_name, id, param_tpes);
-            // }
-            // else
-            // {
-            //     this->global_symbol_table.add_function_parameter(current_function_name, id, param_tpes);
-            // }
             this->fill_function_param(id, next_data_type_str, current_function_name);
 
-            // this->current_function_symbol_table->add_parameter(id, param_tpes); // Adds param as a variable straight into the table
             next_data_type_str = "";  // Reset
             next_parameter_name = ""; // Reset
         }
@@ -515,8 +527,20 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
     static std::string foreach_value = "";
     static std::string last_key = "";
 
-    if (id_type == IDType::FOEACH_ARRAY)
+    if (id_type == IDType::FOEACH_ARRAY || id_type == IDType::OBJECT_PROPERTY)
     {
+        if (id == "self" || id == "this")
+        {
+            // ignore self and this
+            this->last_this = true;
+            throw std::runtime_error("do not change next id type");
+        }
+        else if (id == "enumerate")
+        {
+            throw std::runtime_error("do not change next id type");
+        }
+
+        // if (id_type == IDType::FOEACH_ARRAY || (id_type == IDType::OBJECT_PROPERTY && this->last_this))
         foeach_array_name = id;
     }
     else if (id_type == IDType::FOREACH_VARIABLE)
@@ -524,7 +548,8 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         foreach_value = id;
     }
 
-    if (id_type == IDType::FOEACH_ARRAY && !last_key.empty())
+    if (id_type == IDType::FOEACH_ARRAY &&
+        !last_key.empty())
     {
         // FOr python, arrays come AFTER the key,value spec, unlike in PHP
         // SO we have to delay till we have the array and then fill the accumulated symbols
@@ -540,6 +565,7 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         }
 
         last_key = "";
+        this->last_this = false;
         foeach_array_name = "";
 
         return;
@@ -560,10 +586,16 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         // }
         SymbolTable *current_table = this->current_non_class_table();
 
+        // current_table->print();
+
         if (foeach_array_name.empty())
         {
             // Delay
             return;
+        }
+        if (this->last_this && this->current_class_symbol_table != nullptr)
+        {
+            current_table = this->current_class_symbol_table;
         }
 
         const SymtableElement &elem = current_table->get_symbol(foeach_array_name);
@@ -583,7 +615,15 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
             }
             if (!is_key || id_type == IDType::FOREACH_KEY_TO_VAL)
             {
-                resulting_types.insert(dt.get_array_types().begin(), dt.get_array_types().end());
+                if (!dt.array_types || dt.array_types->size() == 0)
+                {
+                    resulting_types.insert(DataType(DataType::DataTypeEnum::ANY));
+                }
+                else
+                {
+
+                    resulting_types.insert(dt.get_array_types().begin(), dt.get_array_types().end());
+                }
             }
             else
             {
@@ -599,15 +639,15 @@ void SemanticASTactions::fill_symtable(const std::string &id, SemanticASTactions
         if (id_type == IDType::FOREACH_KEY_TO_VAL)
         {
 
-            current_table->get_symbol(last_key).set_data_types(resulting_types);
+            this->current_non_class_table()->get_symbol(last_key).set_data_types(resulting_types);
+
             last_key = "";
             foeach_array_name = "";
         }
         else
         {
 
-            std::cout << "adding var " << id << " to symbol table" << std::endl;
-            current_table->add_var(id, resulting_types);
+            this->current_non_class_table()->add_var(id, resulting_types);
 
             if (!is_key)
             {
@@ -685,7 +725,6 @@ void SemanticASTactions::ast_DATATYPE(const std::string &type_str)
     }
     else
     {
-        std::cout << "this->next_id_type: " << static_cast<int>(this->get_next_id_type()) << std::endl;
         const AST_Node *back = this->get_queue_back(false);
         if (back != nullptr && (back->get_type() == Node::DATATYPE || back->get_value() == "Parameter"))
         {
@@ -738,10 +777,9 @@ AST_Node *SemanticASTactions::ast_FUNCTIONDEF()
 void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
 {
     // Associated with rule IDENTIFIER -> identifier
+
     IDType next_id = this->next_id_type;
 
-    std::cout
-        << "next id type: " << static_cast<int>(this->next_id_type) << std::endl;
     // Do NOT pop, since there might be something after variable (like ++ or --)
     Node t = this->next_identifier_variable
                  ? Node::VARIABLE
@@ -762,17 +800,14 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
 
     if (this->next_id_expression)
     {
-        std::cout << "branch 1" << std::endl;
         this->append_or_override(id_value, t, QDIR::BACK);
     }
     else if (next_id == IDType::CLASS_VARIABLE)
     {
-        std::cout << "branch 2" << std::endl;
         this->add_class_member(id_value, t);
     }
     else if (next_id == IDType::FUNC_CALL)
     {
-        std::cout << "function call: " << id_value << std::endl;
         this->change_value_back(id_value, t);
     }
     else if (next_id == IDType::CATCH_PARAM)
@@ -783,7 +818,6 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     }
     else if (next_id == IDType::PARAMETER)
     {
-        std::cout << "parameter value: " << id_value << std::endl;
         AST_Node *id_node = new AST_Node(v, t);
         // this->append(id_node, QDIR::BACK);
         this->ast_handle_param(id_node);
@@ -791,13 +825,11 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     }
     else if (next_id == IDType::GLOBAL)
     {
-        std::cout << "branch 4" << std::endl;
         AST_Node *id_node = new AST_Node(v, t);
         this->append(id_node, QDIR::BACK);
     }
     else if (next_id == IDType::OBJECT_PROPERTY)
     {
-        std::cout << "branch 5" << std::endl;
         this->ast_object_property(id_value);
     }
     else if (next_id == IDType::DATATYPE)
@@ -825,7 +857,6 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     }
     else
     {
-        std::cout << "branch 6" << std::endl;
         // A function definition or class name, datatype class name
         bool should_pop =
             next_id == IDType::FUNC_NAME ||
@@ -839,33 +870,32 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
 
     this->next_identifier_variable = false;
 
-    this->fill_symtable(v, next_id, get_access_specifier());
+    try
+    {
+        this->fill_symtable(v, next_id, get_access_specifier());
+    }
+    catch (const std::runtime_error &)
+    {
+        // this means that we should nto change the next id type
+        return;
+    }
+
     // If we are currently on DATATYPE class name, next id will be class variable
     // This is usually useable only for PHP, because types come BEFORE the variable name
     // In Python, the variable name comes first
     if (next_id == IDType::DATATYPE)
     {
-        // std::cout << "\n\n\n\nclass datatype\n\n\n\n"
-        //           << std::endl;
-        // if (!param)
-        // {
-        //     this->next_id_type = IDType::CLASS_VARIABLE;
-        // }
-        // else
-        //     this->next_id_type = IDType::PARAMETER;
+
         if (param)
         {
-            // this->next_id_type = IDType::PARAMETER;
             this->set_next_id_type(IDType::PARAMETER);
         }
         else if (catch_data_type)
         {
-            // this->next_id_type = IDType::CATCH_PARAM;
             this->set_next_id_type(IDType::CATCH_PARAM);
         }
         else
         {
-            // this->next_id_type = IDType::CLASS_VARIABLE;
             this->set_next_id_type(IDType::CLASS_VARIABLE);
         }
 
@@ -873,7 +903,6 @@ void SemanticASTactions::ast_IDENTIFIER_identifier(const std::string &id_value)
     }
     else
     {
-        // this->next_id_type = IDType::NONE;
         this->set_next_id_type(IDType::NONE);
     }
 

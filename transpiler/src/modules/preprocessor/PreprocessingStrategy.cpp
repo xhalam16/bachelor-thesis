@@ -1,3 +1,12 @@
+/**
+ * @file PreprocessingStrategy.cpp
+ * @brief Implementation of the PreprocessingStrategy class
+ * @see PreprocessingStrategy.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
+
 #include "preprocessor/PreprocessingStrategy.hpp"
 #include <sstream>
 #include <fstream>
@@ -18,7 +27,7 @@ void PreprocessingStrategy::set_loading_code_state()
     state = PreprocessingState::LOADING_CODE;
 }
 
-PreprocessingState PreprocessingStrategy::get_state() const
+PreprocessingStrategy::PreprocessingState PreprocessingStrategy::get_state() const
 {
     return state;
 }

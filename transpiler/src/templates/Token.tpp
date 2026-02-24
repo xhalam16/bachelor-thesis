@@ -1,4 +1,11 @@
-// #include "scanner/token/Token.hpp"
+/**
+ * @file Token.tpp
+ * @brief Template implementation for the Token structure
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date January 2025
+ */
+
 #pragma once
 
 #include "scanner/token/Token.hpp"
@@ -92,4 +99,27 @@ bool Token<TokenType>::val_equals(const std::string &value) const
     }
 
     return this->value == value;
+}
+
+template <typename TokenType>
+long Token<TokenType>::as_integer() const
+{
+
+    if (this->type != TokenType::T_INTEGER)
+    {
+        throw std::runtime_error("Token is not an integer");
+    }
+
+    return std::stol(this->value);
+}
+
+template <typename TokenType>
+double Token<TokenType>::as_float() const
+{
+    if (this->type != TokenType::T_FLOAT)
+    {
+        throw std::runtime_error("Token is not a float");
+    }
+
+    return std::stod(this->value);
 }

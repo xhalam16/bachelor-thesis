@@ -1,0 +1,3 @@
+y = None
+
+y.foo()

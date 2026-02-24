@@ -1,3 +1,11 @@
+/**
+ * @file TokenRegexMapping.hpp
+ * @brief Header file for the important typedefs and macro regarding lexem mapping
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
+
 #pragma once
 
 #include <regex>

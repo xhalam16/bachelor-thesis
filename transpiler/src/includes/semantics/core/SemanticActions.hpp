@@ -1,3 +1,11 @@
+/**
+ * @file SemanticActions.hpp
+ * @brief Header file for the SemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "parser/ast/AST.hpp"
 #include "ISemanticAction.hpp"
@@ -10,6 +18,13 @@
 #include "utils/Utility.hpp"
 #include "exceptions/Exceptions.hpp"
 
+/**
+ * @class SemanticActions
+ *
+ * @brief Class for performing semantic actions on the AST
+ *
+ * @implements ISemanticAction
+ */
 class SemanticActions : public ISemanticAction<const AST_Node *>
 {
     GlobalSymbolTable &global_symbol_table;
@@ -25,6 +40,16 @@ protected:
 
     virtual bool is_loop_block(const AST_Node *node) const;
 
+    virtual bool is_division_op(const std::string &op) const abstract;
+
+    virtual void language_specific_function_call_check(const AST_Node *call) const abstract;
+
+    virtual void language_specific_unary_op_handler(const AST_Node *unary_op) abstract;
+
+    virtual void language_specific_statement_handler(const AST_Node *statement) abstract;
+
+    bool division_by_zero(const AST_Node *node) const;
+
     bool is_inside_loop(const AST_Node *node) const;
 
     bool is_return(const AST_Node *node) const;
@@ -32,6 +57,10 @@ protected:
     bool is_if_statement(const AST_Node *node) const;
 
     bool is_else_statement(const AST_Node *node) const;
+
+    bool is_try_statement(const AST_Node *node) const;
+
+    bool is_finally_statement(const AST_Node *node) const;
 
     virtual bool is_void_return_type(const AST_Node *return_type) const abstract;
 
@@ -59,7 +88,7 @@ protected:
     bool is_variable(const AST_Node *expression) const;
 
     // This theoretically could be non-abstract, because it's the same for all languages
-    bool is_array_element(const AST_Node *expression);
+    bool is_array_element(const AST_Node *expression) const;
 
     bool is_assignable(const AST_Node *expression);
 
@@ -154,6 +183,8 @@ public:
     static bool is_object_property(const AST_Node *expression);
 
     SemanticActions();
+
+    virtual void perform_semantic_action(const AST_Node *const &determinant) override final;
 
     virtual ~SemanticActions() = default;
 };

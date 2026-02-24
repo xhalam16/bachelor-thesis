@@ -1,18 +1,30 @@
+
+/**
+ * @file PHPSemanticASTactions.hpp
+ * @brief Header file for the PHPSemanticASTactions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 
 #include "core/SemanticASTactions.hpp"
 #include "utils/VectorUtils.hpp"
 
+/**
+ * @class PHPSemanticASTactions
+ *
+ * @extends SemanticASTactions
+ *
+ * @brief Class for performing AST building during semantic analysis in PHP
+ */
 class PHPSemanticASTactions : public SemanticASTactions
 {
-
-    // inline void expression_operator_expression(const std::string &op, bool is_binary = true);
 
     inline void pop_identifier();
 
     inline void postfix_operator(const std::string &op);
-
-    // inline void object_property(const std::string &prop_name);
 
     virtual bool is_assign_op(const std::string &op) const override final;
 
@@ -31,12 +43,14 @@ class PHPSemanticASTactions : public SemanticASTactions
     // State variables
     bool preincrement_decrement;
 
-    // unsigned body_count;
-
 protected:
     virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const override final;
 
     virtual void ast_handle_param(AST_Node *param) override final;
+
+    virtual bool is_ctor_name(const std::string &name) const override final;
+
+    virtual Language lang() const override final;
 
 public:
     PHPSemanticASTactions(const std::string &root_value);

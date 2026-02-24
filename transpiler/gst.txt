@@ -1,0 +1,134 @@
+------------------ Global Symbol Table ------------------
+kl : Symbol type: VARIABLE
+Possible data types: DataType: FLOAT 
+
+r : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+o : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+t : Symbol type: VARIABLE
+Possible data types: DataType: FLOAT 
+
+gettype : Symbol type: FUNCTION with additional data: Function parameters: 
+var : DataType: INT DataType: FLOAT DataType: STRING DataType: BOOL DataType: VOID DataType: CLASS_INSTANCE 
+and function symbol table: 0x14be0edc0
+Possible data types: DataType: STRING 
+ !! Data types are unchangable !!
+
+q : Symbol type: VARIABLE
+Possible data types: DataType: FLOAT 
+
+y : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+ggg : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+x : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+tt : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+strval : Symbol type: FUNCTION with additional data: Function parameters: 
+value : DataType: INT DataType: FLOAT DataType: STRING 
+and function symbol table: 0x14be0e0d0
+Possible data types: DataType: STRING 
+ !! Data types are unchangable !!
+
+B : Symbol type: CLASS with additional data: Class symbol table: 0x14bf917b0
+Possible data types: DataType: UNUSED (B) 
+
+arr : Symbol type: VARIABLE
+Possible data types: DataType: ARRAY [DataType: INT, ] 
+
+A : Symbol type: CLASS with additional data: Class symbol table: 0x14bf91040
+Possible data types: DataType: UNUSED (A) 
+
+p : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+ff : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+v : Symbol type: FUNCTION with additional data: Function parameters: 
+x : DataType: INT 
+and function symbol table: 0x14d3040f0
+Possible data types: DataType: INT 
+ !! Data types are unchangable !!
+
+z : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+Exception : Symbol type: CLASS with additional data: Class symbol table: 0x14be0e4f0
+Possible data types: DataType: UNUSED (Exception) 
+
+floatval : Symbol type: FUNCTION with additional data: Function parameters: 
+value : DataType: INT DataType: FLOAT DataType: STRING 
+and function symbol table: 0x14be0dba0
+Possible data types: DataType: FLOAT 
+ !! Data types are unchangable !!
+
+a : Symbol type: VARIABLE
+Possible data types: DataType: INT 
+
+boolval : Symbol type: FUNCTION with additional data: Function parameters: 
+value : DataType: INT DataType: FLOAT DataType: STRING 
+and function symbol table: 0x14be0e5e0
+Possible data types: DataType: BOOL 
+ !! Data types are unchangable !!
+
+b : Symbol type: VARIABLE
+Possible data types: DataType: CLASS_INSTANCE (B) 
+
+count : Symbol type: FUNCTION with additional data: Function parameters: 
+array : DataType: ARRAY 
+and function symbol table: 0x14be0d0f0
+Possible data types: DataType: INT 
+ !! Data types are unchangable !!
+
+intdiv : Symbol type: FUNCTION with additional data: Function parameters: 
+dividend : DataType: INT 
+divisor : DataType: INT 
+and function symbol table: 0x14be0c560
+Possible data types: DataType: INT 
+ !! Data types are unchangable !!
+
+intval : Symbol type: FUNCTION with additional data: Function parameters: 
+value : DataType: INT DataType: FLOAT DataType: STRING 
+and function symbol table: 0x14be0d690
+Possible data types: DataType: INT 
+ !! Data types are unchangable !!
+
+max : Symbol type: FUNCTION with additional data: Function parameters: 
+a : DataType: INT DataType: FLOAT 
+b : DataType: FLOAT DataType: INT 
+ : DataType: INT (variadic)DataType: FLOAT (variadic)
+and function symbol table: 0x14be0b880
+Possible data types: DataType: INT DataType: FLOAT 
+ !! Data types are unchangable !!
+
+strlen : Symbol type: FUNCTION with additional data: Function parameters: 
+string : DataType: STRING 
+and function symbol table: 0x14be0ce10
+Possible data types: DataType: INT 
+ !! Data types are unchangable !!
+
+abs : Symbol type: FUNCTION with additional data: Function parameters: 
+number : DataType: INT DataType: FLOAT 
+and function symbol table: 0x14be0c040
+Possible data types: DataType: INT 
+ !! Data types are unchangable !!
+
+min : Symbol type: FUNCTION with additional data: Function parameters: 
+a : DataType: INT DataType: FLOAT 
+b : DataType: FLOAT DataType: INT 
+ : DataType: INT (variadic)DataType: FLOAT (variadic)
+and function symbol table: 0x14be0ba90
+Possible data types: DataType: INT DataType: FLOAT 
+ !! Data types are unchangable !!
+
+-------------------------------------------------
+

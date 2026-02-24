@@ -1,3 +1,12 @@
+/**
+ * @file Preprocessor.cpp
+ * @brief Implementation of the Preprocessor class
+ * @see Preprocessor.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date December 2024
+ */
+
 #include "preprocessor/Preprocessor.hpp"
 #include <iostream>
 #include "exceptions/Exceptions.hpp"

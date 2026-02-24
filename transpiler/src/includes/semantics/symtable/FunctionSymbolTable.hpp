@@ -1,6 +1,21 @@
+/**
+ * @file FunctionSymbolTable.hpp
+ * @brief Header file for the FunctionSymbolTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "ClassSymbolTable.hpp"
 
+/**
+ * @class FunctionSymbolTable
+ *
+ * @extends SymbolTable
+ *
+ * @brief FunctionSymbolTable is a subclass of SymbolTable that represents a symbol table for a function.
+ */
 class FunctionSymbolTable : public SymbolTable
 {
     const std::string function_name;

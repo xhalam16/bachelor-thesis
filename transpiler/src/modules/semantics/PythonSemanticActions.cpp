@@ -1,3 +1,11 @@
+/**
+ * @file PythonSemanticActions.cpp
+ * @brief Implementation file for the PythonSemanticActions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #include "semantics/PythonSemanticActions.hpp"
 #include "utils/Utility.hpp"
 
@@ -19,6 +27,28 @@ void PythonSemanticActions::perform_function_call_transformation(const AST_Node 
         {
             call->set_meta_value("str_len");
         }
+    }
+}
+
+void PythonSemanticActions::language_specific_function_call_check(const AST_Node *call) const
+{
+    // No-op for Python
+    UNUSED(call);
+}
+
+void PythonSemanticActions::language_specific_unary_op_handler(const AST_Node *unary_op)
+{
+    // No-op for Python
+    UNUSED(unary_op);
+}
+
+void PythonSemanticActions::language_specific_statement_handler(const AST_Node *statement)
+{
+    const std::string &val = statement->get_value();
+
+    if (val == "ForeachStatement")
+    {
+        this->semantic_for_loop(statement);
     }
 }
 
@@ -72,6 +102,11 @@ bool PythonSemanticActions::is_loop(const AST_Node *node) const
            (node->get_value() == "WhileStatement" || node->get_value() == "ForeachStatement");
 }
 
+bool PythonSemanticActions::is_division_op(const std::string &op) const
+{
+    return op == "/" || op == "//";
+}
+
 void PythonSemanticActions::add_builtin_features()
 {
     // Add built-in features for Python
@@ -99,7 +134,7 @@ void PythonSemanticActions::add_builtin_features()
     // int
     // FunctionSymbolTable *intval_table = new FunctionSymbolTable("int");
     Param p11("value", {DataType(DType::INT), DataType(DType::FLOAT), DataType(DType::STRING)});
-    global_table.add_function("intval", {p11}, DataType(DType::INT));
+    global_table.add_function("int", {p11}, DataType(DType::INT));
 
     // float
     // FunctionSymbolTable *floatval_table = new FunctionSymbolTable("float");
@@ -133,9 +168,14 @@ void PythonSemanticActions::add_builtin_features()
 
     // Exception class
     ClassSymbolTable *exception_table = new ClassSymbolTable("Exception");
-    exception_table->add_class_variable("message", AccessSpecifier::PROTECTED, {DataType(DType::STRING)});
-    FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
-    exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
+    exception_table->add_class_variable("_message", AccessSpecifier::PROTECTED, {DataType(DType::STRING)});
+    // FunctionSymbolTable *get_msg = new FunctionSymbolTable("getMessage", exception_table);
+    // exception_table->add_method("getMessage", AccessSpecifier::PUBLIC, get_msg, DataType(DType::STRING));
+
+    Param exception_msg("message", {DataType(DType::STRING)});
+    FunctionSymbolTable *ctor = new FunctionSymbolTable("__init__", exception_table);
+    exception_table->add_method("__init__", AccessSpecifier::PUBLIC, ctor, {exception_msg}, DataType(DType::VOID));
+
     global_table.add_class("Exception", exception_table);
 }
 
@@ -165,6 +205,7 @@ void PythonSemanticActions::semantic_ctor(const AST_Node *ctor)
 
     extract_class_members(ctor);
 
+    // this->backup_table()->print();
     for (const AST_Node *&node : assign_nodes)
     {
 
@@ -189,14 +230,13 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
 {
     // Logic for semantic method definition
     const std::string &name = definition->get_leftmost_child()->get_value();
-    if (definition->get_children_count() == 4 && name == "__init__")
+    bool ctor = name == get_ctor_name();
+    if (definition->get_children_count() == 4 && ctor)
     {
         throw SemanticError("Constructor cannot have a return type");
     }
 
-    this->ensure_return_all_paths(definition);
-
-    if (name == get_ctor_name())
+    if (ctor)
     {
         // extract all class member definitions
         // and add them to the class symbol table
@@ -207,13 +247,13 @@ void PythonSemanticActions::semantic_method_def(const AST_Node *definition)
     FunctionSymbolTable *method_table = this->backup_table()->get_method_symbol_table(name);
 
     this->set_current_table(method_table);
+    this->ensure_return_all_paths(definition);
 
     // Check if it contains a `self` parameter at the first position
     const std::vector<FunctionSymbolData::FunctionParameter> &parameters = method_table->get_parameters();
 
     if (parameters.size() == 0 || parameters[0].name != "self")
     {
-        std::cout << "parameters size is " << parameters.size() << std::endl;
         throw SemanticError("Method " + method_table->get_function_fullname() + " must have a `self` parameter as the first argument");
     }
 
@@ -239,9 +279,6 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
 
     bool has_key = key != nullptr;
 
-    std::cout << "is dot value: " << is_dot_value << std::endl;
-    std::cout << "is dot items: " << is_dot_items << std::endl;
-
     if (has_key && !is_dot_items && !is_enumerate)
     {
         throw ValueError("For...in loop with specified key must use .items() for dictionaries and enumerate() for lists");
@@ -263,7 +300,9 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
         AST_Node array_without_dot = *array;
 
         // delete array_without_dot.get_furthest_right_child();
+        array_without_dot.print();
         array_without_dot.get_furthest_right_child()->remove_self_from_parent();
+        array_without_dot.print();
 
         op = "dict_functions";
         array_types = this->infer_type(&array_without_dot);
@@ -275,6 +314,7 @@ void PythonSemanticActions::semantic_for_loop(const AST_Node *for_loop)
     }
 
     std::unordered_set<DataType> compatible = this->determine_compatible_set(array_types, op);
+
     if (compatible.size() == 0)
     {
         std::string msg = (op == "[]") ? "Foreach argument must be an array or dictionary" : ".values() or .items() can only be used on a dictionary";
@@ -289,6 +329,11 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &ope
 {
     // Logic for determining type based on operation
     // For example, if op is "+", return the type of the result
+
+    if (operand.type_name == DType::ANY)
+    {
+        return DType::ANY;
+    }
 
     if (op == "dict_functions")
     {
@@ -312,7 +357,7 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &ope
 
         // This means indexing into some variable of DataType operand
         // We can only index into arrays or dictionaries
-        if (operand.type_name == DType::ARRAY || operand.type_name == DType::DICTIONARY)
+        if (operand.is_array() || operand.is_dict())
         {
             return operand.type_name;
         }
@@ -325,41 +370,57 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
 {
     // Logic for determining type based on operation
     // For example, if op is "+", return the type of the result
-    DType left_type = left.type_name;
-    DType right_type = right.type_name;
+    // DType left_type = left.type_name;
+    // DType right_type = right.type_name;
+
+    if (strict_assign)
+    {
+        if (left.type_name == DType::ANY)
+        {
+            return right.type_name;
+        }
+        else if (right.type_name == DType::ANY)
+        {
+            return left.type_name;
+        }
+    }
+    else
+    {
+        if (left.type_name == DType::ANY || right.type_name == DType::ANY)
+        {
+            return DType::ANY;
+        }
+    }
 
     if (this->is_pure_assign_op(op))
     {
         if (!strict_assign)
         {
-            return right_type;
+            return right.type_name;
         }
 
-        std::cout << "left" << left << std::endl;
-        std::cout << "right" << right << std::endl;
-
-        if (left_type == DType::CLASS_INSTANCE && right_type == DType::CLASS_INSTANCE)
+        if (left.is_class_instance() && right.is_class_instance())
         {
             // Check and potential polymorphism
             if (right.is_polymorphic_assignable(left))
             {
-                return right_type;
+                return left.type_name;
             }
 
             return DType::UNKNOWN;
         }
 
-        if (left_type == right_type)
+        if (left == right)
         {
-            return left_type;
+            return left.type_name;
         }
 
-        if (left_type == DType::FLOAT && right_type == DType::INT)
+        if (left.is_float() && right.is_int())
         {
             return DType::FLOAT; // Allow implicit promotion from INT to FLOAT
         }
 
-        if (left_type == DType::BOOL && (right_type == DType::INT || right_type == DType::FLOAT))
+        if (left.is_bool() && right.is_truthy())
         {
             return DType::BOOL;
         }
@@ -371,17 +432,24 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
         // +=, -=, *=, /=, //=
         std::string o = op == "//=" ? "//" : op.substr(0, 1);
         DType d = this->determine_type(left, right, o);
-        return d;
+        if (d == DType::UNKNOWN)
+        {
+            return DType::UNKNOWN;
+        }
+
+        return left.type_name;
     }
 
     if (is_arithmetic_op(op))
     {
-        bool left_side_numeric = left_type == DType::INT || left_type == DType::FLOAT;
-        bool right_side_numeric = right_type == DType::INT || right_type == DType::FLOAT;
+        // bool left_side_numeric = left_type == DType::INT || left_type == DType::FLOAT;
+        // bool right_side_numeric = right_type == DType::INT || right_type == DType::FLOAT;
+        bool left_side_numeric = left.is_numeric();
+        bool right_side_numeric = right.is_numeric();
 
         if (left_side_numeric && right_side_numeric)
         {
-            if (left_type == DType::INT && right_type == DType::INT)
+            if (left.is_int() && right.is_int())
             {
                 if (op == "/")
                 {
@@ -389,7 +457,7 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
                 }
                 return DType::INT;
             }
-            else if (left_type == DType::FLOAT || right_type == DType::FLOAT)
+            else if (left.is_float() || right.is_float())
             {
                 // return DType::FLOAT;
                 if (op == "//")
@@ -401,7 +469,7 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
             }
         }
 
-        if (left_type == DType::STRING && right_type == DType::STRING)
+        if (left.is_string() && right.is_string())
         {
             if (op == "+")
             {
@@ -417,11 +485,11 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
     {
         // Compatibility:
         // INT op INT, INT op FLOAT, FLOAT op INT, FLOAT op FLOAT, STRING op STRING
-        if ((left_type == DType::INT && right_type == DType::INT) ||
-            (left_type == DType::INT && right_type == DType::FLOAT) ||
-            (left_type == DType::FLOAT && right_type == DType::INT) ||
-            (left_type == DType::FLOAT && right_type == DType::FLOAT) ||
-            (left_type == DType::STRING && right_type == DType::STRING))
+        if ((left.is_int() && right.is_int()) ||
+            (left.is_int() && right.is_float()) ||
+            (left.is_float() && right.is_int()) ||
+            (left.is_float() && right.is_float()) ||
+            (left.is_string() && right.is_string()))
         {
             return DType::BOOL;
         }
@@ -436,8 +504,9 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
         //     return DType::UNKNOWN;
         // }
         // INT and FLOAT can be implicitly converted to BOOL
-        bool left_bool = left_type == DType::BOOL || left_type == DType::INT || left_type == DType::FLOAT;
-        bool right_bool = right_type == DType::BOOL || right_type == DType::INT || right_type == DType::FLOAT;
+
+        bool left_bool = left.is_truthy();
+        bool right_bool = right.is_truthy();
 
         if (left_bool && right_bool)
         {
@@ -448,7 +517,8 @@ DataType::DataTypeEnum PythonSemanticActions::determine_type(const DataType &lef
     }
     else if (op == "|" || op == "&")
     {
-        if (left_type == DType::INT && right_type == DType::INT)
+        if (left.is_numeric() &&
+            right.is_int())
         {
             return DType::INT;
         }
@@ -475,108 +545,108 @@ size_t PythonSemanticActions::get_method_args_offset()
     return 1;
 }
 
-void PythonSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
-{
+// void PythonSemanticActions::perform_semantic_action(const AST_Node *const &determinant)
+// {
 
-    if (determinant == nullptr)
-    {
-        return;
-    }
+//     if (determinant == nullptr)
+//     {
+//         return;
+//     }
 
-    const AST_Node *const &ast = determinant;
+//     const AST_Node *const &ast = determinant;
 
-    Node type = ast->get_type();
+//     Node type = ast->get_type();
 
-    switch (type)
-    {
-    case Node::ASSIGN:
-    {
-        this->semantic_assign(ast);
-        break;
-    }
-    case Node::VARIABLE:
-    case Node::ARRAY_ACCESS:
-    {
-        this->infer_type(ast);
-        break;
-    }
-    case Node::EXPRESSION:
-    {
-        this->variables_exist(ast);
-        break;
-    }
-    case Node::BIN_OP:
-    case Node::UN_OP:
-    {
-        this->infer_type(ast);
-        break;
-    }
-    case Node::FUNCTION:
-    {
-        this->semantic_function_def(ast);
-        break;
-    }
-    case Node::METHOD:
-    {
-        this->semantic_method_def(ast);
-        break;
-    }
-    case Node::CLASSDEF:
-    {
-        this->semantic_class_def(ast);
-        break;
-    }
-    case Node::BLOCK:
-    {
-        for (size_t i = 0; i < ast->get_children_count(); i++)
-        {
-            this->perform_semantic_action(ast->get_child(i));
-        }
-        break;
-    }
-    case Node::FUNCTION_CALL:
-    {
-        this->semantic_function_call(ast);
-        break;
-    }
-    case Node::STATEMENT:
-    {
-        const std::string &val = ast->get_value();
-        if (val == "return")
-        {
-            this->semantic_return(ast);
-        }
-        else if (val == "global")
-        {
-            this->semantic_global(ast);
-        }
-        else if (val == "Throw")
-        {
-            this->semantic_throw(ast);
-        }
-        else if (val == "IfStatement")
-        {
-            this->semantic_if_statement(ast);
-        }
-        else if (val == "break" || val == "continue")
-        {
-            if (!this->is_inside_loop(ast))
-            {
-                throw SyntaxError("Detected " + val + " statement outside of loop");
-            }
-        }
-        else if (val == "TryCatchFinallyStatement")
-        {
-            this->semantic_try_catch_finally(ast);
-        }
-        else if (val == "ForeachStatement")
-        {
-            this->semantic_for_loop(ast);
-        }
+//     switch (type)
+//     {
+//     case Node::ASSIGN:
+//     {
+//         this->semantic_assign(ast);
+//         break;
+//     }
+//     case Node::VARIABLE:
+//     case Node::ARRAY_ACCESS:
+//     {
+//         this->infer_type(ast);
+//         break;
+//     }
+//     case Node::EXPRESSION:
+//     {
+//         this->variables_exist(ast);
+//         break;
+//     }
+//     case Node::BIN_OP:
+//     case Node::UN_OP:
+//     {
+//         this->infer_type(ast);
+//         break;
+//     }
+//     case Node::FUNCTION:
+//     {
+//         this->semantic_function_def(ast);
+//         break;
+//     }
+//     case Node::METHOD:
+//     {
+//         this->semantic_method_def(ast);
+//         break;
+//     }
+//     case Node::CLASSDEF:
+//     {
+//         this->semantic_class_def(ast);
+//         break;
+//     }
+//     case Node::BLOCK:
+//     {
+//         for (size_t i = 0; i < ast->get_children_count(); i++)
+//         {
+//             this->perform_semantic_action(ast->get_child(i));
+//         }
+//         break;
+//     }
+//     case Node::FUNCTION_CALL:
+//     {
+//         this->semantic_function_call(ast);
+//         break;
+//     }
+//     case Node::STATEMENT:
+//     {
+//         const std::string &val = ast->get_value();
+//         if (val == "return")
+//         {
+//             this->semantic_return(ast);
+//         }
+//         else if (val == "global")
+//         {
+//             this->semantic_global(ast);
+//         }
+//         else if (val == "Throw")
+//         {
+//             this->semantic_throw(ast);
+//         }
+//         else if (val == "IfStatement")
+//         {
+//             this->semantic_if_statement(ast);
+//         }
+//         else if (val == "break" || val == "continue")
+//         {
+//             if (!this->is_inside_loop(ast))
+//             {
+//                 throw SyntaxError("Detected " + val + " statement outside of loop");
+//             }
+//         }
+//         else if (val == "TryCatchFinallyStatement")
+//         {
+//             this->semantic_try_catch_finally(ast);
+//         }
+//         else if (val == "ForeachStatement")
+//         {
+//             this->semantic_for_loop(ast);
+//         }
 
-        break;
-    }
-    default:
-        break;
-    }
-}
+//         break;
+//     }
+//     default:
+//         break;
+//     }
+// }

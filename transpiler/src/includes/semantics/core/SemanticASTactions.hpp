@@ -1,3 +1,11 @@
+/**
+ * @file SemanticASTactions.hpp
+ * @brief Header file for the SemanticASTactions class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 
 #include "parser/ast/AST.hpp"
@@ -11,6 +19,13 @@
 #include <stack>
 #include "utils/Utility.hpp"
 
+/**
+ * @class SemanticASTactions
+ *
+ * @brief Class for performing AST action (building) during semantic analysis
+ *
+ * @implements ISemanticAction
+ */
 class SemanticASTactions : public ISemanticAction<Rule>
 {
 
@@ -39,6 +54,8 @@ protected:
         FOREACH_VARIABLE,
         FOREACH_KEY,
         FOREACH_KEY_TO_VAL,
+        FUNC_BODY,
+        RESET_FOREACH_ARRAY,
 
         NONE
     };
@@ -64,6 +81,8 @@ private:
     bool next_datatype_nullable;
 
     bool last_body_end_functiondef;
+
+    bool last_this;
 
     unsigned body_count;
 
@@ -155,6 +174,8 @@ protected:
 
     virtual std::unordered_set<DataType> types_from_string(const std::string &type_str) const abstract;
 
+    virtual bool is_ctor_name(const std::string &name) const abstract;
+
     // AST actions
 
     bool is_expression_op_expression(const Rule &r);
@@ -166,6 +187,8 @@ protected:
     void expression_operator_expression(const std::string &op, bool is_binary = true);
 
     virtual bool is_assign_op(const std::string &op) const abstract;
+
+    virtual Language lang() const abstract;
 
     virtual void ast_handle_param(AST_Node *param) abstract;
 

@@ -1,3 +1,12 @@
+/**
+ * @file ExpressionParserStackElement.cpp
+ * @brief Implementation of the ExpressionParserStackElement structure
+ * @see ExpressionParserStackElement.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date April 2025
+ */
+
 #include "parser/core/ExpressionParserStackElement.hpp"
 #include "scanner/token/Token.hpp"
 

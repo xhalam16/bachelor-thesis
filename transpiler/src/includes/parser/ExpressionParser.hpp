@@ -1,3 +1,11 @@
+/**
+ * @file ExpressionParser.hpp
+ * @brief Header file for the ExpressionParser class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "grammar/PrecedenceTable.hpp"
 #include "grammar/Grammar.hpp"
@@ -7,9 +15,15 @@
 #include "ast/AST.hpp"
 #include <stack>
 
+// Forward declaration of Parser class
 template <typename TokenType>
 class Parser;
 
+/**
+ * @class ExpressionParser
+ *
+ * @brief Parser for expressions
+ */
 template <typename TokenType>
 class ExpressionParser
 {

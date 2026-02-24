@@ -1,20 +1,27 @@
+/**
+ * @file main.cpp
+ * @brief Main entry point for the transpilator application
+ * 
+ * @author Marek Halamka (xhalam16)
+ * @date May 2025
+ */
+
+
 #include <iostream>
 #include "preprocessor/Preprocessor.hpp"
 #include "scanner/Scanner.hpp"
 #include "languages/Language.hpp"
-#include "preprocessor/PreprocessingStrategy.hpp"
 #include "languages/strategies/PHPStrategy.hpp"
 #include "languages/strategies/PythonStrategy.hpp"
 #include "parser/Parser.hpp"
 #include "parser/grammar/Grammar.hpp"
 #include "code_generator/PythonCodeGenerator.hpp"
-#include "code_generator/CodeGenStrategy.hpp"
-#include "languages/strategies/core/BaseStrategy.hpp"
+#include "languages/strategies/core/LanguageStrategy.hpp"
 #include "utils/ArgParser.hpp"
 
 bool global_VERBOSE = false;
 
-BaseStrategy *determine_strategy(const Language srcLang)
+void *determine_strategy(const Language srcLang)
 {
     switch (srcLang)
     {
@@ -32,23 +39,19 @@ void action(const Language src_lang, const std::string &in, const std::string &o
 {
     VERBOSE_OUT("Running program with parameters: " + COLOR_BOLD(in) + " -> " + COLOR_BOLD(out) + ", language: " + COLOR_BOLD(language_to_string(src_lang)) + " -> " + COLOR_BOLD(language_to_string(complement(src_lang))));
 
-    BaseStrategy *strategy = determine_strategy(src_lang);
-    PreprocessingStrategy *preproc_strategy = dynamic_cast<PreprocessingStrategy *>(strategy);
-    LexAnalysisStrategy<T> *lex_strategy = dynamic_cast<LexAnalysisStrategy<T> *>(strategy);
-    ParsingStrategy *parsing_strategy = dynamic_cast<ParsingStrategy *>(strategy);
-    SemanticStrategy *semantic_strategy = dynamic_cast<SemanticStrategy *>(strategy);
-    CodeGenStrategy *codegen_strategy = dynamic_cast<CodeGenStrategy *>(strategy);
+    // LanguageStrategy *strategy = determine_strategy(src_lang);
+    LanguageStrategy<T> *strategy = static_cast<LanguageStrategy<T> *>(determine_strategy(src_lang));
 
     Preprocessor p(in);
-    p.set_strategy(preproc_strategy);
+    p.set_strategy(strategy);
     std::string &processed_content = p.process();
 
     Scanner<T> scanner;
-    scanner.set_strategy(lex_strategy);
+    scanner.set_strategy(strategy);
 
-    SemanticAnalyzer semantic_analyzer(semantic_strategy);
+    SemanticAnalyzer semantic_analyzer(strategy);
 
-    Parser<T> parser(scanner, semantic_analyzer, parsing_strategy);
+    Parser<T> parser(scanner, semantic_analyzer, strategy);
     try
     {
         parser.parse(processed_content);
@@ -57,6 +60,8 @@ void action(const Language src_lang, const std::string &in, const std::string &o
     }
     catch (...)
     {
+        GlobalSymbolTable::get_instance().print("gst.txt");
+        parser.get_ast().printDot("ast.dot");
         delete strategy;
         throw;
     }
@@ -65,7 +70,7 @@ void action(const Language src_lang, const std::string &in, const std::string &o
     parser.get_ast().printDot("ast.dot");
     GlobalSymbolTable::get_instance().print("gst.txt");
 
-    CodeGenerator *gen = codegen_strategy->get_code_generator(out);
+    CodeGenerator *gen = strategy->get_code_generator(out);
 
     gen->generate_code(parser.get_ast());
 

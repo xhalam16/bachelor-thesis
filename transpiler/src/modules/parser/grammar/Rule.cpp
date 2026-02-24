@@ -1,4 +1,11 @@
-
+/**
+ * @file Rule.cpp
+ * @brief Implementation of the Rule class
+ * @see Rule.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
 #include "parser/grammar/Rule.hpp"
 
 Rule::Rule(const std::string &lhs, const std::vector<std::string> &rhs) : lhs(lhs), rhs(rhs) {}

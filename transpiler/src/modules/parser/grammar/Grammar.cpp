@@ -1,3 +1,12 @@
+/**
+ * @file Grammar.cpp
+ * @brief Implementation of the Grammar class
+ * @see Grammar.hpp for more info
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date February 2025
+ */
+
 #include "parser/grammar/Grammar.hpp"
 #include <fstream>
 #include <algorithm>
@@ -416,9 +425,9 @@ bool Grammar::is_non_terminal(const Symbol &symbol) const
 }
 // Private helper functions
 
-std::vector<const Rule> Grammar::lhs_rules(const Symbol &nonterminal) const
+std::vector<Rule> Grammar::lhs_rules(const Symbol &nonterminal) const
 {
-    std::vector<const Rule> result;
+    std::vector<Rule> result;
     Symbol upper_nonterminal = nonterminal;
     str_to_upper(upper_nonterminal);
     for (const Rule &rule : this->R)
@@ -447,7 +456,7 @@ bool Grammar::expands_to_epsilon(const Symbol &nonterminal, std::set<Symbol> vis
 
     visited.insert(nonterminal);
 
-    std::vector<const Rule> rules = this->lhs_rules(nonterminal);
+    std::vector<Rule> rules = this->lhs_rules(nonterminal);
     if (std::any_of(rules.begin(), rules.end(), [](const Rule &rule)
                     { return rule.epsilon_rule(); }))
     {
@@ -511,7 +520,7 @@ std::set<Symbol> Grammar::first(const GrammarString &string, std::set<Symbol> se
     if (is_non_terminal(first))
     {
         seen.insert(first);
-        std::vector<const Rule> rules = lhs_rules(first);
+        std::vector<Rule> rules = lhs_rules(first);
 
         std::set<Symbol> result;
 

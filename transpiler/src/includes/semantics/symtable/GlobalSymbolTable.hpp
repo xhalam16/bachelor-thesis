@@ -1,9 +1,25 @@
+/**
+ * @file GlobalSymbolTable.hpp
+ * @brief Header file for the GlobalSymbolTable class
+ *
+ * @author Marek Halamka (xhalam16)
+ * @date March 2025
+ */
+
 #pragma once
 #include "core/SymbolTable.hpp"
 #include "ClassSymbolTable.hpp"
 #include "FunctionSymbolTable.hpp"
 #include <memory>
-// Singleton class for the global symbol table
+
+/**
+ * @class GlobalSymbolTable
+ * @extends SymbolTable
+ *
+ * @brief GlobalSymbolTable is a subclass of SymbolTable that represents the global symbol table.
+ *
+ * @note This class is a singleton.
+ */
 class GlobalSymbolTable : public SymbolTable
 {
     static std::unique_ptr<GlobalSymbolTable> instance;
