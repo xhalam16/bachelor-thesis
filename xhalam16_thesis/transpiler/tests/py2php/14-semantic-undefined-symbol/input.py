@@ -1,3 +1,0 @@
-
-# undefined symbol
-print(a)

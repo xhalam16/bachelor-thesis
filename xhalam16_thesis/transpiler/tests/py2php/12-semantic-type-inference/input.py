@@ -1,3 +1,0 @@
-y = None
-
-y.foo()

@@ -231,15 +231,18 @@ $L(M) = L(r)$ a naopak.
     Pro tento automat platí následující:
     
     \begin{minipage}[t]{0.48\textwidth}
+        \vspace{1pt}
         \begin{itemize}
-            \item $Q = \{q_0, q_1, q_2\}$
+            \item $Q = \{q_0, q_1\}$
             \item $\Sigma = \{a, b, c\}$
             \item $q_0$ \ii{je počáteční stav}
-            \item $F = \{q_2\}$
+            \item $F = \{q_1\}$
         \end{itemize}
     \end{minipage}
     \hfill
     \begin{minipage}[t]{0.48\textwidth}
+        % \vspace{1mm}
+        \vspace{1pt}
         \begin{itemize}
                 \item $\delta(q_0, a) = q_0$
                 \item $\delta(q_0, b) = q_0$
@@ -1888,8 +1891,8 @@ Algoritmus má následující podobu:
 
 
 
-% \cleardoublepage
-% \ifodd\value{page}\else\hbox{}\newpage\fi
+\cleardoublepage
+\ifodd\value{page}\else\hbox{}\newpage\fi
 \chapter{Návrh obousměrného transpilátoru}
 \label{chap:design}
 \par V~rámci této kapitoly zabývající se návrhem obousměrného transpilátoru si nejprve specifikujeme podmnožiny jazyků, mezi kterými budeme transpilaci provádět.
@@ -3385,8 +3388,8 @@ bylo \ii{nepředvídatelné}.
 
 
 
-% \cleardoublepage
-% \ifodd\value{page}\else\hbox{}\newpage\fi
+\cleardoublepage
+\ifodd\value{page}\else\hbox{}\newpage\fi
 \chapter{Implementace a zhodnocení navrženého transpilátoru}
 \label{chap:implementation}
 \par Poslední část této práce se zaměřuje na samotnou implementaci
