@@ -13,3 +13,5 @@
 *.blg
 *.ptc
 .vscode
+design/
+presentation/
