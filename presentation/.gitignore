@@ -1,5 +1,0 @@
-*
-
-# allow only the following files
-!**/*.tex
-!.gitignore
